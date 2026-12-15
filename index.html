@@ -29,6 +29,10 @@ row. Under 30 seconds; partial saves count.</p>
 <div><label>Altitude <span class="alt-unit">ft</span> (editable)</label><input type="number" step="1" id="checkin-altitude" data-altitude-input></div>
 </div><p class="mut" id="checkin-altitude-source"></p>
 <div id="checkin-items"></div>
+<div class="grid">
+<div><label>Overnight HRV (ms, watch — morning)</label><input type="number" step="1" min="0" id="checkin-hrv" placeholder="Garmin HRV"></div>
+<div><label>Overnight resting HR (bpm, watch — morning)</label><input type="number" step="1" min="0" id="checkin-rhr" placeholder="Garmin resting HR"></div>
+</div>
 <label>Note (optional)</label><input id="checkin-note" placeholder="cold fingers, big day tomorrow…">
 <button id="checkin-save">Save check-in</button>
 <span class="mut" id="checkin-progress"></span>
@@ -52,14 +56,14 @@ open) with permission granted. For a guaranteed nudge, set phone alarms at the
 same times.</p>
 <h3>Recent check-ins</h3><ul id="checkins"></ul></section>
 
-<section class="card" data-tab-panel="current"><h2>Current Trip — model vs logged</h2>
+<section class="card" data-tab-panel="current"><h2>Current Trip</h2>
 <label>Planned trip (optional, remembered) — actuals override it day by day from trip start</label><select id="model-trip-select"></select>
 <div class="grid"><div><label>Trip title (editable)</label><input id="current-trip-title"></div>
 <div><label>Distinguisher (e.g. planned, v2)</label><input id="current-trip-distinguisher"></div></div>
 <button id="current-trip-rename" class="secondary">Save title</button>
 <p class="mut">Thick SA/CA = actual-warped: each day logged actuals replace the
 plan and bend the whole future curve. Faint dashed = original planned SA/CA.
-Layer toggles below drive this chart and Trips alike.</p>
+Layer toggles below drive every chart (Current Trip and Trip Viewer alike) — the same control is repeated under each chart.</p>
 <div class="chart-wrap"><canvas id="chart" tabindex="0" aria-label="Model curve chart. Hover or tap a day node to query it; click to pin; arrow keys move between days."></canvas>
 <div class="node-tooltip" id="chart-tooltip" role="tooltip" hidden></div></div>
 <div class="node-readout" id="chart-readout" aria-live="polite"></div>
@@ -72,6 +76,7 @@ Layer toggles below drive this chart and Trips alike.</p>
 <label><input type="checkbox" id="show-aa" data-layer="aa" checked style="width:auto"> <span class="legend-swatch" data-swatch="aa" style="--sw:#5b8db8;--sww:1.25px;opacity:.45" aria-hidden="true"></span> AA effective (secondary)</label>
 <label><input type="checkbox" data-layer="spo2" checked style="width:auto"> <span class="legend-swatch" data-swatch="spo2" style="--sw:#2a7;--sww:2px" aria-hidden="true"></span><span class="legend-marker" style="color:#2a7" aria-hidden="true">●</span> Blood oxygen (SpO2 panel)</label>
 <label><input type="checkbox" data-layer="symptoms" checked style="width:auto"> <span class="legend-swatch area" data-swatch="symptoms" style="--sw:#ff6b6b;--sww:2px" aria-hidden="true"></span> Feeling panel</label>
+<label><input type="checkbox" data-layer="watch" checked style="width:auto"> <span class="legend-swatch" data-swatch="watch" style="--sw:#e8b13a;--sww:2px" aria-hidden="true"></span><span class="legend-marker" style="color:#e8b13a" aria-hidden="true">●</span> Overnight HRV / resting HR panel</label>
 </div>
 <p class="legend"><span style="color:#1fae6b"><strong>— SA — altitude you can sleep at</strong></span>
 <span style="color:#8b3dff"><strong>— CA — altitude you can climb to</strong></span>
@@ -81,12 +86,13 @@ Layer toggles below drive this chart and Trips alike.</p>
  Corrected decay EXP(-1/τ) per day (default). Uncheck for legacy sheet EXP(-B/τ) — see MODEL.md.</label>
 <p class="mut" id="model-summary"></p></section>
 
-<section class="card" data-tab-panel="current"><h2>Current Trip — planned vs actual</h2>
+<section class="card" data-tab-panel="current"><h2>Current Trip — recorded panels</h2>
 <label>Trip</label><select id="trip-select"></select>
 <p class="mut" id="trip-meta"></p>
 <div class="chart-wrap"><canvas id="trip-chart" tabindex="0" aria-label="Planned versus actual trip chart. Hover or tap a day node to query it; click to pin; arrow keys move between days."></canvas>
 <div class="node-tooltip" id="trip-tooltip" role="tooltip" hidden></div></div>
 <div class="node-readout" id="trip-readout" aria-live="polite"></div>
+<div class="layer-toggles-clone" role="group" aria-label="Chart layers (same control)"></div>
 <div id="feeling-subplot">
 <p class="mut"><strong>Feeling by category</strong> — same day axis, 1 = best (bottom) → 5 = worst (top).
 Stacked bands are normalized so the stack top stays on the 1–5 axis (≈ composite).</p>
@@ -104,6 +110,11 @@ Stacked bands are normalized so the stack top stays on the 1–5 axis (≈ compo
 <div class="chart-wrap"><canvas id="spo2-chart" class="subplot" tabindex="0" aria-label="Blood oxygen subplot, aligned day axis, SpO2 percent. Hover or tap to sync the day with the altitude chart."></canvas>
 <div class="node-tooltip" id="spo2-tooltip" role="tooltip" hidden></div></div>
 </div>
+<div id="watch-subplot">
+<p class="mut"><strong>Overnight watch</strong> — same day axis. <span style="color:#e80">● resting HR (bpm, left)</span> · <span style="color:#e8b13a">● HRV (ms, right)</span>. Resting HR rises at altitude, then declines as you acclimatize. Blank until entered (morning check-in / log entry / Garmin CSV).</p>
+<div class="chart-wrap"><canvas id="watch-chart" class="subplot" tabindex="0" aria-label="Overnight HRV and resting heart rate subplot, aligned day axis. Hover or tap a point."></canvas>
+<div class="node-tooltip" id="watch-tooltip" role="tooltip" hidden></div></div>
+</div>
 <p class="legend"><span style="color:#1fae6b"><strong>— SA — altitude you can sleep at</strong></span>
 <span style="color:#8b3dff"><strong>— CA — altitude you can climb to</strong></span>
 <span>– – planned sleep</span><span>···· planned max / highpoint</span>
@@ -112,7 +123,7 @@ Stacked bands are normalized so the stack top stays on the 1–5 axis (≈ compo
 <span style="color:#2a7">● SpO2 % in blood-oxygen panel (70–100)</span>
 <span class="suspect">✕ PI &lt; 3% suspect</span>
 <span>feeling categories in aligned subplot below (stacked or individual, 1–5)</span></p>
-<p class="mut">Layers: same toggles as Model vs logged above.</p>
+<p class="mut"></p>
 <details id="trip-days-details"><summary>Day table (accessible alternative to node query)</summary>
 <div id="trip-days"></div></details>
 <button id="seed-trips" class="secondary">Load seeded trips (planned SA + prior profiles)</button></section>
@@ -140,7 +151,8 @@ Stacked bands are normalized so the stack top stays on the 1–5 axis (≈ compo
 <div class="chart-wrap"><canvas id="viewer-chart" tabindex="0" aria-label="Trip viewer chart. Hover or tap a day node to query it."></canvas>
 <div class="node-tooltip" id="viewer-tooltip" role="tooltip" hidden></div></div>
 <div class="node-readout" id="viewer-readout" aria-live="polite"></div>
-<div id="viewer-days"></div></section>
+<div class="layer-toggles-clone" role="group" aria-label="Chart layers (same control)"></div>
+<details id="viewer-days-details"><summary>Day table (accessible alternative to node query)</summary><div id="viewer-days"></div></details></section>
 
 <section class="card" data-tab-panel="builder" hidden><h2>Trip Builder</h2>
 <h3>New trip</h3>
@@ -188,6 +200,8 @@ Stacked bands are normalized so the stack top stays on the 1–5 axis (≈ compo
 <div><label>Sleep amount</label><input name="sleepAmount" placeholder="7h30 / 7.5"></div>
 <div><label>Sleep score</label><input type="number" step="1" name="sleepScore"></div>
 <div><label>Sleep quality</label><input name="sleepQuality" placeholder="poor / good"></div>
+<div><label>Overnight HRV (ms)</label><input type="number" step="1" min="0" name="overnightHrvMs"></div>
+<div><label>Overnight resting HR (bpm)</label><input type="number" step="1" min="0" name="overnightRestingHrBpm"></div>
 <div><label>Time to good signal</label><input name="timeToGoodSignal" placeholder="~2 min, PI slow"></div>
 </div>
 <label>Symptoms</label><input name="symptoms" placeholder="headache, nausea, cough, drainage…">

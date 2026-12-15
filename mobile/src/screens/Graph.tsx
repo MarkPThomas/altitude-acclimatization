@@ -14,7 +14,8 @@ import {
   dayDivides, dayNodes, displayPoints,
   FEELING_CATEGORIES, feelingSeries, FUTURE_GRAY, hitTestNode,
   LAYERS, LAYER_SWATCHES, nearestIndex, nodeFill, normalizeLayers,
-  phaseLineStyle, priorTripAaSeries, spo2Series, todayAxisIndex, yTicks,
+  phaseLineStyle, priorTripAaSeries, spo2PointDetail, spo2Series,
+  todayAxisIndex, watchPointDetail, watchSeries, yTicks,
   type DayNode, type Spo2Point,
   type GraphPoint, type LayerKey, type FeelingMode, type Layers,
 } from '../core/graph.ts';
@@ -39,6 +40,7 @@ const SERIES = {
   aa: { label: 'AA effective (secondary)', color: '#ff9a8a' },
   spo2: { label: 'SpO2', color: '#2ad4a7' },
   symptoms: { label: 'Feeling composite', color: '#ff6b6b' },
+  watch: { label: 'Overnight HRV / resting HR', color: '#e8b13a' },
   prior: { label: 'Selected trip SA/CA', color: '#e8f1f6' },
 } as const;
 type SeriesKey = keyof typeof SERIES;
@@ -287,6 +289,9 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
   // Blood-oxygen panel geometry: same X/day axis, own 70–100 axis.
   const OH = 150, oPadT = 20, oPadB = 32, oPlotH = OH - oPadT - oPadB;
   const spo2Panel = spo2Series(spo2, visible.map(p => p.date));
+  const watchPanel = watchSeries(checkins, [], visible.map(p => p.date));
+  const wY = (v: number, r: { min: number; max: number }) =>
+    oPadT + (1 - (v - r.min) / (r.max - r.min)) * oPlotH;
   const oY = (v: number) => oPadT + (1 - (v - spo2Panel.range.min)
     / (spo2Panel.range.max - spo2Panel.range.min)) * oPlotH;
   const legends = axisLegends(units, false);
@@ -675,6 +680,83 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
         </>
       )}
 
+
+      {show.watch && (
+        <>
+          <Text style={s.h2}>Overnight watch — same day axis</Text>
+          <Text style={s.muted}>
+            ● resting HR bpm (left, orange) · ● HRV ms (right, gold).
+            Resting HR rises at altitude, then declines as you acclimatize.
+            Blank until entered on Today (morning).
+          </Text>
+          <View
+            onStartShouldSetResponder={() => true}
+            onMoveShouldSetResponder={() => true}
+            onResponderGrant={scrubFeeling}
+            onResponderMove={scrubFeeling}
+            style={{ height: OH, marginTop: 8, backgroundColor: '#0e2436',
+              borderRadius: 12, borderColor: colors.line, borderWidth: 1,
+              overflow: 'hidden' }}>
+            <Text style={{ position: 'absolute', left: 6, top: 4,
+              color: '#e80', fontSize: 10, fontWeight: '700' }}>Resting HR bpm</Text>
+            <Text style={{ position: 'absolute', right: 6, top: 4,
+              color: SERIES.watch.color, fontSize: 10, fontWeight: '700' }}>HRV ms</Text>
+            {divides.map(d => (
+              <View key={`wdiv${d.index}`} pointerEvents="none" style={{
+                position: 'absolute', left: X(d.lineIndex), top: oPadT,
+                height: oPlotH, width: d.kind === 'day' ? 1 : 1.5,
+                backgroundColor: d.kind === 'today' ? colors.accent : '#ffffff',
+                opacity: d.kind === 'today' ? 0.7 : d.kind === 'week' ? 0.28 : 0.1 }} />
+            ))}
+            {watchPanel.points.map((pt, i, a) => i === 0
+              || pt.overnightRestingHrBpm == null
+              || a[i - 1].overnightRestingHrBpm == null
+              || pt.index - a[i - 1].index > 3 ? null : (
+                <Segment key={`wrline${i}`} x1={X(a[i - 1].index)}
+                  y1={wY(a[i - 1].overnightRestingHrBpm as number, watchPanel.rhrRange)}
+                  x2={X(pt.index)}
+                  y2={wY(pt.overnightRestingHrBpm, watchPanel.rhrRange)}
+                  color="#e80" width={2} opacity={0.85} />))}
+            {watchPanel.points.map((pt, i, a) => i === 0
+              || pt.overnightHrvMs == null || a[i - 1].overnightHrvMs == null
+              || pt.index - a[i - 1].index > 3 ? null : (
+                <Segment key={`whline${i}`} x1={X(a[i - 1].index)}
+                  y1={wY(a[i - 1].overnightHrvMs as number, watchPanel.hrvRange)}
+                  x2={X(pt.index)} y2={wY(pt.overnightHrvMs, watchPanel.hrvRange)}
+                  color={SERIES.watch.color} width={2} opacity={0.85} />))}
+            {watchPanel.points.map((pt, i) => (
+              <React.Fragment key={`wpt${i}`}>
+                {pt.overnightRestingHrBpm != null && (
+                  <View pointerEvents="none" style={{ position: 'absolute',
+                    left: X(pt.index) - 4,
+                    top: wY(pt.overnightRestingHrBpm, watchPanel.rhrRange) - 4,
+                    width: 8, height: 8, borderRadius: 4, backgroundColor: '#e80' }} />)}
+                {pt.overnightHrvMs != null && (
+                  <View pointerEvents="none" style={{ position: 'absolute',
+                    left: X(pt.index) - 4,
+                    top: wY(pt.overnightHrvMs, watchPanel.hrvRange) - 4,
+                    width: 8, height: 8, borderRadius: 4,
+                    backgroundColor: SERIES.watch.color }} />)}
+              </React.Fragment>
+            ))}
+            {watchPanel.points.length === 0 && (
+              <Text style={{ position: 'absolute', left: padL + 8,
+                top: oPadT + oPlotH / 2 - 8, color: colors.muted, fontSize: 12 }}>
+                No overnight HRV / resting HR yet.
+              </Text>
+            )}
+            {selected && (
+              <View pointerEvents="none" style={{ position: 'absolute',
+                left: X(selIdx), top: 0, bottom: oPadB, width: 1.5,
+                backgroundColor: '#ffffff', opacity: 0.75 }} />
+            )}
+            {axisLabels('wx')}
+          </View>
+          {(() => { const pt = watchPanel.points.find(p2 => p2.index === selIdx);
+            return pt ? <Text style={s.muted}>{watchPointDetail(pt).title}: {watchPointDetail(pt).lines.join(' · ')}</Text> : null; })()}
+        </>
+      )}
+
       <View style={[s.row, { marginTop: 10 }]}>
         {([...LAYERS.map(l => l.key), 'prior'] as SeriesKey[])
           .filter(k => k !== 'prior' || priorId)
@@ -706,6 +788,10 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
           <View style={[s.card, { marginTop: 14 }]}>
             <Text style={s.body}>{detail.title}</Text>
             <Text style={s.muted}>{detail.lines.join('\n')}</Text>
+            {spo2Panel.points.filter(pt => pt.index === selIdx).map((pt, i) => (
+              <Text key={`spd${i}`} style={s.muted}>
+                {spo2PointDetail(pt).lines.join(' · ')}
+              </Text>))}
           </View>
         );
       })()}

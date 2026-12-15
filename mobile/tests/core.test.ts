@@ -383,7 +383,7 @@ test('graph day divides: daily divides/ticks, week+today stronger, adaptive labe
 import { LAYERS, normalizeLayers } from '../src/core/graph.ts';
 test('graph unification: shared layers, warped vs planned-original, prior SA/CA', () => {
   assert.deepEqual(LAYERS.map(l => l.key),
-    ['sa', 'ca', 'sleep', 'highpoint', 'planned', 'aa', 'spo2', 'symptoms']);
+    ['sa', 'ca', 'sleep', 'highpoint', 'planned', 'aa', 'spo2', 'symptoms', 'watch']);
   const d = normalizeLayers(null);
   assert.ok(d.sa && d.ca && d.sleep && d.highpoint && d.planned && d.spo2 && d.aa);
   assert.equal(normalizeLayers({ ca: false }).ca, false);
@@ -570,4 +570,19 @@ test('stacked panels: altitude min 0, SpO2 70-100 extend, swatches, spo2 series'
   assert.deepEqual(points.map(p => p.shape), ['circle', 'square']);
   assert.equal(points[1].suspect, true);
   assert.equal(range.min, 70);
+});
+
+import { spo2PointDetail, watchSeries, watchPointDetail } from '../src/core/graph.ts';
+test('overnight HRV/resting HR + spo2 detail, blank until data', () => {
+  assert.deepEqual(watchSeries([], [], ['2026-12-15']).points, []);
+  const c = normalizeCheckin({ date: '2026-12-15', context: 'morning',
+    answers: { headache: 2 }, overnightHrvMs: 42, restingHr: 68 });
+  assert.equal(c.overnightHrvMs, 42);
+  assert.equal(c.overnightRestingHrBpm, 68);
+  const s = watchSeries([c], [], ['2026-12-15']);
+  assert.match(watchPointDetail(s.points[0]).lines[0], /HRV 42 ms/);
+  const d = spo2PointDetail({ index: 0, date: '2026-12-14', xIndex: 0,
+    spo2: 91, pi: 5.2, hr: 77, suspect: false, shape: 'diamond',
+    contextLabel: 'midday', context: 'awake', timestamp: '2026-12-14T13:41' });
+  assert.match(d.lines.join(' '), /pulse HR 77 bpm · PI 5\.2%/);
 });

@@ -1,7 +1,7 @@
 // Altitude Acclimatization — offline-first Expo app (Android-first, S24).
 // Tabs (Mark, Dec 15 layout): Today (auto/manual/highpoint altitude
 // snapshots + optional check-ins + SpO2), Current Trip (interactive
-// recorded/planned/AA-SA-CA chart), Trip Viewer (planned vs actual +
+// recorded/planned/AA-SA-CA chart), Trip Viewer (browse trips +
 // model, editable trip title, prior-trip browse), Trip Builder
 // (edit/add planned sleep/max days), Track (optional activity session
 // for day max — never continuous/overnight by default), Settings

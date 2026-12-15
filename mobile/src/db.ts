@@ -49,7 +49,8 @@ export function getDb(): Promise<SQLite.SQLiteDatabase> {
     const have = new Set(cols.map(c => c.name));
     for (const [col, type] of [['altitudeSource', 'TEXT'], ['gpsAltM', 'REAL'],
       ['baroAltM', 'REAL'], ['pressureHpa', 'REAL'], ['altAccuracyM', 'REAL'],
-      ['snapshotTimestamp', 'TEXT'], ['checkinTimestamp', 'TEXT']] as const) {
+      ['snapshotTimestamp', 'TEXT'], ['checkinTimestamp', 'TEXT'],
+      ['overnightHrvMs', 'REAL'], ['overnightRestingHrBpm', 'REAL']] as const) {
       if (!have.has(col)) await db.execAsync(`ALTER TABLE checkins ADD COLUMN ${col} ${type}`);
     }
     // Seed planned South America days once (INSERT OR IGNORE keeps edits).
@@ -97,12 +98,13 @@ export async function saveCheckin(c: Checkin): Promise<Checkin> {
     `INSERT OR REPLACE INTO checkins
        (id,date,context,timestamp,snapshotTimestamp,checkinTimestamp,answers,
         composite,altitudeFt,altitudeSource,gpsAltM,baroAltM,pressureHpa,
-        altAccuracyM,note,createdAt,updatedAt)
-     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        altAccuracyM,overnightHrvMs,overnightRestingHrBpm,note,createdAt,updatedAt)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     row.id, row.date, row.context, row.timestamp, row.snapshotTimestamp,
     row.checkinTimestamp, JSON.stringify(row.answers), row.composite,
     row.altitudeFt, row.altitudeSource, row.gpsAltM, row.baroAltM,
-    row.pressureHpa, row.altAccuracyM, row.note, row.createdAt, row.updatedAt);
+    row.pressureHpa, row.altAccuracyM, row.overnightHrvMs,
+    row.overnightRestingHrBpm, row.note, row.createdAt, row.updatedAt);
   return row;
 }
 export async function listCheckins(limit = 500): Promise<Checkin[]> {

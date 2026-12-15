@@ -240,6 +240,7 @@ export const LAYERS = [
   { key: 'aa', label: 'AA effective (secondary)', defaultOn: true },
   { key: 'spo2', label: 'SpO2', defaultOn: true },
   { key: 'symptoms', label: 'Feeling composite', defaultOn: true },
+  { key: 'watch', label: 'Overnight HRV / resting HR', defaultOn: true },
 ] as const;
 export type LayerKey = typeof LAYERS[number]['key'];
 export type Layers = Record<LayerKey, boolean>;
@@ -263,6 +264,7 @@ export const LAYER_SWATCHES: Record<LayerKey, {
   aa: { color: '#ff9a8a', width: 1.25, dash: [], alpha: 0.45, marker: null },
   spo2: { color: '#2ad4a7', width: 2, dash: [], alpha: 1, marker: 'context' },
   symptoms: { color: '#ff6b6b', width: 2, dash: [], alpha: 0.8, marker: 'area' },
+  watch: { color: '#e8b13a', width: 2, dash: [], alpha: 1, marker: 'circle-filled' },
 };
 /** Altitude axis (Mark, Dec 15): min ALWAYS 0 unless negative data,
  *  then extend below to round 1,000 ft under data. Mirror PWA. */
@@ -500,6 +502,64 @@ export function spo2Series(
     })
     .sort((a, b) => a.xIndex - b.xIndex);
   return { points, range: spo2AxisRange(points.map(pt => pt.spo2)) };
+}
+
+
+/** SpO2 point detail (tap tooltip/readout): SpO2+pulse+PI+time/context. */
+export function spo2PointDetail(pt: Spo2Point & { timestamp?: string;
+  symptoms?: string; notes?: string }): { title: string; lines: string[] } {
+  const t = String(pt.timestamp || '').slice(11, 16);
+  const lines = [`SpO₂ ${pt.spo2}% · pulse HR ${pt.hr ?? '–'} bpm · PI ${pt.pi ?? '–'}%${pt.suspect ? ' (suspect)' : ''}`];
+  if (t || pt.contextLabel) lines.push(`${t ? t + ' · ' : ''}${pt.context || pt.contextLabel}`);
+  if (pt.symptoms) lines.push(`Symptoms: ${pt.symptoms}`);
+  if (pt.notes) lines.push(`Note: ${pt.notes}`);
+  return { title: `${pt.date} · blood oxygen`, lines };
+}
+export interface WatchPoint { index: number; date: string;
+  overnightHrvMs: number | null; overnightRestingHrBpm: number | null;
+  source: string }
+/** Overnight HRV/resting HR from check-ins (+entries), blank until data. */
+export function watchSeries(
+  checkins: { date: string | null; context?: string;
+    overnightHrvMs?: number | null; overnightRestingHrBpm?: number | null }[],
+  entries: { timestamp: string; overnightHrvMs?: number | null;
+    overnightRestingHrBpm?: number | null }[],
+  dates: (string | null)[],
+): { points: WatchPoint[]; hrvRange: { min: number; max: number };
+     rhrRange: { min: number; max: number } } {
+  const dateIndex = new Map(dates.map((d, i) => [d, i]));
+  const byDate = new Map<string, WatchPoint>();
+  const put = (date: string, hrv: number | null | undefined,
+    rhr: number | null | undefined, source: string) => {
+    if (!dateIndex.has(date) || (hrv == null && rhr == null)) return;
+    const prev = byDate.get(date) || { date, index: dateIndex.get(date) as number,
+      overnightHrvMs: null, overnightRestingHrBpm: null, source: '' };
+    if (hrv != null) prev.overnightHrvMs = hrv;
+    if (rhr != null) prev.overnightRestingHrBpm = rhr;
+    prev.source = source; byDate.set(date, prev);
+  };
+  for (const e of entries || []) put(String(e.timestamp || '').slice(0, 10),
+    e.overnightHrvMs, e.overnightRestingHrBpm, 'log entry');
+  for (const c of checkins || []) if (c.date) put(c.date, c.overnightHrvMs,
+    c.overnightRestingHrBpm, `${c.context || 'morning'} check-in`);
+  const points = [...byDate.values()].sort((a, b) => a.index - b.index);
+  const rangeFor = (vals: (number | null)[], fb: { min: number; max: number }) => {
+    const v = vals.filter((x): x is number => x != null && Number.isFinite(x));
+    if (!v.length) return fb;
+    const pad = Math.max(5, (Math.max(...v) - Math.min(...v)) * 0.25);
+    const lo = Math.max(0, Math.floor((Math.min(...v) - pad) / 5) * 5);
+    let hi = Math.ceil((Math.max(...v) + pad) / 5) * 5;
+    if (hi - lo < 10) hi = lo + 10;
+    return { min: lo, max: hi };
+  };
+  return { points,
+    hrvRange: rangeFor(points.map(p => p.overnightHrvMs), { min: 0, max: 100 }),
+    rhrRange: rangeFor(points.map(p => p.overnightRestingHrBpm), { min: 40, max: 100 }) };
+}
+export function watchPointDetail(pt: WatchPoint): { title: string; lines: string[] } {
+  return { title: `${pt.date} · overnight watch`,
+    lines: [`HRV ${pt.overnightHrvMs ?? '–'} ms · resting HR ${pt.overnightRestingHrBpm ?? '–'} bpm`,
+      `Source: ${pt.source || 'manual'}`] };
 }
 
 /** Chart formatting (Mark, Dec 15 layout):

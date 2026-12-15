@@ -29,6 +29,7 @@ export default function Today({ units, active, requested }: {
   const [altFt, setAltFt] = useState<number | null>(null);
   const [altSource, setAltSource] = useState('');
   const [f, setF] = useState({ spo2: '', pi: '', hr: '', note: '' });
+  const [watch, setWatch] = useState({ hrv: '', rhr: '' });
   const [snapStatus, setSnapStatus] = useState('');
   const [saving, setSaving] = useState(false);
   const [snapshots, setSnapshots] = useState<SnapshotRecord[]>([]);
@@ -102,7 +103,7 @@ export default function Today({ units, active, requested }: {
     } finally { setSaving(false); }
   };
   const save = async () => {
-    if (!score.answered) {
+    if (!score.answered && !watch.hrv && !watch.rhr) {
       Alert.alert('Check-in is optional',
         existingRow?.snapshotTimestamp
           ? 'The altitude snapshot is already saved — answer any items, or just leave it.'
@@ -150,6 +151,8 @@ export default function Today({ units, active, requested }: {
         baroAltM: snap?.baroAltM ?? existingRow?.baroAltM ?? null,
         pressureHpa: snap?.pressureHpa ?? existingRow?.pressureHpa ?? null,
         altAccuracyM: snap?.altAccuracyM ?? existingRow?.altAccuracyM ?? null,
+        overnightHrvMs: watch.hrv === '' ? existingRow?.overnightHrvMs ?? null : Number(watch.hrv),
+        overnightRestingHrBpm: watch.rhr === '' ? existingRow?.overnightRestingHrBpm ?? null : Number(watch.rhr),
       }));
       const sleepDate = await applyCheckinSleepAltitude(saved);
       Alert.alert('Saved', `${context} check-in, composite ${score.composite?.toFixed(1)} / 5` +
@@ -249,6 +252,17 @@ export default function Today({ units, active, requested }: {
           </View>
         </View>
       ))}
+      <Text style={s.h2}>Overnight watch (morning, Garmin)</Text>
+      <View style={s.row}>
+        <TextInput style={s.input} placeholder="HRV ms" keyboardType="numeric"
+          placeholderTextColor={colors.muted} value={watch.hrv}
+          onChangeText={v => setWatch({ ...watch, hrv: v })} />
+        <TextInput style={s.input} placeholder="Resting HR bpm" keyboardType="numeric"
+          placeholderTextColor={colors.muted} value={watch.rhr}
+          onChangeText={v => setWatch({ ...watch, rhr: v })} />
+      </View>
+      {existingRow?.overnightHrvMs != null || existingRow?.overnightRestingHrBpm != null ? (
+        <Note>Saved: HRV {existingRow.overnightHrvMs ?? '–'} ms · resting HR {existingRow.overnightRestingHrBpm ?? '–'} bpm</Note>) : null}
       <TextInput style={[s.input, { marginBottom: 10 }]} placeholder="Note (optional)"
         placeholderTextColor={colors.muted} value={note} onChangeText={setNote} />
       <View style={s.row}>

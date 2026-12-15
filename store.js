@@ -6,6 +6,7 @@
  *   hr?: number|null, altitudeFt?: number|null, altitudeM?: number|null,
  *   sleepFt?: number|null, maxFt?: number|null, symptoms?: string,
  *   sleepAmount?: string, sleepScore?: number|null, sleepQuality?: string,
+ *   overnightHrvMs?: number|null, overnightRestingHrBpm?: number|null,
  *   timeToGoodSignal?: string, notes?: string, createdAt?: string,
  *   updatedAt?: string}} Spo2Entry
  * @typedef {{kind: string, all: () => Promise<any[]>,
@@ -17,7 +18,7 @@
 // all data lives on-device; sync-when-online is a later layer (see README).
 export const ENTRY_FIELDS = ['id','timestamp','datetimeLabel','location','context','contextCategory',
  'spo2','pi','hr','altitudeFt','altitudeM','sleepFt','maxFt','symptoms','sleepAmount','sleepScore',
- 'sleepQuality','timeToGoodSignal','notes','createdAt','updatedAt'];
+ 'sleepQuality','overnightHrvMs','overnightRestingHrBpm','timeToGoodSignal','notes','createdAt','updatedAt'];
 /** @returns {CollectionStore} */
 export function memoryStore() {
   const map = new Map();
@@ -78,11 +79,20 @@ export function parseCsv(text) {
 }
 /** @param {Record<string, any>} raw @returns {Spo2Entry} */
 export function normalizeEntry(raw) {
-  const num = v => (v === '' || v == null ? null : Number(v));
+  const num = v => (v === '' || v == null || Number.isNaN(Number(v)) ? null : Number(v));
+  // Garmin/smartwatch aliases (CSV exports vary): HRV ms + resting HR bpm.
+  raw = { ...raw,
+    overnightHrvMs: raw.overnightHrvMs ?? raw.hrvMs ?? raw.hrv ?? raw.HRV
+      ?? raw['HRV (ms)'] ?? raw['Overnight HRV'],
+    overnightRestingHrBpm: raw.overnightRestingHrBpm ?? raw.restingHrBpm
+      ?? raw.restingHr ?? raw.restingHeartRate ?? raw['Resting HR']
+      ?? raw['Resting Heart Rate'] ?? raw['Overnight Resting HR'] };
   const e = { ...raw, id: raw.id || newId(),
     spo2: num(raw.spo2), pi: num(raw.pi), hr: num(raw.hr),
     altitudeFt: num(raw.altitudeFt), altitudeM: num(raw.altitudeM),
-    sleepFt: num(raw.sleepFt), maxFt: num(raw.maxFt), sleepScore: num(raw.sleepScore) };
+    sleepFt: num(raw.sleepFt), maxFt: num(raw.maxFt), sleepScore: num(raw.sleepScore),
+    overnightHrvMs: num(raw.overnightHrvMs),
+    overnightRestingHrBpm: num(raw.overnightRestingHrBpm) };
   if (e.altitudeFt == null && e.altitudeM != null) e.altitudeFt = Math.round(e.altitudeM / 0.3048);
   if (e.altitudeM == null && e.altitudeFt != null) e.altitudeM = Math.round(e.altitudeFt * 0.3048);
   return e;

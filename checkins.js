@@ -10,6 +10,7 @@
  * @typedef {Record<string, any> & {id: string, date: string|null,
  *   context: CheckinContext, timestamp: string, answers: CheckinAnswers,
  *   altitudeFt: number|null, altitudeSource: string, tripId: string|null,
+ *   overnightHrvMs: number|null, overnightRestingHrBpm: number|null,
  *   note: string, createdAt: string, updatedAt: string} & CheckinScore} Checkin
  * @typedef {Record<string, string>} PromptTimes
  */
@@ -105,6 +106,9 @@ export function normalizeCheckin(raw = {}) {
     date: raw.date || String(raw.timestamp || '').slice(0, 10) || null,
     context, timestamp: raw.timestamp || now, answers, ...score,
     altitudeFt: num(raw.altitudeFt), altitudeSource: raw.altitudeSource || '',
+    overnightHrvMs: num(raw.overnightHrvMs ?? raw.hrvMs ?? raw.hrv ?? raw.HRV),
+    overnightRestingHrBpm: num(raw.overnightRestingHrBpm ?? raw.restingHrBpm
+      ?? raw.restingHr ?? raw.restingHeartRate),
     tripId: raw.tripId || null, note: raw.note || '',
     createdAt: raw.createdAt || now, updatedAt: raw.updatedAt || now };
 }
@@ -195,7 +199,8 @@ export function overlayByDate(merged = [], mergedModel = [], entries = [], check
 // --- CSV (flat: one column per item) ---
 export const CHECKIN_FIELDS = ['id', 'date', 'context', 'timestamp', 'altitudeFt',
   'altitudeSource', 'tripId', 'composite', 'composite100', 'answered', 'total',
-  'complete', ...CHECKIN_ITEMS.map(i => i.key), 'note', 'createdAt', 'updatedAt'];
+  'complete', ...CHECKIN_ITEMS.map(i => i.key),
+  'overnightHrvMs', 'overnightRestingHrBpm', 'note', 'createdAt', 'updatedAt'];
 /** @param {Checkin[]} checkins @returns {string} */
 export function checkinsToCsv(checkins) {
   return toCsv(checkins.map(c => ({ ...c, ...c.answers })), CHECKIN_FIELDS);

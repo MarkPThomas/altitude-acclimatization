@@ -15,7 +15,7 @@ test('SA/CA prominent, AA secondary thin/faded visible by default', () => {
 });
 test('legend order SA, CA, sleep/highpoint, AA last; AA toggle checked', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const trip = html.slice(html.indexOf('Current Trip — model vs logged'));
+  const trip = html.slice(html.indexOf('Current Trip'));
   const order = ['data-layer="sa"', 'data-layer="ca"',
     'data-layer="sleep"', 'data-layer="aa"'].map(x => trip.indexOf(x));
   assert.ok(order.every(v => v >= 0));

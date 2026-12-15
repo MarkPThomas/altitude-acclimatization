@@ -50,36 +50,9 @@ export default function Trips({ units, active }: { units: UnitSystem; active: bo
         </View>
       )}
 
-      <Text style={s.h2}>Planned vs actual (sleep / max)</Text>
-      {rows.map(r => {
-        const m = r.date ? modelByDate.get(r.date) : undefined;
-        const plannedW = Math.max(2, ((r.plannedMaxFt ?? 0) / maxScale) * 100);
-        const actualW = r.actualMaxFt != null
-          ? Math.max(2, (r.actualMaxFt / maxScale) * 100) : 0;
-        return (
-          <View key={r.key} style={[s.card,
-            r.date === today ? { borderColor: colors.accent, borderWidth: 1 } : null]}>
-            <Text style={s.body}>
-              {r.date}{r.date === today ? ' · today' : ''} — {r.label || '—'}
-            </Text>
-            <Text style={s.muted}>
-              planned {formatAltitudePairFt(r.plannedSleepFt, r.plannedMaxFt, units)}
-              {r.hasActual
-                ? ` · actual ${formatAltitudePairFt(r.actualSleepFt, r.actualMaxFt, units)} (${r.source})`
-                : ' · no actual yet'}
-              {m ? ` · AA ${formatAltitudeFt(m.aaEffectiveFt, units)}` : ''}
-            </Text>
-            <View style={{ marginTop: 8, gap: 4 }}>
-              <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.line,
-                width: `${plannedW}%` }} />
-              {actualW > 0 && (
-                <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.accent,
-                  width: `${actualW}%` }} />
-              )}
-            </View>
-          </View>
-        );
-      })}
+      <Note>Day-by-day data lives on the Current Trip chart — tap/hover a
+        sleep or highpoint node there for that day's planned vs actual,
+        SA/CA/AA, SpO2 and feeling detail. No per-day list here.</Note>
       <Text style={s.h2}>Prior trips (browse)</Text>
       <View style={s.row}>
         {PRIOR_TRIPS.map(t => (
@@ -88,8 +61,7 @@ export default function Trips({ units, active }: { units: UnitSystem; active: bo
       </View>
       <Note>Read-only here; overlay a prior trip's SA/CA on the Current
         Trip chart via “Selected trip against the model”.</Note>
-      <Note>Bars: grey = planned max, orange = actual max (phone track / manual).
-        Actual days come from Track → "Derive + save", so no Garmin transcription.</Note>
+      <Note>Actual days come from snapshots / Track → "Derive + save", so no Garmin transcription.</Note>
     </ScrollView>
   );
 }

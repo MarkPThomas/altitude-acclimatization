@@ -88,7 +88,8 @@ export interface Checkin extends CheckinScore {
   // Foreground altitude snapshot taken at check-in (seconds, no recording):
   gpsAltM: number | null; baroAltM: number | null; pressureHpa: number | null;
   altAccuracyM: number | null;
-  tripId: string | null; note: string; createdAt: string; updatedAt: string;
+  tripId: string | null; note: string;
+  overnightHrvMs: number | null; overnightRestingHrBpm: number | null; createdAt: string; updatedAt: string;
 }
 export function normalizeCheckin(raw: Record<string, any> = {}): Checkin {
   const context: CheckinContext = CONTEXTS.includes(raw.context) ? raw.context : 'morning';
@@ -109,6 +110,9 @@ export function normalizeCheckin(raw: Record<string, any> = {}): Checkin {
     gpsAltM: num(raw.gpsAltM), baroAltM: num(raw.baroAltM),
     pressureHpa: num(raw.pressureHpa), altAccuracyM: num(raw.altAccuracyM),
     tripId: raw.tripId || null, note: raw.note || '',
+    overnightHrvMs: num(raw.overnightHrvMs ?? raw.hrvMs ?? raw.hrv ?? raw.HRV),
+    overnightRestingHrBpm: num(raw.overnightRestingHrBpm ?? raw.restingHrBpm
+      ?? raw.restingHr ?? raw.restingHeartRate),
     createdAt: raw.createdAt || now, updatedAt: raw.updatedAt || now };
 }
 
@@ -298,6 +302,9 @@ export function mergeCheckinSave(
     altitudeFt: snapHolder.altitudeFt, altitudeSource: snapHolder.altitudeSource,
     gpsAltM: snapHolder.gpsAltM, baroAltM: snapHolder.baroAltM,
     pressureHpa: snapHolder.pressureHpa, altAccuracyM: snapHolder.altAccuracyM,
+    overnightHrvMs: incoming.overnightHrvMs ?? existing.overnightHrvMs,
+    overnightRestingHrBpm: incoming.overnightRestingHrBpm
+      ?? existing.overnightRestingHrBpm,
     snapshotTimestamp, checkinTimestamp,
     timestamp: checkinTimestamp || snapshotTimestamp || incoming.timestamp,
     updatedAt: new Date().toISOString(),

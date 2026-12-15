@@ -6,7 +6,7 @@ import { mergePlannedActual, normalizeDay, warpedTripModel } from '../trips.js';
 
 test('shared layers: same set/defaults, normalize + legacy flags', () => {
   assert.deepEqual(LAYERS.map(l => l.key),
-    ['sa', 'ca', 'sleep', 'highpoint', 'planned', 'aa', 'spo2', 'symptoms']);
+    ['sa', 'ca', 'sleep', 'highpoint', 'planned', 'aa', 'spo2', 'symptoms', 'watch']);
   const d = normalizeLayers(null);
   assert.ok(d.sa && d.ca && d.sleep && d.highpoint && d.planned && d.spo2 && d.aa);
   assert.equal(normalizeLayers({ sa: false, bogus: true }).sa, false);
@@ -15,7 +15,7 @@ test('shared layers: same set/defaults, normalize + legacy flags', () => {
 });
 test('one toggle set in HTML drives both charts; trip remembered', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.equal((html.match(/data-layer=/g) || []).length, 8);
+  assert.equal((html.match(/data-layer=/g) || []).length, 9);
   assert.match(html, /id="model-trip-select"/);
   const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
   assert.match(app, /altitude-layers/); assert.match(app, /altitude-trip-id/);

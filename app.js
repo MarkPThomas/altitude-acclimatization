@@ -5,8 +5,9 @@ const syncEngine = new SyncEngine({ outbox: new Outbox(indexedDbStorage('altitud
 const renderSyncStatus = () => { const el = document.querySelector('#sync-status');
   if (el) el.textContent = 'Sync: ' + syncEngine.status().label; };
 syncEngine.init().then(renderSyncStatus).catch(() => {});
-import { drawChart, drawTripChart, drawFeelingChart, drawSpo2Chart, normalizeLayers,
-         hitTestNode, FEELING_CATEGORIES, displayWindow } from './chart.js';
+import { drawChart, drawTripChart, drawFeelingChart, drawSpo2Chart, drawWatchChart,
+         normalizeLayers, hitTestNode, hitTestSpo2Point, spo2PointDetail,
+         watchPointDetail, FEELING_CATEGORIES, displayWindow } from './chart.js';
 import { normalizeTrip, normalizeDay, mergePlannedActual, modelForDays,
          entriesForDate, applyActivityToDay, exportBundle, parseBundle, warpedTripModel,
          tripDisplayName, renameTrip, editDayAltitudes, buildTrip } from './trips.js';
@@ -39,6 +40,12 @@ if (!localStorage.getItem('altitude-aa-default-on')) {
 function syncLayerInputs() {
   document.querySelectorAll('[data-layer]').forEach(el => { el.checked = !!layers[el.dataset.layer]; });
 }
+// Same layer control repeated under each chart (Current + Viewer):
+// clones share data-layer, syncLayerInputs keeps every copy in step.
+document.querySelectorAll('.layer-toggles-clone').forEach(el => {
+  el.innerHTML = document.querySelector('#layer-toggles').innerHTML
+    .replace(/ id="[^"]*"/g, '');
+});
 async function persistGraphPrefs() {
   localStorage.setItem('altitude-layers', JSON.stringify(layers));
   if (currentTripId) localStorage.setItem('altitude-trip-id', currentTripId);
@@ -86,6 +93,10 @@ function drawPanels() {
   oWrap.hidden = !layers.spo2 || !lastMerged.length;
   if (!oWrap.hidden)
     drawSpo2Chart($('#spo2-chart'), lastMerged, entries, { selectedIndex });
+  const wWrap = $('#watch-subplot');
+  wWrap.hidden = !layers.watch || !lastMerged.length;
+  if (!wWrap.hidden)
+    drawWatchChart($('#watch-chart'), lastMerged, checkins, entries, { selectedIndex });
 }
 const drawFeeling = drawPanels;
 $('#feeling-categories').innerHTML = FEELING_CATEGORIES.map(c =>
@@ -132,7 +143,36 @@ function attachPanelQuery(canvasId, tooltipId, geomKey) {
   });
 }
 attachPanelQuery('#feeling-chart', '#feeling-tooltip', '_feelingGeom');
-attachPanelQuery('#spo2-chart', '#spo2-tooltip', '_spo2Geom');
+// Blood-oxygen + watch panels: hover the POINT for its own tooltip
+// (SpO2 + pulse + PI + time/context/symptoms), day sync as before.
+function attachPointQuery(canvasId, tooltipId, geomKey, pointsKey, detailFn) {
+  const canvas = $(canvasId), tooltip = $(tooltipId);
+  canvas.addEventListener('pointermove', ev => {
+    const r = canvas.getBoundingClientRect();
+    const x = ev.clientX - r.left, y = ev.clientY - r.top;
+    const pt = hitTestSpo2Point(canvas[pointsKey], x, y, 34);
+    canvas.style.cursor = pt ? 'pointer' : 'crosshair';
+    if (pt) {
+      tooltip.innerHTML = detailHtml(detailFn(pt)); tooltip.hidden = false;
+      tooltip.style.left = Math.max(0, Math.min(x + 14,
+        r.width - tooltip.offsetWidth - 4)) + 'px';
+      tooltip.style.top = Math.max(0, y - tooltip.offsetHeight - 12) + 'px';
+      if (pt.index !== hoverDay) { hoverDay = pt.index; drawPanels(); renderTrip(); }
+    } else tooltip.hidden = true;
+  });
+  canvas.addEventListener('pointerleave', () => {
+    tooltip.hidden = true; hoverDay = null; drawPanels(); renderTrip(); });
+  canvas.addEventListener('pointerdown', ev => {
+    const r = canvas.getBoundingClientRect();
+    const pt = hitTestSpo2Point(canvas[pointsKey],
+      ev.clientX - r.left, ev.clientY - r.top, 40);
+    if (pt) { pinnedDay['trip-chart'] = pt.index; pinnedDay.chart = pt.index;
+      showReadout($('#trip-chart')); showReadout($('#chart')); }
+    drawPanels(); renderTrip();
+  });
+}
+attachPointQuery('#spo2-chart', '#spo2-tooltip', '_spo2Geom', '_spo2Points', spo2PointDetail);
+attachPointQuery('#watch-chart', '#watch-tooltip', '_watchGeom', '_watchPoints', watchPointDetail);
 const detailHtml = d => d ? `<div class="tt-title">${esc(d.title)}</div>`
   + d.lines.map(l => `<div>${esc(l)}</div>`).join('') : '';
 function showReadout(canvas) {
@@ -154,11 +194,18 @@ function attachNodeQuery(canvas, tooltip) {
     tooltip.innerHTML = detailHtml(d);
     tooltip.hidden = false;
     tooltip.style.left = Math.max(0, Math.min(x + 14, w - tooltip.offsetWidth - 4)) + 'px';
-    tooltip.style.top = Math.max(0, y - tooltip.offsetHeight - 12) + 'px';
+    tooltip.style.top = Math.max(0, Math.min(y - tooltip.offsetHeight - 12, canvas.clientHeight - tooltip.offsetHeight - 4)) + 'px';
   };
   canvas.addEventListener('pointermove', ev => {
     const { x, y, w } = pos(ev);
-    const node = hitTestNode(canvas._dayNodes, x, y);
+    let node = hitTestNode(canvas._dayNodes, x, y, 36);
+    if (!node && canvas._dayNodes?.length) {
+      // Fallback: nearest node column within 18px horizontally, so
+      // hovering near a day (not pixel-perfect on the node) still queries it.
+      const near = canvas._dayNodes.filter(n2 => n2.x != null && Math.abs(n2.x - x) <= 18)
+        .sort((a, b) => Math.abs(a.y - y) - Math.abs(b.y - y))[0];
+      if (near) node = near;
+    }
     canvas.style.cursor = node ? 'pointer' : 'crosshair';
     if (node) showTip(node, x, y, w); else tooltip.hidden = true;
     const hd = node ? node.index : null;
@@ -410,6 +457,8 @@ function renderCheckins() {
     ciAltitudeTouched = true;
     $('#checkin-date').value = c.date; $('#checkin-altitude').value = ftToAltitudeInput(c.altitudeFt, units);
     $('#checkin-note').value = c.note || '';
+    $('#checkin-hrv').value = c.overnightHrvMs ?? '';
+    $('#checkin-rhr').value = c.overnightRestingHrBpm ?? '';
     $('#checkin-status').textContent = `Editing ${c.date} ${c.context} — save overwrites it.`;
     renderCheckinForm();
     $('#checkin-card').scrollIntoView({ behavior: 'smooth' }); });
@@ -534,7 +583,7 @@ $('#builder-edit-save').onclick = async () => {
 document.querySelectorAll('[data-layer]').forEach(el =>
   el.addEventListener('change', () => {
     layers = normalizeLayers({ ...layers, [el.dataset.layer]: el.checked });
-    persistGraphPrefs(); renderTrip();
+    syncLayerInputs(); persistGraphPrefs(); renderTrip();
     if (!trips.length) render();
   }));
 syncLayerInputs();
@@ -558,11 +607,13 @@ $('#checkin-save').onclick = async () => {
     altitudeFt: altitudeInputToFt(alt, units),
     altitudeSource: ciAltitudeTouched ? 'manual' : altitudeForDate(days, date, currentTripId).altitudeSource,
     tripId: currentTripId, note: $('#checkin-note').value.trim(),
+    overnightHrvMs: $('#checkin-hrv').value, overnightRestingHrBpm: $('#checkin-rhr').value,
     createdAt: existing?.createdAt, updatedAt: new Date().toISOString() });
   await store.checkins.put(rec);
   $('#checkin-status').textContent =
     `Saved ${rec.date} ${rec.context}: composite ${rec.composite?.toFixed(1)}/5 (${rec.answered}/${rec.total}).`;
   ciAnswers = {}; ciEditingId = null; ciAltitudeTouched = false; $('#checkin-note').value = '';
+  $('#checkin-hrv').value = ''; $('#checkin-rhr').value = '';
   ciContext = suggestedContext({ checkins: [...checkins, rec], promptTimes });
   await refresh(); renderCheckinForm();
 };
