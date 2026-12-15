@@ -22,3 +22,18 @@ li{margin:8px 0}.legend span{margin-right:14px;font-size:.9rem}
 #checkin-save{min-height:56px;width:100%;font-size:1.1rem;font-weight:700}
 .header-row{display:flex;justify-content:space-between;align-items:center;gap:12px}
 #units-toggle{min-height:48px;font-weight:700;white-space:nowrap;margin:0}
+
+.chart-wrap{position:relative}
+.chart-wrap canvas{cursor:crosshair}
+.chart-wrap canvas:focus{outline:3px solid var(--acc);outline-offset:2px}
+.node-tooltip{position:absolute;z-index:5;pointer-events:none;max-width:min(340px,90%);
+ background:var(--card);color:var(--fg);border:1px solid #8888;border-radius:10px;
+ padding:10px 12px;font-size:.88rem;box-shadow:0 6px 24px #0008}
+.node-tooltip .tt-title,.node-readout .tt-title{font-weight:700;margin-bottom:4px}
+.node-tooltip div,.node-readout div{margin:2px 0}
+.node-readout{border:1px solid #8886;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:.92rem}
+.node-readout:empty{display:none}
+#trip-days table{border-collapse:collapse;width:100%;font-size:.88rem}
+#trip-days th,#trip-days td{border-bottom:1px solid #8885;padding:6px 8px;text-align:left;vertical-align:top}
+canvas.subplot{height:180px}
+#feeling-categories label{display:inline-block;margin-right:12px}

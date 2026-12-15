@@ -10,12 +10,16 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollView, Text, View, type GestureResponderEvent } from 'react-native';
 import { localDateStr } from '../core/checkins.ts';
 import {
-  buildGraphSeries, dayDivides, LAYERS, nearestIndex, normalizeLayers,
-  priorTripAaSeries, yTicks, type GraphPoint, type LayerKey, type Layers,
+  buildDayDetail, buildGraphSeries, dayDivides, dayNodes,
+  FEELING_CATEGORIES, feelingSeries, hitTestNode,
+  LAYERS, nearestIndex, normalizeLayers,
+  priorTripAaSeries, yTicks, type DayNode, type GraphPoint, type LayerKey,
+  type FeelingMode, type Layers,
 } from '../core/graph.ts';
+import type { Checkin } from '../core/checkins.ts';
 import { mergePlannedActual } from '../core/trips.ts';
-import { formatAltitudeAxisFt, formatAltitudeFt, type UnitSystem } from '../core/units.ts';
-import { getSetting, listDays, listSpo2, setSetting, type Spo2Entry } from '../db.ts';
+import { formatAltitudeAxisFt, type UnitSystem } from '../core/units.ts';
+import { getSetting, listCheckins, listDays, listSpo2, setSetting, type Spo2Entry } from '../db.ts';
 import { ensureSeedLeadville } from '../seedLeadville.ts';
 import { PRIOR_TRIPS } from '../seedPriorTrips.ts';
 import { Chip, Note, colors, s } from '../ui.tsx';
@@ -60,9 +64,35 @@ function Dot({ x, y, color, r = 3.5 }: { x: number; y: number; color: string; r?
   );
 }
 
+// Day node: circle = sleep, diamond = highpoint (triangle on PWA canvas).
+// Filled = recorded, hollow = planned, half-filled = assumed.
+function NodeMark({ x, y, node, selected }: {
+  x: number; y: number; node: DayNode; selected: boolean;
+}) {
+  const color = node.series === 'sleep' ? SERIES.sleep.color : SERIES.highpoint.color;
+  const r = node.primary ? 5.5 : 4;
+  const diamond = node.series === 'highpoint';
+  return (
+    <View pointerEvents="none" style={{
+      position: 'absolute', left: x - r, top: y - r, width: r * 2, height: r * 2,
+      borderRadius: diamond ? 1.5 : r, borderColor: color, borderWidth: 2,
+      backgroundColor: node.kind === 'recorded' ? color : '#0e2436cc',
+      overflow: 'hidden',
+      transform: diamond ? [{ rotate: '45deg' }] : undefined,
+      ...(selected ? { borderColor: '#ffffff', borderWidth: 2.5 } : {}),
+    }}>
+      {node.kind === 'assumed' && (
+        <View style={{ position: 'absolute', left: 0, top: 0,
+          width: r, height: r * 2, backgroundColor: color }} />
+      )}
+    </View>
+  );
+}
+
 export default function Graph({ units, active }: { units: UnitSystem; active: boolean }) {
   const [points, setPoints] = useState<GraphPoint[]>([]);
   const [spo2, setSpo2] = useState<Spo2Entry[]>([]);
+  const [checkins, setCheckins] = useState<Checkin[]>([]);
   const [width, setWidth] = useState(340);
   const [sel, setSel] = useState<number | null>(null); // index into visible
   // Shared persisted layer set (same keys as PWA) + remembered trip.
@@ -71,21 +101,29 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
   const show: Record<SeriesKey, boolean> = { ...layers, prior: showPrior };
   const [priorId, setPriorId] = useState<string | null>(null);
   const [window14, setWindow14] = useState(false);
+  const [feelingMode, setFeelingMode] = useState<FeelingMode>('stacked');
+  const [feelingCats, setFeelingCats] =
+    useState<Record<string, boolean>>({});
   const today = localDateStr();
 
   const load = useCallback(async () => {
     try {
-      const [savedLayers, savedTrip] = await Promise.all([
-        getSetting('graphLayers'), getSetting('graphTripId')]);
+      const [savedLayers, savedTrip, savedMode, savedCats] = await Promise.all([
+        getSetting('graphLayers'), getSetting('graphTripId'),
+        getSetting('feelingMode'), getSetting('feelingCats')]);
       if (savedLayers) setLayers(normalizeLayers(JSON.parse(savedLayers)));
       if (savedTrip) setPriorId(savedTrip === 'none' ? null : savedTrip);
+      if (savedMode === 'individual' || savedMode === 'stacked')
+        setFeelingMode(savedMode);
+      if (savedCats) setFeelingCats(JSON.parse(savedCats));
     } catch { /* defaults */ }
     await ensureSeedLeadville();
-    const [planned, actual, readings] = await Promise.all([
-      listDays('planned'), listDays('actual'), listSpo2(5000)]);
+    const [planned, actual, readings, feels] = await Promise.all([
+      listDays('planned'), listDays('actual'), listSpo2(5000),
+      listCheckins(5000)]);
     const merged = mergePlannedActual(planned, actual);
     setPoints(buildGraphSeries(merged, today).points);
-    setSpo2(readings);
+    setSpo2(readings); setCheckins(feels);
   }, [today]);
   useEffect(() => { if (active) load().catch(() => {}); }, [active, load]);
 
@@ -149,15 +187,58 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
     return els;
   };
 
-  const scrub = (e: GestureResponderEvent) => {
-    const x = e.nativeEvent.locationX;
-    setSel(nearestIndex((x - padL) / plotW, visible.length));
+  // Derived SA/CA/AA: smooth curve (quadratic midpoints, sampled),
+  // NO nodes. Sleep/highpoint keep straight connectors + day nodes.
+  const smoothLine = (get: (p: GraphPoint) => number | null, color: string,
+    w = 2, opacity = 1) => {
+    const els: React.ReactNode[] = [];
+    let run: { x: number; y: number }[] = [];
+    const flush = (key: string) => {
+      if (run.length > 1) {
+        const pts = [run[0]];
+        for (let i = 1; i < run.length - 1; i++) {
+          const a = pts[pts.length - 1], c = run[i];
+          const b = { x: (run[i].x + run[i + 1].x) / 2,
+            y: (run[i].y + run[i + 1].y) / 2 };
+          for (let t = 0.125; t <= 1; t += 0.125) pts.push({
+            x: (1 - t) ** 2 * a.x + 2 * (1 - t) * t * c.x + t ** 2 * b.x,
+            y: (1 - t) ** 2 * a.y + 2 * (1 - t) * t * c.y + t ** 2 * b.y });
+        }
+        pts.push(run[run.length - 1]);
+        for (let i = 1; i < pts.length; i++)
+          els.push(<Segment key={`${key}-${i}`} x1={pts[i - 1].x} y1={pts[i - 1].y}
+            x2={pts[i].x} y2={pts[i].y} color={color} width={w} opacity={opacity} />);
+      }
+      run = [];
+    };
+    visible.forEach((p, i) => { const v = get(p);
+      if (v == null) flush(`sm${i}`); else run.push({ x: X(i), y: Y(v) }); });
+    flush('sm-end');
+    return els;
   };
-  const fmtDate = (d: string | null) => d
-    ? new Date(`${d}T12:00:00`).toLocaleDateString('en-US',
-      { month: 'short', day: 'numeric' }) : '—';
-  const dayReadings = selected?.date
-    ? spo2.filter(r => r.timestamp.startsWith(selected.date as string)) : [];
+  // Day-node geometry for tap querying (visible window indexes).
+  const nodeGeom = dayNodes(visible, layers).map(n => ({
+    ...n, x: X(visible.findIndex(p => p.index === n.index)), y: Y(n.valueFt),
+    visibleIndex: visible.findIndex(p => p.index === n.index) }));
+
+  // Feeling subplot geometry: same X/day axis as altitude chart, 1–5 y.
+  const FH = 150, fPadT = 8, fPadB = 32, fPlotH = FH - fPadT - fPadB;
+  const fY = (v: number) => fPadT + (1 - (v - 1) / 4) * fPlotH;
+  const feeling = feelingSeries(checkins, visible.map(p => p.date),
+    { mode: feelingMode, categories: feelingCats });
+  const fX = (xIndex: number) => padL + (visible.length <= 1 ? plotW / 2
+    : (xIndex / (visible.length - 1)) * plotW);
+  const scrubFeeling = (e: GestureResponderEvent) => {
+    setSel(nearestIndex((e.nativeEvent.locationX - padL) / plotW,
+      visible.length));
+  };
+
+  const scrub = (e: GestureResponderEvent) => {
+    const { locationX: x, locationY: y } = e.nativeEvent;
+    const node = hitTestNode(nodeGeom, x, y, 30); // tap a node = query that day
+    setSel(node ? node.visibleIndex
+      : nearestIndex((x - padL) / plotW, visible.length));
+  };
   const toggle = (k: SeriesKey) => {
     if (k === 'prior') { setShowPrior(v => !v); return; }
     setLayers(v => { const next = normalizeLayers({ ...v, [k]: !v[k as LayerKey] });
@@ -176,8 +257,9 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
         <Text style={{ color: SERIES.ca.color, fontWeight: '700' }}>
           CA = altitude you can climb to</Text>
         {' — the thick curves. Recorded sleep &amp; highpoint, planned days; '}
-        AA effective is secondary (off by default). Past = assumed from your
-        recorded trend; future = projected on plan. Drag across the chart.
+        AA effective is secondary (off by default). ● sleep / ◆ highpoint nodes:
+        filled = recorded, hollow = planned, half = assumed — tap a node
+        to query that day. SA/CA/AA are smooth, no nodes. Drag to scrub.
       </Text>
 
       <View style={[s.row, { marginTop: 10 }]}>
@@ -236,16 +318,16 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
             </Text>
           </>
         )}
-        {show.aa && line(p => (p.phase === 'past' ? p.aaEffectiveFt : null),
+        {show.aa && smoothLine(p => (p.phase === 'past' ? p.aaEffectiveFt : null),
           SERIES.aa.color, 1.25, 0.45)}
-        {show.aa && line(p => (p.phase === 'future' || p.isToday ? p.aaEffectiveFt : null),
+        {show.aa && smoothLine(p => (p.phase === 'future' || p.isToday ? p.aaEffectiveFt : null),
           SERIES.aa.color, 1.25, 0.3)}
-        {show.sa && line(p => p.saFt, SERIES.sa.color, 4, 1)}
-        {show.ca && line(p => p.caFt, SERIES.ca.color, 4, 1)}
+        {show.sa && smoothLine(p => p.saFt, SERIES.sa.color, 4, 1)}
+        {show.ca && smoothLine(p => p.caFt, SERIES.ca.color, 4, 1)}
         {show.planned && line(p => p.plannedMaxFt, '#3f6d8c', 1.5, 0.8)}
         {show.planned && line(p => p.plannedSleepFt, SERIES.planned.color, 2, 0.9)}
-        {show.planned && show.sa && line(p => p.plannedSaFt, SERIES.sa.color, 1.5, 0.35)}
-        {show.planned && show.ca && line(p => p.plannedCaFt, SERIES.ca.color, 1.5, 0.35)}
+        {show.planned && show.sa && smoothLine(p => p.plannedSaFt, SERIES.sa.color, 1.5, 0.35)}
+        {show.planned && show.ca && smoothLine(p => p.plannedCaFt, SERIES.ca.color, 1.5, 0.35)}
         {show.prior && prior.length > 0 && (['saFt', 'caFt'] as const).map(field =>
           prior.slice(0, visible.length).map((p, i, a) => i === 0 ? null : (
             <Segment key={`prior-${field}${i}`} x1={X(i - 1)} y1={Y(a[i - 1][field])}
@@ -256,8 +338,12 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
             <Segment key={`prior-aa${i}`} x1={X(i - 1)} y1={Y(a[i - 1].aaEffectiveFt)}
               x2={X(i)} y2={Y(p.aaEffectiveFt)} color={SERIES.prior.color}
               width={1.25} opacity={0.4} />))}
-        {show.highpoint && line(p => p.actualMaxFt, SERIES.highpoint.color, 2.5, 1, true)}
-        {show.sleep && line(p => p.actualSleepFt, SERIES.sleep.color, 3, 1, true)}
+        {show.highpoint && line(p => p.actualMaxFt, SERIES.highpoint.color, 1.5, 0.7)}
+        {show.sleep && line(p => p.actualSleepFt, SERIES.sleep.color, 1.5, 0.7)}
+        {nodeGeom.map((n, i) => (
+          <NodeMark key={`node${i}`} x={n.x} y={n.y} node={n}
+            selected={n.visibleIndex === selIdx} />
+        ))}
         {show.spo2 && visible.map((p, i) => {
           const r = p.date ? spo2.find(x => x.timestamp.startsWith(p.date as string)) : null;
           return r?.spo2 != null ? <Dot key={`spo2${i}`} x={X(i)}
@@ -278,6 +364,115 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
         ))}
       </View>
 
+      {show.symptoms && (
+        <>
+          <Text style={s.h2}>Feeling by category — same day axis, 1 best → 5 worst</Text>
+          <View style={s.row}>
+            <Chip label="Stacked areas" active={feelingMode === 'stacked'}
+              onPress={() => { setFeelingMode('stacked');
+                setSetting('feelingMode', 'stacked').catch(() => {}); }} />
+            <Chip label="Individual lines" active={feelingMode === 'individual'}
+              onPress={() => { setFeelingMode('individual');
+                setSetting('feelingMode', 'individual').catch(() => {}); }} />
+          </View>
+          <View style={s.row}>
+            {FEELING_CATEGORIES.map(c => (
+              <Chip key={c.key}
+                label={`${feelingCats[c.key] !== false ? '■' : '□'} ${c.label}`}
+                active={feelingCats[c.key] !== false}
+                onPress={() => setFeelingCats(v => {
+                  const next = { ...v, [c.key]: v[c.key] === false };
+                  setSetting('feelingCats', JSON.stringify(next)).catch(() => {});
+                  return next; })} />
+            ))}
+          </View>
+          <View
+            onStartShouldSetResponder={() => true}
+            onMoveShouldSetResponder={() => true}
+            onResponderGrant={scrubFeeling}
+            onResponderMove={scrubFeeling}
+            style={{ height: FH, marginTop: 8, backgroundColor: '#0e2436',
+              borderRadius: 12, borderColor: colors.line, borderWidth: 1,
+              overflow: 'hidden' }}>
+            {[1, 2, 3, 4, 5].map(v => (
+              <React.Fragment key={v}>
+                <View pointerEvents="none" style={{ position: 'absolute',
+                  left: padL, right: padR, top: fY(v), height: 1,
+                  backgroundColor: colors.line, opacity: 0.55 }} />
+                <Text style={{ position: 'absolute', left: 2, top: fY(v) - 7,
+                  width: padL - 6, textAlign: 'right',
+                  color: colors.muted, fontSize: 10 }}>{v}</Text>
+              </React.Fragment>
+            ))}
+            {divides.map(d => d.boundaryIndex != null && (
+              <View key={`fdiv${d.index}`} pointerEvents="none" style={{
+                position: 'absolute', left: X(d.boundaryIndex), top: fPadT,
+                height: fPlotH, width: d.kind === 'day' ? 1 : 1.5,
+                backgroundColor: d.kind === 'today' ? colors.accent : '#ffffff',
+                opacity: d.kind === 'today' ? 0.7 : d.kind === 'week' ? 0.28 : 0.1 }} />
+            ))}
+            {feelingMode === 'stacked' ? (
+              <>
+                {feeling.points.map((pt, i) => pt.stack.map(band =>
+                  band.top > band.base ? (
+                    <View key={`fs${i}-${band.key}`} pointerEvents="none" style={{
+                      position: 'absolute',
+                      left: fX(pt.xIndex) - Math.max(3, plotW / Math.max(visible.length, 1) / 2),
+                      top: fY(band.top),
+                      width: Math.max(6, plotW / Math.max(visible.length, 1)),
+                      height: Math.max(1, fY(band.base) - fY(band.top)),
+                      backgroundColor: band.color, opacity: 0.8 }} />
+                  ) : null))}
+                {feeling.points.map((pt, i, a) => i === 0
+                  || pt.xIndex - a[i - 1].xIndex > 1.5 ? null : (
+                    <Segment key={`ftop${i}`} x1={fX(a[i - 1].xIndex)}
+                      y1={fY(a[i - 1].stackTop)} x2={fX(pt.xIndex)}
+                      y2={fY(pt.stackTop)} color="#ffffff" width={1.5} opacity={0.9} />))}
+              </>
+            ) : feeling.categories.map(cat => (
+              <React.Fragment key={cat.key}>
+                {feeling.points.map((pt, i, a) => {
+                  const v = pt.values[cat.key];
+                  const pv = i ? a[i - 1].values[cat.key] : null;
+                  return v != null && pv != null
+                    && pt.xIndex - a[i - 1].xIndex <= 1.5 ? (
+                      <Segment key={`fl${cat.key}${i}`}
+                        x1={fX(a[i - 1].xIndex)} y1={fY(pv)}
+                        x2={fX(pt.xIndex)} y2={fY(v)}
+                        color={cat.color} width={2} />) : null;
+                })}
+                {feeling.points.map((pt, i) => pt.values[cat.key] != null ? (
+                  <Dot key={`fd${cat.key}${i}`} x={fX(pt.xIndex)}
+                    y={fY(pt.values[cat.key] as number)} color={cat.color} r={3} />
+                ) : null)}
+              </React.Fragment>
+            ))}
+            {feeling.points.length === 0 && (
+              <Text style={{ position: 'absolute', left: padL + 8,
+                top: fPadT + fPlotH / 2 - 8, color: colors.muted, fontSize: 12 }}>
+                No feeling check-ins in this range yet.
+              </Text>
+            )}
+            {selected && (
+              <View pointerEvents="none" style={{ position: 'absolute',
+                left: X(selIdx), top: 0, bottom: fPadB, width: 1.5,
+                backgroundColor: '#ffffff', opacity: 0.75 }} />
+            )}
+            {divides.map(d => d.label && (
+              <Text key={`fx${d.index}`} style={{ position: 'absolute',
+                left: Math.min(Math.max(X(d.index) - 22, padL - 22),
+                  width - padR - 44),
+                bottom: 6, width: 44, textAlign: 'center',
+                color: colors.muted, fontSize: 10 }}>{d.label}</Text>
+            ))}
+          </View>
+          <Text style={s.muted}>
+            Stacked bands normalized: stack top stays on the 1–5 axis
+            (≈ composite). Tap/drag here or on altitude nodes — same day.
+          </Text>
+        </>
+      )}
+
       <View style={[s.row, { marginTop: 10 }]}>
         {([...LAYERS.map(l => l.key), 'prior'] as SeriesKey[])
           .filter(k => k !== 'prior' || priorId)
@@ -297,34 +492,18 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
         ))}
       </View>
 
-      {selected && (
-        <View style={[s.card, { marginTop: 14 }]}>
-          <Text style={s.body}>
-            {fmtDate(selected.date)}{selected.label ? ` — ${selected.label}` : ''}
-            {selected.isToday ? ' · today' : ''}
-            {' · '}{selected.phase === 'past'
-              ? (selected.recorded ? 'recorded' : 'assumed from plan (no actual logged)')
-              : 'projected on plan'}
-          </Text>
-          <Text style={s.muted}>
-            Recorded sleep {formatAltitudeFt(selected.actualSleepFt, units)} ·
-            highpoint {formatAltitudeFt(selected.actualMaxFt, units)}{'\n'}
-            Planned sleep {formatAltitudeFt(selected.plannedSleepFt, units)} ·
-            max {formatAltitudeFt(selected.plannedMaxFt, units)}{'\n'}
-            SA can sleep at {formatAltitudeFt(selected.saFt, units)} ·
-            CA can climb to {formatAltitudeFt(selected.caFt, units)} ·
-            AA effective {formatAltitudeFt(selected.aaEffectiveFt, units)}{'\n'}
-            Original planned SA {formatAltitudeFt(selected.plannedSaFt, units)} ·
-            CA {formatAltitudeFt(selected.plannedCaFt, units)} (faint)
-          </Text>
-          {dayReadings.length > 0 && (
-            <Text style={[s.muted, { marginTop: 6 }]}>
-              SpO₂ that day: {dayReadings.map(r =>
-                `${r.spo2}% (PI ${r.pi ?? '–'}%, HR ${r.hr ?? '–'})`).join(' · ')}
-            </Text>
-          )}
-        </View>
-      )}
+      {selected && (() => {
+        const detail = buildDayDetail(selected, {
+          entries: spo2.map(r => ({ ...r, notes: r.note,
+            contextCategory: r.context })),
+          checkins, units });
+        return (
+          <View style={[s.card, { marginTop: 14 }]}>
+            <Text style={s.body}>{detail.title}</Text>
+            <Text style={s.muted}>{detail.lines.join('\n')}</Text>
+          </View>
+        );
+      })()}
       <Note>
         Past SA/CA run on recorded actuals where you logged them and on
         plan where you didn’t (marked “assumed”); the projection continues

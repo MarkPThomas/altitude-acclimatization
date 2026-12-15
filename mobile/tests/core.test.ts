@@ -403,3 +403,80 @@ test('graph unification: shared layers, warped vs planned-original, prior SA/CA'
   const denali = priorTripAaSeries(PRIOR_TRIPS[0].days);
   assert.ok(denali.every(p => p.saFt > 0 && Math.abs(p.caFt - p.saFt - 4000) < 1));
 });
+
+import { buildDayDetail, dayNodes, hitTestNode, nodeKindFor, DERIVED_SERIES } from '../src/core/graph.ts';
+test('graph nodes: recorded/planned/assumed, tap detail, derived smooth no nodes', () => {
+  const planned = [['2026-12-13', 10152, 14000], ['2026-12-14', 10152, 10152],
+    ['2026-12-20', 9350, 15459]].map(([date, sleepFt, maxFt], i) =>
+    normalizeDay({ id: `np${i}`, date, sleepFt, maxFt, kind: 'planned', label: 'Leadville' }));
+  const actual = [normalizeDay({ id: 'na1', date: '2026-12-13', sleepFt: 10152,
+      maxFt: 10400, kind: 'actual', source: 'phone', notes: 'Turquoise Lake' }),
+    normalizeDay({ id: 'na2', date: '2026-12-01', sleepFt: 50, maxFt: 50,
+      kind: 'actual', source: 'seed-assumed' })];
+  const merged = mergePlannedActual(planned, actual);
+  const g = buildGraphSeries(merged, '2026-12-15');
+  const nodes = dayNodes(g.points);
+  const by = (date: string, series: string, primary = true) =>
+    nodes.find(n => n.date === date && n.series === series && n.primary === primary);
+  assert.equal(by('2026-12-13', 'sleep')?.kind, 'recorded');
+  assert.equal(by('2026-12-13', 'highpoint')?.valueFt, 10400);
+  assert.equal(by('2026-12-13', 'highpoint', false)?.kind, 'planned');
+  assert.equal(by('2026-12-14', 'sleep')?.kind, 'assumed'); // past, plan stands in
+  assert.equal(by('2026-12-20', 'sleep')?.kind, 'planned'); // future hollow
+  assert.equal(by('2026-12-01', 'sleep')?.kind, 'assumed'); // seed-assumed
+  assert.equal(nodeKindFor(merged[1], 'sleep', '2026-12-15'), 'recorded');
+  assert.deepEqual([...DERIVED_SERIES], ['sa', 'ca', 'aa']);
+  assert.ok(nodes.every(n => n.series === 'sleep' || n.series === 'highpoint'));
+  assert.ok(dayNodes(g.points, { sleep: false }).every(n => n.series !== 'sleep'));
+  const geom = nodes.map((n, i) => ({ ...n, x: i * 40, y: 100 }));
+  assert.equal(hitTestNode(geom, 43, 102)?.index, geom[1].index);
+  assert.equal(hitTestNode(geom, 999, 999), null);
+  const day = g.points.find(p => p.date === '2026-12-13')!;
+  const detail = buildDayDetail(day, {
+    entries: [{ timestamp: '2026-12-13T17:23:00', spo2: 86, pi: 3.2, hr: 84,
+      contextCategory: 'post-exertion', symptoms: 'cold fingers' }],
+    checkins: [{ date: '2026-12-13', context: 'evening', composite: 2.4, note: 'tired' }] });
+  assert.match(detail.title, /2026-12-13.*recorded/);
+  const text = detail.lines.join('\n');
+  assert.match(text, /Sleep: recorded 10,152 ft/);
+  assert.match(text, /Highpoint: recorded 10,400 ft · planned 14,000 ft/);
+  assert.match(text, /SA can sleep at/);
+  assert.match(text, /Source: phone/);
+  assert.match(text, /Note: Turquoise Lake/);
+  assert.match(text, /SpO₂ 86% · PI 3\.2% · HR 84/);
+  assert.match(text, /Feeling evening: composite 2\.4\/5/);
+});
+
+import { feelingSeries, FEELING_CATEGORIES } from '../src/core/graph.ts';
+test('feeling subplot: stacked normalized 1-5, individual, category toggles', () => {
+  const dates = ['2026-12-13', '2026-12-14', '2026-12-20'];
+  const checkins = [
+    { date: '2026-12-13', context: 'morning', composite: 3,
+      answers: { headache: 3, fatigue: 5, sleepQuality: 4 } },
+    { date: '2026-12-13', context: 'evening', composite: 2,
+      answers: { headache: 1, fatigue: 3, exertion: 4 } },
+    { date: '2026-12-20', context: 'midday', composite: 1,
+      answers: { headache: 1, fatigue: 1 } },
+  ];
+  const stacked = feelingSeries(checkins, dates, {});
+  assert.equal(stacked.mode, 'stacked');
+  assert.equal(stacked.points.length, 3);
+  assert.equal(stacked.categories.length, FEELING_CATEGORIES.length);
+  assert.equal(stacked.points[0].xIndex, -0.25);
+  assert.equal(stacked.points[1].xIndex, 0.25);
+  for (const pt of stacked.points) {
+    assert.ok(pt.stackTop >= 1 && pt.stackTop <= 5);
+    let base = 1;
+    for (const band of pt.stack) {
+      assert.ok(Math.abs(band.base - base) < 1e-9);
+      base = band.top;
+    }
+    assert.ok(Math.abs(base - pt.stackTop) < 1e-9);
+  }
+  assert.equal(stacked.points[2].stackTop, 1);
+  const indiv = feelingSeries(checkins, dates,
+    { mode: 'individual', categories: { fatigue: false } });
+  assert.equal(indiv.mode, 'individual');
+  assert.ok(indiv.categories.every(c => c.key !== 'fatigue'));
+  assert.equal(indiv.points[0].values.headache, 3);
+});

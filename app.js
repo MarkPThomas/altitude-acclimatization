@@ -5,7 +5,8 @@ const syncEngine = new SyncEngine({ outbox: new Outbox(indexedDbStorage('altitud
 const renderSyncStatus = () => { const el = document.querySelector('#sync-status');
   if (el) el.textContent = 'Sync: ' + syncEngine.status().label; };
 syncEngine.init().then(renderSyncStatus).catch(() => {});
-import { drawChart, drawTripChart, normalizeLayers } from './chart.js';
+import { drawChart, drawTripChart, drawFeelingChart, normalizeLayers,
+         hitTestNode, FEELING_CATEGORIES } from './chart.js';
 import { normalizeTrip, normalizeDay, mergePlannedActual, modelForDays,
          entriesForDate, applyActivityToDay, exportBundle, parseBundle, warpedTripModel } from './trips.js';
 import { parseActivityFile } from './importers.js';
@@ -58,6 +59,117 @@ const notifiedDue = new Set();
 const esc = s => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const params = () => ({ correctedDecay: $('#corrected').checked });
+// Day-node query (Mark, Dec 15): hover/tap a sleep/highpoint node for its
+// day detail, click/tap pins it in the readout below the chart. Derived
+// SA/CA/AA are smooth with no nodes. Keyboard: arrows move, Enter pins.
+const pinnedDay = { chart: null, 'trip-chart': null };
+let feelingMode = localStorage.getItem('altitude-feeling-mode') || 'stacked';
+let feelingCats = JSON.parse(localStorage.getItem('altitude-feeling-cats') || '{}');
+let lastMerged = [], hoverDay = null;
+function drawFeeling() {
+  const wrap = $('#feeling-subplot');
+  wrap.hidden = !layers.symptoms || !lastMerged.length;
+  if (wrap.hidden) return;
+  drawFeelingChart($('#feeling-chart'), lastMerged, checkins,
+    { feelingMode, feelingCategories: feelingCats,
+      selectedIndex: hoverDay ?? pinnedDay['trip-chart'] });
+}
+$('#feeling-categories').innerHTML = FEELING_CATEGORIES.map(c =>
+  `<label><span style="color:${c.color}">■</span> <input type="checkbox"
+   data-feeling-cat="${c.key}" ${feelingCats[c.key] !== false ? 'checked' : ''}
+   style="width:auto"> ${esc(c.label)}</label>`).join('');
+document.querySelectorAll('[data-feeling-cat]').forEach(el =>
+  el.addEventListener('change', () => {
+    feelingCats = { ...feelingCats, [el.dataset.feelingCat]: el.checked };
+    localStorage.setItem('altitude-feeling-cats', JSON.stringify(feelingCats));
+    drawFeeling();
+  }));
+document.querySelectorAll('[name="feeling-mode"]').forEach(el => {
+  el.checked = el.value === feelingMode;
+  el.addEventListener('change', () => { feelingMode = el.value;
+    localStorage.setItem('altitude-feeling-mode', feelingMode); drawFeeling(); });
+});
+// Feeling subplot hover/click syncs the day with the altitude chart.
+{
+  const canvas = $('#feeling-chart'), tooltip = $('#feeling-tooltip');
+  const dayAt = ev => { const r = canvas.getBoundingClientRect();
+    const g = canvas._feelingGeom; if (!g) return null;
+    const frac = (ev.clientX - r.left - g.pad.l) / g.iw;
+    return Math.min(g.n - 1, Math.max(0, Math.round(frac * (g.n - 1)))); };
+  canvas.addEventListener('pointermove', ev => {
+    const idx = dayAt(ev); if (idx == null) return;
+    hoverDay = idx; drawFeeling();
+    const d = ($('#trip-chart')._dayDetails || [])[idx];
+    if (d) { const r = canvas.getBoundingClientRect();
+      tooltip.innerHTML = detailHtml(d); tooltip.hidden = false;
+      tooltip.style.left = Math.max(0, Math.min(ev.clientX - r.left + 14,
+        r.width - tooltip.offsetWidth - 4)) + 'px';
+      tooltip.style.top = Math.max(0, ev.clientY - r.top - tooltip.offsetHeight - 12) + 'px';
+    }
+  });
+  canvas.addEventListener('pointerleave', () => {
+    hoverDay = null; tooltip.hidden = true; drawFeeling(); });
+  canvas.addEventListener('pointerdown', ev => {
+    const idx = dayAt(ev); if (idx == null) return;
+    pinnedDay['trip-chart'] = idx; pinnedDay.chart = idx;
+    lastMerged = merged; drawFeeling();
+  showReadout($('#trip-chart')); showReadout($('#chart')); renderTrip();
+  });
+}
+const detailHtml = d => d ? `<div class="tt-title">${esc(d.title)}</div>`
+  + d.lines.map(l => `<div>${esc(l)}</div>`).join('') : '';
+function showReadout(canvas) {
+  const readout = document.querySelector(`#${canvas.id === 'chart' ? 'chart' : 'trip'}-readout`);
+  const details = canvas._dayDetails || [];
+  const idx = pinnedDay[canvas.id] ?? (details.length - 1);
+  readout.innerHTML = details[idx]
+    ? detailHtml(details[idx])
+      + `<div class="mut">${pinnedDay[canvas.id] != null ? 'Pinned day — click another node to move, click empty chart to unpin.' : 'Latest day — hover/tap a node to query, click to pin.'}</div>`
+    : '';
+}
+function attachNodeQuery(canvas, tooltip) {
+  const pos = ev => { const r = canvas.getBoundingClientRect();
+    return { x: ev.clientX - r.left, y: ev.clientY - r.top, w: r.width }; };
+  const showTip = (node, x, y, w) => {
+    const d = (canvas._dayDetails || [])[node.index];
+    if (!d) { tooltip.hidden = true; return; }
+    tooltip.innerHTML = detailHtml(d);
+    tooltip.hidden = false;
+    tooltip.style.left = Math.max(0, Math.min(x + 14, w - tooltip.offsetWidth - 4)) + 'px';
+    tooltip.style.top = Math.max(0, y - tooltip.offsetHeight - 12) + 'px';
+  };
+  canvas.addEventListener('pointermove', ev => {
+    const { x, y, w } = pos(ev);
+    const node = hitTestNode(canvas._dayNodes, x, y);
+    canvas.style.cursor = node ? 'pointer' : 'crosshair';
+    if (node) showTip(node, x, y, w); else tooltip.hidden = true;
+    const hd = node ? node.index : null;
+    if (hd !== hoverDay) { hoverDay = hd; drawFeeling(); }
+  });
+  canvas.addEventListener('pointerleave', () => { tooltip.hidden = true;
+    hoverDay = null; drawFeeling(); });
+  canvas.addEventListener('pointerdown', ev => {
+    const { x, y, w } = pos(ev);
+    const node = hitTestNode(canvas._dayNodes, x, y, 28);
+    pinnedDay[canvas.id] = node ? node.index : null;
+    if (node) showTip(node, x, y, w);
+    showReadout(canvas);
+    renderTrip(); // redraw with selection ring (no-op redraw if no trips)
+    if (!trips.length) render();
+  });
+  canvas.addEventListener('keydown', ev => {
+    const details = canvas._dayDetails || [];
+    if (!details.length || !['ArrowLeft', 'ArrowRight', 'Enter'].includes(ev.key)) return;
+    ev.preventDefault();
+    const cur = pinnedDay[canvas.id] ?? (details.length - 1);
+    if (ev.key === 'ArrowLeft') pinnedDay[canvas.id] = Math.max(0, cur - 1);
+    if (ev.key === 'ArrowRight') pinnedDay[canvas.id] = Math.min(details.length - 1, cur + 1);
+    showReadout(canvas); renderTrip(); if (!trips.length) render();
+  });
+}
+attachNodeQuery($('#chart'), $('#chart-tooltip'));
+attachNodeQuery($('#trip-chart'), $('#trip-tooltip'));
+
 
 function modelRows() {
   const d = entries.filter(e => (e.sleepFt ?? e.altitudeFt) != null)
@@ -81,9 +193,12 @@ function renderTrip() {
   const { plannedModel, warpedModel: mergedModel } =
     warpedTripModel(merged, localDateStr(), params());
   drawTripChart($('#trip-chart'), merged, plannedModel, mergedModel, entries, checkins,
-    { layers, units });
-  drawChart($('#chart'), modelRows(), entries, { layers, units,
+    { layers, units, selectedIndex: pinnedDay['trip-chart'] });
+  drawChart($('#chart'), modelRows(), entries, { layers, units, checkins,
+    selectedIndex: pinnedDay.chart,
     tripOverlay: { merged, plannedModel, warpedModel: mergedModel, name: trip.name } });
+  lastMerged = merged; drawFeeling();
+  showReadout($('#trip-chart')); showReadout($('#chart'));
   const lastP = plannedModel.at(-1), lastM = mergedModel.at(-1);
   $('#trip-meta').textContent =
     `${trip.kind} · ${trip.startDate || 'dates unknown'} → ${trip.endDate || ''} · ` +
@@ -91,15 +206,20 @@ function renderTrip() {
     (lastM ? `SA can sleep at ${fmtAlt(lastM.saFt)} · CA can climb to ${fmtAlt(lastM.caFt)}` : '') +
     (lastP ? ` · planned end SA ${fmtAlt(lastP.saFt)}, CA ${fmtAlt(lastP.caFt)}` : '') +
     ` · Source: ${trip.source} ${trip.notes || ''}`;
-  $('#trip-days').innerHTML = '<ul>' + merged.map(r => {
-    const linked = entriesForDate(entries, r.date);
-    return `<li><strong>${esc(r.date || ('day ' + ((r.dayIndex ?? r.index) + 1)))}</strong>
-      ${esc(r.label)} — planned sleep/max ${formatAltitudePairFt(r.plannedSleepFt, r.plannedMaxFt, units)}
-      ${r.hasActual ? `· <strong>actual ${formatAltitudePairFt(r.actualSleepFt, r.actualMaxFt, units)} (${esc(r.source)})</strong>` : ''}
-      ${linked.length ? `· SpO2: ${linked.map(e => `${e.spo2 ?? '–'}%${piQuality(e.pi) === 'suspect' ? ' (PI suspect)' : ''}`).join(', ')}` : ''}
-      ${checkinsForDate(checkins, r.date).length ? `· feel: ${checkinsForDate(checkins, r.date).map(c => `${c.context} ${c.composite?.toFixed(1) ?? '–'}`).join(' · ')}` : ''}
-      ${r.actual?.notes ? '<br><span class="mut">' + esc(r.actual.notes) + '</span>' : ''}</li>`;
-  }).join('') + '</ul>';
+  // Accessible alternative to node query: same days as a table, collapsed.
+  $('#trip-days').innerHTML = '<table><thead><tr><th>Day</th><th>Planned sleep/max</th>'
+    + '<th>Actual sleep/max</th><th>Recorded</th></tr></thead><tbody>'
+    + merged.map(r => {
+      const linked = entriesForDate(entries, r.date);
+      const feels = checkinsForDate(checkins, r.date);
+      return `<tr><td><strong>${esc(r.date || ('day ' + ((r.dayIndex ?? r.index) + 1)))}</strong>`
+        + `${r.label ? '<br>' + esc(r.label) : ''}</td>`
+        + `<td>${formatAltitudePairFt(r.plannedSleepFt, r.plannedMaxFt, units)}</td>`
+        + `<td>${r.hasActual ? `<strong>${formatAltitudePairFt(r.actualSleepFt, r.actualMaxFt, units)}</strong> (${esc(r.source)})` : '–'}`
+        + `${r.actual?.notes ? '<br><span class="mut">' + esc(r.actual.notes) + '</span>' : ''}</td>`
+        + `<td>${linked.map(e => `SpO2 ${e.spo2 ?? '–'}%${piQuality(e.pi) === 'suspect' ? ' (PI suspect)' : ''}`).join(', ')}`
+        + `${feels.length ? (linked.length ? '<br>' : '') + feels.map(c => `feel ${c.context} ${c.composite?.toFixed(1) ?? '–'}`).join(' · ') : ''}</td></tr>`;
+    }).join('') + '</tbody></table>';
 }
 // --- Feeling check-ins ---
 function ciAltitudeAutofill() {
@@ -180,7 +300,9 @@ function renderCheckins() {
 }
 function render() {
   const rows = modelRows();
-  if (!trips.length) drawChart($('#chart'), rows, entries, { layers, units });
+  if (!trips.length) { drawChart($('#chart'), rows, entries,
+    { layers, units, checkins, selectedIndex: pinnedDay.chart });
+    showReadout($('#chart')); }
   const last = rows.at(-1);
   $('#model-summary').textContent = last
     ? `Latest logged-entry model day ${last.day}: SA can sleep at ${fmtAlt(last.saFt)} · CA can climb to ${fmtAlt(last.caFt)} · AA effective ${fmtAlt(last.aaEffectiveFt)} (${last.correctedDecay ? 'corrected' : 'legacy'} decay).`

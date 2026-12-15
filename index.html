@@ -51,7 +51,9 @@ same times.</p>
 <p class="mut">Thick SA/CA = actual-warped: each day logged actuals replace the
 plan and bend the whole future curve. Faint dashed = original planned SA/CA.
 Layer toggles below drive this chart and Trips alike.</p>
-<canvas id="chart" aria-label="Model curve chart"></canvas>
+<div class="chart-wrap"><canvas id="chart" tabindex="0" aria-label="Model curve chart. Hover or tap a day node to query it; click to pin; arrow keys move between days."></canvas>
+<div class="node-tooltip" id="chart-tooltip" role="tooltip" hidden></div></div>
+<div class="node-readout" id="chart-readout" aria-live="polite"></div>
 <div id="layer-toggles" role="group" aria-label="Chart layers (both charts)">
 <label><input type="checkbox" id="show-sa" data-layer="sa" checked style="width:auto"> SA — can sleep at</label>
 <label><input type="checkbox" id="show-ca" data-layer="ca" checked style="width:auto"> CA — can climb to</label>
@@ -64,7 +66,7 @@ Layer toggles below drive this chart and Trips alike.</p>
 </div>
 <p class="legend"><span style="color:#1fae6b"><strong>— SA — altitude you can sleep at</strong></span>
 <span style="color:#8b3dff"><strong>— CA — altitude you can climb to</strong></span>
-<span>– – sleep altitude</span><span style="color:#e80">● logged altitude</span>
+<span style="color:#1fae6b">● sleep node</span><span style="color:#e80">▲ highpoint node</span><span>filled = recorded · hollow = planned · half = assumed — hover/tap a node, click to pin</span>
 <span style="color:#a3c">✕ SpO<sub>2</sub> (right axis)</span><span class="suspect">✕ PI &lt; 3% suspect</span></p>
 <label><input type="checkbox" id="corrected" checked style="width:auto">
  Corrected decay EXP(-1/τ) per day (default). Uncheck for legacy sheet EXP(-B/τ) — see MODEL.md.</label>
@@ -73,18 +75,31 @@ Layer toggles below drive this chart and Trips alike.</p>
 <section class="card"><h2>Trips — planned vs actual</h2>
 <label>Trip</label><select id="trip-select"></select>
 <p class="mut" id="trip-meta"></p>
-<canvas id="trip-chart" aria-label="Planned versus actual trip chart"></canvas>
+<div class="chart-wrap"><canvas id="trip-chart" tabindex="0" aria-label="Planned versus actual trip chart. Hover or tap a day node to query it; click to pin; arrow keys move between days."></canvas>
+<div class="node-tooltip" id="trip-tooltip" role="tooltip" hidden></div></div>
+<div class="node-readout" id="trip-readout" aria-live="polite"></div>
+<div id="feeling-subplot">
+<p class="mut"><strong>Feeling by category</strong> — same day axis, 1 = best (bottom) → 5 = worst (top).
+Stacked bands are normalized so the stack top stays on the 1–5 axis (≈ composite).</p>
+<div role="group" aria-label="Feeling display mode">
+<label><input type="radio" name="feeling-mode" value="stacked" checked style="width:auto"> Stacked areas</label>
+<label><input type="radio" name="feeling-mode" value="individual" style="width:auto"> Individual lines</label>
+</div>
+<div id="feeling-categories" role="group" aria-label="Feeling categories"></div>
+<div class="chart-wrap"><canvas id="feeling-chart" class="subplot" tabindex="0" aria-label="Feeling categories subplot, aligned day axis, 1 to 5 rating. Hover or tap to sync the day with the altitude chart."></canvas>
+<div class="node-tooltip" id="feeling-tooltip" role="tooltip" hidden></div></div>
+</div>
 <p class="legend"><span style="color:#1fae6b"><strong>— SA — altitude you can sleep at</strong></span>
 <span style="color:#8b3dff"><strong>— CA — altitude you can climb to</strong></span>
 <span>– – planned sleep</span><span>···· planned max / highpoint</span>
-<span style="color:#e80">— actual sleep/highpoint</span>
+<span style="color:#1fae6b">● sleep node</span><span style="color:#e80">▲ highpoint node</span><span>filled = recorded · hollow = planned · half = assumed — hover/tap a node, click to pin; SA/CA/AA smooth, no nodes</span>
 <span style="color:#5b8db8">— AA effective (secondary, off by default)</span>
 <span style="color:#2a7">✕ SpO2 % (right axis, green)</span>
 <span class="suspect">✕ PI &lt; 3% suspect</span>
-<span style="color:#c33">◆ feeling composite 1=best (bottom) → 5=worst (top), right axis red;
-morning/midday/evening offset within each day</span></p>
+<span>feeling categories in aligned subplot below (stacked or individual, 1–5)</span></p>
 <p class="mut">Layers: same toggles as Model vs logged above.</p>
-<div id="trip-days"></div>
+<details id="trip-days-details"><summary>Day table (accessible alternative to node query)</summary>
+<div id="trip-days"></div></details>
 <button id="seed-trips" class="secondary">Load seeded trips (planned SA + prior profiles)</button></section>
 
 <section class="card"><h2>Log actual day</h2><form id="day-form"><div class="grid">

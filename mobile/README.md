@@ -61,7 +61,11 @@ check-in and capture in the foreground.
   dashed behind; selected-trip SA/CA overlay (Denali/Peru/Mexico/CA14ers/
   Africa, remembered) against the model; shared persisted layer toggles
   (SA/CA/sleep/highpoint/planned/AA/SpO2/symptoms, same keys as PWA);
-  touch scrub readout with that day's SpO2, ft/m. Leadville Dec 11-14 actuals + 12 SpO2
+  sleep ● / highpoint ◆ day nodes (filled recorded, hollow planned,
+  half assumed; SA/CA/AA smooth, no nodes), tap node/day readout with
+  SpO2/PI/HR + feeling, aligned feeling subplot below (stacked areas
+  normalized to 1–5 or individual lines, category toggles, tap-syncs
+  day), ft/m. Leadville Dec 11-14 actuals + 12 SpO2
   readings seeded idempotently (`src/seedLeadville.ts`).
 - Screens: Today ("Snapshot now" highpoint button, today's snapshots,
   optional morning/midday/evening 1–5 check-in, SpO2/PI/HR form with

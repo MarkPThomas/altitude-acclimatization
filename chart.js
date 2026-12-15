@@ -5,8 +5,14 @@
  * @typedef {ChartOpts & {layers?: Partial<Layers>, showSA?: boolean,
  *   showCA?: boolean, showAA?: boolean, showSpo2?: boolean,
  *   showSymptoms?: boolean, today?: string,
+ *   checkins?: Checkin[], entries?: Spo2Entry[], selectedIndex?: number|null,
  *   tripOverlay?: {merged: MergedDay[], plannedModel: any[],
  *     warpedModel: any[], name?: string}|null}} TripChartOpts
+ * @typedef {'recorded'|'planned'|'assumed'} NodeKind
+ * @typedef {{index: number, date: string|null, series: 'sleep'|'highpoint',
+ *   kind: NodeKind, valueFt: number, plannedFt: number|null,
+ *   actualFt: number|null, source: string|null, label: string,
+ *   primary: boolean, x?: number, y?: number}} DayNode
  * @typedef {{sa: boolean, ca: boolean, sleep: boolean, highpoint: boolean,
  *   planned: boolean, aa: boolean, spo2: boolean, symptoms: boolean}} Layers
  * @typedef {import('./model.js').ModelRow} ModelRow
@@ -17,7 +23,7 @@
  *   kind: 'day'|'week'|'today', major: boolean, minorTick: boolean,
  *   label: string|null, step: number}} DayDivide
  */
-import { formatAltitudeAxisFt } from './units.js';
+import { formatAltitudeAxisFt, formatAltitudeFt } from './units.js';
 /** Emphasis (Mark, Dec 15): SA/CA are the decision curves — thick, default
  *  on. AA_effective is secondary — thin, faded, default off.
  *  SA = altitude you can sleep at; CA = altitude you can climb to. */
@@ -112,6 +118,194 @@ const localToday = () => { const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
     + `-${String(d.getDate()).padStart(2, '0')}`; };
 
+/** Day nodes (Mark, Dec 15): query days ON the chart, not in a list.
+ *  Daily sleep (circle) + highpoint (triangle) get a node per day;
+ *  the three derived curves (SA/CA/AA) stay smooth with NO nodes.
+ *  Node fill = provenance: filled = recorded, hollow = planned,
+ *  half-filled = assumed (seed-assumed/estimate, or a past day with no
+ *  actual where the plan stands in). Hover/tap a node -> day detail;
+ *  click pins it (app.js). */
+export const NODE_STYLE = {
+  sleep: { label: 'Sleep', color: '#1fae6b', shape: 'circle' },
+  highpoint: { label: 'Highpoint', color: '#e80', shape: 'triangle' },
+};
+export const DERIVED_SERIES = ['sa', 'ca', 'aa']; // smooth, never nodes
+const ASSUMED_SOURCE = /assumed|estimate/i;
+/** Provenance of one field (sleep or highpoint) of a merged day.
+ *  @param {MergedDay} day @param {'sleep'|'highpoint'} series
+ *  @param {string} [today] @returns {NodeKind|null} */
+export function nodeKindFor(day, series, today) {
+  const actualFt = series === 'sleep' ? day.actualSleepFt : day.actualMaxFt;
+  const plannedFt = series === 'sleep' ? day.plannedSleepFt : day.plannedMaxFt;
+  if (actualFt != null)
+    return ASSUMED_SOURCE.test(day.source || '') ? 'assumed' : 'recorded';
+  if (plannedFt == null) return null;
+  const past = !day.date || day.date <= (today || localToday());
+  return past ? 'assumed' : 'planned';
+}
+/** One primary node per day+series (recorded value wins, else planned),
+ *  plus a smaller hollow planned node when a recorded day also has a
+ *  differing plan, so both are queryable. Layer-gated.
+ *  @param {MergedDay[]} merged @param {TripChartOpts} [opts]
+ *  @returns {DayNode[]} */
+export function dayNodes(merged, opts = {}) {
+  const layers = layersFromOpts(opts);
+  const nodes = [];
+  merged.forEach((day, index) => {
+    for (const series of ['sleep', 'highpoint']) {
+      if (!layers[series]) continue;
+      const actualFt = series === 'sleep' ? day.actualSleepFt : day.actualMaxFt;
+      const plannedFt = series === 'sleep' ? day.plannedSleepFt : day.plannedMaxFt;
+      const kind = nodeKindFor(day, series, opts.today);
+      if (kind == null) continue;
+      if (kind === 'planned' && !layers.planned) continue;
+      nodes.push({ index, date: day.date ?? null, series, kind,
+        valueFt: actualFt ?? plannedFt, plannedFt, actualFt,
+        source: day.source ?? null, label: day.label || '', primary: true });
+      if (layers.planned && actualFt != null && plannedFt != null
+          && plannedFt !== actualFt)
+        nodes.push({ index, date: day.date ?? null, series, kind: 'planned',
+          valueFt: plannedFt, plannedFt, actualFt,
+          source: 'planned', label: day.label || '', primary: false });
+    }
+  });
+  return nodes;
+}
+/** Nearest node geometry within maxDist px, or null.
+ *  @param {DayNode[]} nodes @param {number} x @param {number} y
+ *  @param {number} [maxDist] @returns {DayNode|null} */
+export function hitTestNode(nodes, x, y, maxDist = 22) {
+  let best = null, bestD = maxDist;
+  for (const n of nodes || []) {
+    if (n.x == null || n.y == null) continue;
+    const d = Math.hypot(n.x - x, n.y - y);
+    if (d <= bestD) { best = n; bestD = d; }
+  }
+  return best;
+}
+/** Human detail for one day — the hover/pin readout. Shows sleep +
+ *  highpoint (recorded and/or planned), SA/CA/AA that day, source/notes,
+ *  and relevant recorded data: SpO2/PI/HR entries + feeling check-ins.
+ *  @param {MergedDay} day @param {{entries?: Spo2Entry[],
+ *    checkins?: Checkin[], saFt?: number|null, caFt?: number|null,
+ *    aaFt?: number|null, plannedSaFt?: number|null,
+ *    plannedCaFt?: number|null, units?: UnitSystem|string,
+ *    today?: string}} [ctx]
+ *  @returns {{title: string, kindLabel: string, lines: string[]}} */
+export function buildDayDetail(day, ctx = {}) {
+  const fmt = v => formatAltitudeFt(v, ctx.units);
+  const kinds = ['sleep', 'highpoint'].map(s2 => nodeKindFor(day, s2, ctx.today))
+    .filter(Boolean);
+  const kindLabel = kinds.includes('recorded') ? 'recorded'
+    : kinds.includes('assumed') ? 'assumed' : 'planned';
+  const field = (label, actualFt, plannedFt) => {
+    if (actualFt != null && plannedFt != null && actualFt !== plannedFt)
+      return `${label}: recorded ${fmt(actualFt)} · planned ${fmt(plannedFt)}`;
+    if (actualFt != null)
+      return `${label}: ${ASSUMED_SOURCE.test(day.source || '') ? 'assumed' : 'recorded'} ${fmt(actualFt)}`;
+    if (plannedFt != null)
+      return `${label}: ${kindLabel === 'assumed' ? 'assumed from plan' : 'planned'} ${fmt(plannedFt)}`;
+    return `${label}: –`;
+  };
+  const lines = [
+    field('Sleep', day.actualSleepFt, day.plannedSleepFt),
+    field('Highpoint', day.actualMaxFt, day.plannedMaxFt),
+  ];
+  if (ctx.saFt != null || ctx.caFt != null)
+    lines.push(`SA can sleep at ${fmt(ctx.saFt)} · CA can climb to ${fmt(ctx.caFt)}`
+      + (ctx.aaFt != null ? ` · AA ${fmt(ctx.aaFt)}` : ''));
+  if (ctx.plannedSaFt != null && ctx.saFt != null
+      && Math.abs(ctx.plannedSaFt - ctx.saFt) >= 1)
+    lines.push(`Original planned SA ${fmt(ctx.plannedSaFt)} · CA ${fmt(ctx.plannedCaFt)}`);
+  if (day.source) lines.push(`Source: ${day.source}`);
+  const notes = [day.actual?.notes, day.planned?.notes].filter(Boolean);
+  for (const n of [...new Set(notes)]) lines.push(`Note: ${n}`);
+  const dayEntries = (ctx.entries || []).filter(e => day.date
+    && String(e.timestamp || e.datetimeLabel || '').startsWith(day.date));
+  for (const e of dayEntries) {
+    const t = String(e.timestamp || '').slice(11, 16);
+    lines.push(`SpO2 ${e.spo2 ?? '–'}% · PI ${e.pi ?? '–'}%`
+      + `${e.pi != null && e.pi < 3 ? ' (suspect)' : ''} · HR ${e.hr ?? '–'}`
+      + `${t ? ' · ' + t : ''}${e.contextCategory ? ' · ' + e.contextCategory : ''}`
+      + `${e.symptoms ? ' · ' + e.symptoms : ''}`);
+    if (e.notes) lines.push(`Entry note: ${e.notes}`);
+  }
+  const dayCheckins = (ctx.checkins || []).filter(c => c.date === day.date);
+  for (const c of dayCheckins)
+    lines.push(`Feeling ${c.context}: composite ${c.composite?.toFixed(1) ?? '–'}/5`
+      + `${c.note ? ' · ' + c.note : ''}`);
+  if (!dayEntries.length && !dayCheckins.length && kindLabel !== 'planned')
+    lines.push('No SpO2 or check-in recorded that day.');
+  return { title: `${day.date || ('Day ' + ((day.dayIndex ?? day.index) + 1))}`
+      + `${day.label ? ' — ' + day.label : ''} · ${kindLabel}`,
+    kindLabel, lines };
+}
+/** Draw one day node: circle = sleep, triangle = highpoint;
+ *  filled = recorded, hollow = planned, half = assumed. */
+function drawNode(ctx, node, x, y, selected = false) {
+  const { color, shape } = NODE_STYLE[node.series];
+  const r = node.primary ? 5 : 3.5;
+  const path = () => { ctx.beginPath();
+    if (shape === 'circle') ctx.arc(x, y, r, 0, 7);
+    else { ctx.moveTo(x, y - r - 1); ctx.lineTo(x + r + 1, y + r);
+      ctx.lineTo(x - r - 1, y + r); ctx.closePath(); } };
+  if (selected) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(x, y, r + 4, 0, 7); ctx.stroke(); }
+  if (node.kind === 'recorded') {
+    path(); ctx.fillStyle = color; ctx.fill();
+    ctx.strokeStyle = '#101418'; ctx.lineWidth = 1; ctx.stroke();
+  } else if (node.kind === 'planned') {
+    path(); ctx.fillStyle = '#10141888'; ctx.fill();
+    ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
+  } else { // assumed: half-filled
+    path(); ctx.fillStyle = '#10141888'; ctx.fill();
+    ctx.save(); path(); ctx.clip();
+    ctx.fillStyle = color; ctx.fillRect(x - r - 1, y - r - 1, r + 1, 2 * r + 2);
+    ctx.restore();
+    path(); ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
+  }
+}
+/** Smooth curve through points (quadratic midpoints) — derived SA/CA/AA
+ *  only; they carry no nodes. Gaps (null) break the curve. */
+function smoothLine(ctx, vals, x, y, color, dash = [], width = 2, alpha = 1) {
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.globalAlpha = alpha;
+  ctx.setLineDash(dash);
+  let run = [];
+  const flush = () => {
+    if (run.length === 1) { ctx.beginPath();
+      ctx.arc(run[0][0], run[0][1], width / 2, 0, 7);
+      ctx.fillStyle = color; ctx.fill(); }
+    else if (run.length > 1) {
+      ctx.beginPath(); ctx.moveTo(run[0][0], run[0][1]);
+      for (let i = 1; i < run.length - 1; i++) {
+        const mx = (run[i][0] + run[i + 1][0]) / 2;
+        const my = (run[i][1] + run[i + 1][1]) / 2;
+        ctx.quadraticCurveTo(run[i][0], run[i][1], mx, my);
+      }
+      ctx.lineTo(run.at(-1)[0], run.at(-1)[1]); ctx.stroke();
+    }
+    run = [];
+  };
+  vals.forEach((v, i) => { if (v == null) flush(); else run.push([x(i), y(v)]); });
+  flush();
+  ctx.setLineDash([]); ctx.globalAlpha = 1;
+}
+/** Attach node geometry + per-day details to the canvas for app.js
+ *  hover/pin querying. Returns the geometry nodes. */
+function attachNodeQuery(canvas, merged, x, y, opts, modelCtx) {
+  const nodes = dayNodes(merged, opts)
+    .map(n => ({ ...n, x: x(n.index), y: y(n.valueFt) }));
+  canvas._dayNodes = nodes;
+  canvas._dayDetails = merged.map((day, i) => buildDayDetail(day,
+    { entries: opts.entries, checkins: opts.checkins, units: opts.units,
+      today: opts.today, ...modelCtx(i) }));
+  return nodes;
+}
+function drawNodes(ctx, nodes, selectedIndex) {
+  for (const n of nodes) drawNode(ctx, n, n.x, n.y, n.index === selectedIndex);
+}
+
+
 /** Draw vertical day divides + axis ticks/labels under the series.
  *  @param {CanvasRenderingContext2D} ctx @param {(string|null)[]} dates
  *  @param {(i: number) => number} x @param {{l: number, t: number}} pad
@@ -144,6 +338,148 @@ function drawDayDivides(ctx, dates, x, pad, iw, ih, opts = {}) {
   ctx.globalAlpha = 0.6; ctx.strokeStyle = '#888'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(pad.l, baseY); ctx.lineTo(pad.l + iw, baseY); ctx.stroke();
   ctx.globalAlpha = 1;
+}
+
+
+/** Feeling subplot (Mark, Dec 15): recorded feeling categories on their
+ *  own aligned subplot below the altitude graph — same day axis/divides,
+ *  1–5 rating axis (1 = best at bottom, 5 = worst at top). Toggle stacked
+ *  areas vs individual lines; per-category toggles. Stacked is normalized
+ *  so the stack top stays on the 1–5 axis: baseline 1, each category band
+ *  is (value-1)/enabledCount thick, top = 1 + mean excess (≈ composite).
+ *  Points are per check-in, offset within the day (morning/midday/evening). */
+export const FEELING_CATEGORIES = [
+  { key: 'headache', label: 'Headache', color: '#e6194b' },
+  { key: 'nausea', label: 'Nausea / appetite', color: '#f58231' },
+  { key: 'dizziness', label: 'Dizziness', color: '#ffe119' },
+  { key: 'fatigue', label: 'Fatigue', color: '#3cb44b' },
+  { key: 'sleepQuality', label: 'Sleep quality', color: '#4363d8' },
+  { key: 'breathlessness', label: 'Breathlessness', color: '#911eb4' },
+  { key: 'cough', label: 'Cough', color: '#42d4f4' },
+  { key: 'mood', label: 'Mood / overall', color: '#f032e6' },
+  { key: 'exertion', label: 'Exertion', color: '#a9a9a9' },
+];
+export const FEELING_CONTEXT_OFFSET = { morning: -0.25, midday: 0, evening: 0.25 };
+/** @param {Checkin[]} checkins @param {(string|null)[]} dates day axis
+ *  @param {{mode?: string, categories?: Record<string, boolean>}} [opts] */
+export function feelingSeries(checkins, dates, opts = {}) {
+  const enabled = FEELING_CATEGORIES.filter(c => opts.categories?.[c.key] !== false);
+  const dateIndex = new Map(dates.map((d, i) => [d, i]));
+  const points = (checkins || [])
+    .filter(c => dateIndex.has(c.date))
+    .sort((a, b) => String(a.date).localeCompare(String(b.date))
+      || (FEELING_CONTEXT_OFFSET[a.context] ?? 0)
+       - (FEELING_CONTEXT_OFFSET[b.context] ?? 0))
+    .map(c => {
+      const values = {};
+      for (const cat of enabled) {
+        const v = Number(c.answers?.[cat.key]);
+        values[cat.key] = Number.isInteger(v) && v >= 1 && v <= 5 ? v : null;
+      }
+      let base = 1;
+      const stack = enabled.map(cat => {
+        const v = values[cat.key];
+        const thick = v == null || !enabled.length ? 0 : (v - 1) / enabled.length;
+        const band = { key: cat.key, color: cat.color, value: v,
+          base, top: base + thick };
+        base += thick;
+        return band;
+      });
+      return { index: dateIndex.get(c.date), date: c.date, context: c.context,
+        xIndex: dateIndex.get(c.date) + (FEELING_CONTEXT_OFFSET[c.context] ?? 0),
+        values, stack, stackTop: base, composite: c.composite ?? null };
+    });
+  return { mode: opts.mode === 'individual' ? 'individual' : 'stacked',
+    categories: enabled, points };
+}
+/** Aligned feeling subplot. Same left/right pads as drawTripChart so the
+ *  day axis lines up; day divides + 1–5 axis; selection line at
+ *  opts.selectedIndex (hover sync with altitude nodes, app.js).
+ *  @param {HTMLCanvasElement} canvas @param {MergedDay[]} merged
+ *  @param {Checkin[]} checkins @param {TripChartOpts &
+ *    {feelingMode?: string, feelingCategories?: Record<string, boolean>}} [opts] */
+export function drawFeelingChart(canvas, merged, checkins, opts = {}) {
+  const dpr = globalThis.devicePixelRatio || 1;
+  const W = canvas.clientWidth || 640, H = canvas.clientHeight || 180;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
+  const pad = { l: 52, r: 58, t: 10, b: 36 }, iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+  const n = Math.max(merged.length, 2);
+  const x = i => pad.l + iw * (n === 1 ? 0.5 : i / (n - 1));
+  const y = v => pad.t + ih * (1 - (v - 1) / 4); // 1 bottom … 5 top
+  ctx.font = '11px system-ui';
+  for (let v = 1; v <= 5; v++) {
+    ctx.strokeStyle = '#8886'; ctx.beginPath();
+    ctx.moveTo(pad.l, y(v)); ctx.lineTo(W - pad.r, y(v)); ctx.stroke();
+    ctx.fillStyle = '#888'; ctx.fillText(String(v), pad.l - 16, y(v) + 3);
+  }
+  ctx.fillStyle = '#888'; ctx.fillText('feeling', 2, pad.t + 3);
+  drawDayDivides(ctx, merged.map(r => r.date ?? null), x, pad, iw, ih, opts);
+  const { mode, categories, points } = feelingSeries(checkins,
+    merged.map(r => r.date), { mode: opts.feelingMode,
+      categories: opts.feelingCategories });
+  canvas._feelingPoints = points.map(pt => ({ ...pt, x: x(pt.xIndex) }));
+  canvas._feelingGeom = { pad, iw, n };
+  if (!points.length) {
+    ctx.fillStyle = '#888';
+    ctx.fillText('No feeling check-ins in this trip range yet.', pad.l + 8, pad.t + ih / 2);
+  }
+  // Connect only neighbouring check-ins (<= 1.5 days apart); gaps break.
+  const runs = [];
+  for (const pt of points) {
+    const last = runs.at(-1)?.at(-1);
+    if (last && pt.xIndex - last.xIndex <= 1.5) runs.at(-1).push(pt);
+    else runs.push([pt]);
+  }
+  if (mode === 'stacked') {
+    for (const cat of categories) {
+      ctx.fillStyle = cat.color; ctx.globalAlpha = 0.75;
+      for (const run of runs) {
+        if (run.length === 1) { // lone check-in: stacked column
+          const pt = run[0], band = pt.stack.find(b => b.key === cat.key);
+          if (band && band.top > band.base)
+            ctx.fillRect(x(pt.xIndex) - 4, y(band.top), 8, y(band.base) - y(band.top));
+          continue;
+        }
+        ctx.beginPath();
+        run.forEach((pt, i) => { const band = pt.stack.find(b => b.key === cat.key);
+          i ? ctx.lineTo(x(pt.xIndex), y(band.top)) : ctx.moveTo(x(pt.xIndex), y(band.top)); });
+        [...run].reverse().forEach(pt => { const band = pt.stack.find(b => b.key === cat.key);
+          ctx.lineTo(x(pt.xIndex), y(band.base)); });
+        ctx.closePath(); ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+    // Stack top outline (≈ composite) + check-in dots on top.
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5;
+    for (const run of runs) { ctx.beginPath();
+      run.forEach((pt, i) => i ? ctx.lineTo(x(pt.xIndex), y(pt.stackTop))
+        : ctx.moveTo(x(pt.xIndex), y(pt.stackTop))); ctx.stroke(); }
+    ctx.fillStyle = '#fff';
+    for (const pt of points) { ctx.beginPath();
+      ctx.arc(x(pt.xIndex), y(pt.stackTop), 2.5, 0, 7); ctx.fill(); }
+  } else {
+    for (const cat of categories) {
+      ctx.strokeStyle = cat.color; ctx.fillStyle = cat.color; ctx.lineWidth = 2;
+      for (const run of runs) {
+        ctx.beginPath(); let started = false;
+        for (const pt of run) { const v = pt.values[cat.key];
+          if (v == null) { started = false; continue; }
+          started ? ctx.lineTo(x(pt.xIndex), y(v)) : ctx.moveTo(x(pt.xIndex), y(v));
+          started = true; }
+        ctx.stroke();
+      }
+      for (const pt of points) { const v = pt.values[cat.key];
+        if (v != null) { ctx.beginPath();
+          ctx.arc(x(pt.xIndex), y(v), 3, 0, 7); ctx.fill(); } }
+    }
+  }
+  if (opts.selectedIndex != null && opts.selectedIndex < merged.length) {
+    ctx.strokeStyle = '#fff'; ctx.globalAlpha = 0.8; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x(opts.selectedIndex), pad.t);
+    ctx.lineTo(x(opts.selectedIndex), pad.t + ih); ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
 }
 
 // Canvas chart: SA/CA allowance curves (prominent) + sleep altitude vs logged
@@ -203,22 +539,28 @@ export function drawChart(canvas, modelRows, entries, opts = {}) {
     if (layers.planned) {
       line(merged.map(r => r.plannedMaxFt), '#999', [2, 4]);
       line(merged.map(r => r.plannedSleepFt), '#888', [6, 4]);
-      if (layers.sa) line(align(overlay.plannedModel, 'saFt'),
+      if (layers.sa) smoothLine(ctx, align(overlay.plannedModel, 'saFt'), x, y,
         SERIES_STYLE.sa.color, [5, 4], 1.5, 0.35);
-      if (layers.ca) line(align(overlay.plannedModel, 'caFt'),
+      if (layers.ca) smoothLine(ctx, align(overlay.plannedModel, 'caFt'), x, y,
         SERIES_STYLE.ca.color, [5, 4], 1.5, 0.35);
     }
-    if (layers.aa) line(align(overlay.warpedModel, 'aaEffectiveFt'),
+    // Derived SA/CA/AA: smooth curves, no nodes.
+    if (layers.aa) smoothLine(ctx, align(overlay.warpedModel, 'aaEffectiveFt'), x, y,
       SERIES_STYLE.aa.color, [], SERIES_STYLE.aa.width, SERIES_STYLE.aa.alpha);
-    if (layers.sa) line(align(overlay.warpedModel, 'saFt'),
+    if (layers.sa) smoothLine(ctx, align(overlay.warpedModel, 'saFt'), x, y,
       SERIES_STYLE.sa.color, [], SERIES_STYLE.sa.width);
-    if (layers.ca) line(align(overlay.warpedModel, 'caFt'),
+    if (layers.ca) smoothLine(ctx, align(overlay.warpedModel, 'caFt'), x, y,
       SERIES_STYLE.ca.color, [], SERIES_STYLE.ca.width);
-    if (layers.highpoint) line(merged.map(r => r.actualMaxFt), '#e80', [2, 3]);
-    if (layers.sleep) { line(merged.map(r => r.actualSleepFt), '#e80');
-      merged.forEach((r, i) => { if (r.actualSleepFt != null) {
-        ctx.fillStyle = '#e80'; ctx.beginPath();
-        ctx.arc(x(i), y(r.actualSleepFt), 3.5, 0, 7); ctx.fill(); } }); }
+    if (layers.highpoint) line(merged.map(r => r.actualMaxFt), NODE_STYLE.highpoint.color, [2, 3], 1.5, 0.7);
+    if (layers.sleep) line(merged.map(r => r.actualSleepFt), NODE_STYLE.sleep.color, [], 1.5, 0.7);
+    // Day nodes on top: hover/tap to query, click to pin (app.js).
+    const saA = align(overlay.warpedModel, 'saFt'), caA = align(overlay.warpedModel, 'caFt');
+    const aaA = align(overlay.warpedModel, 'aaEffectiveFt');
+    const pSaA = align(overlay.plannedModel, 'saFt'), pCaA = align(overlay.plannedModel, 'caFt');
+    drawNodes(ctx, attachNodeQuery(canvas, merged, x, y,
+      { ...opts, entries: opts.entries || entries },
+      i => ({ saFt: saA[i], caFt: caA[i], aaFt: aaA[i],
+        plannedSaFt: pSaA[i], plannedCaFt: pCaA[i] })), opts.selectedIndex);
     const dateIndex = new Map(merged.map((r, i) => [r.date, i]));
     if (layers.spo2) for (const e of entries) {
       const d = String(e.timestamp || e.datetimeLabel || '').slice(0, 10);
@@ -230,13 +572,32 @@ export function drawChart(canvas, modelRows, entries, opts = {}) {
     return;
   }
   if (layers.planned) line(modelRows.map(r => r.sleepFt), '#888', [5, 4]);
-  if (layers.aa) line(modelRows.map(r => r.aaEffectiveFt),
+  if (layers.aa) smoothLine(ctx, modelRows.map(r => r.aaEffectiveFt), x, y,
     SERIES_STYLE.aa.color, [], SERIES_STYLE.aa.width, SERIES_STYLE.aa.alpha);
-  if (layers.sa) line(modelRows.map(r => r.saFt), SERIES_STYLE.sa.color, [], SERIES_STYLE.sa.width);
-  if (layers.ca) line(modelRows.map(r => r.caFt), SERIES_STYLE.ca.color, [], SERIES_STYLE.ca.width);
+  if (layers.sa) smoothLine(ctx, modelRows.map(r => r.saFt), x, y,
+    SERIES_STYLE.sa.color, [], SERIES_STYLE.sa.width);
+  if (layers.ca) smoothLine(ctx, modelRows.map(r => r.caFt), x, y,
+    SERIES_STYLE.ca.color, [], SERIES_STYLE.ca.width);
+  // Logged-entry nodes (recorded) — queryable like trip day nodes.
+  canvas._dayNodes = entries.map((e, i) => e.altitudeFt == null ? null
+    : { index: i, date: String(e.timestamp || '').slice(0, 10) || null,
+        series: 'highpoint', kind: 'recorded', valueFt: e.altitudeFt,
+        plannedFt: null, actualFt: e.altitudeFt, source: 'logged entry',
+        label: e.location || '', primary: true, x: x(i), y: y(e.altitudeFt) })
+    .filter(Boolean);
+  canvas._dayDetails = entries.map((e, i) => ({ title:
+      `${e.timestamp || e.datetimeLabel || ('Entry ' + (i + 1))} · recorded`,
+    kindLabel: 'recorded', lines: [
+      `Altitude ${formatAltitudeFt(e.altitudeFt, opts.units)}`
+        + `${e.location ? ' · ' + e.location : ''}`,
+      `SpO2 ${e.spo2 ?? '–'}% · PI ${e.pi ?? '–'}%`
+        + `${e.pi != null && e.pi < 3 ? ' (suspect)' : ''} · HR ${e.hr ?? '–'}`,
+      ...(modelRows[i] ? [`SA can sleep at ${formatAltitudeFt(modelRows[i].saFt, opts.units)}`
+        + ` · CA can climb to ${formatAltitudeFt(modelRows[i].caFt, opts.units)}`] : []),
+      ...(e.symptoms ? [`Symptoms: ${e.symptoms}`] : []),
+      ...(e.notes ? [`Note: ${e.notes}`] : [])] }));
+  if (layers.highpoint) drawNodes(ctx, canvas._dayNodes, opts.selectedIndex);
   entries.forEach((e, i) => {
-    if (layers.highpoint && e.altitudeFt != null) { ctx.fillStyle = '#e80';
-      ctx.beginPath(); ctx.arc(x(i), y(e.altitudeFt), 4, 0, 7); ctx.fill(); }
     if (layers.spo2 && e.spo2 != null) {
       ctx.strokeStyle = (e.pi != null && e.pi < 3) ? '#c33' : '#a3c';
       ctx.lineWidth = 2; const cx = x(i), cy = ySpo2(e.spo2);
@@ -280,15 +641,12 @@ export function drawTripChart(canvas, merged, plannedModel, mergedModel, entries
   const x = i => pad.l + iw * (n === 1 ? 0.5 : i / (n - 1));
   const y = v => pad.t + ih * (1 - (v - lo) / (hi - lo));
   const ySpo2 = v => pad.t + ih * (1 - (v - 70) / 30);
-  const ySymptom = v => pad.t + ih * (1 - (v - 1) / 4); // composite 1 bottom … 5 top
   ctx.font = '11px system-ui'; ctx.strokeStyle = '#8886'; ctx.fillStyle = '#888';
   for (let i = 0; i <= 4; i++) { const v = lo + (hi - lo) * i / 4, yy = y(v);
     ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(W - pad.r, yy); ctx.stroke();
     ctx.fillText(formatAltitudeAxisFt(v, opts.units), 6, yy + 3);
     if (show.showSpo2) { ctx.fillStyle = '#2a7';
       ctx.fillText(String(Math.round(70 + 30 * i / 4)) + '%', W - pad.r + 6, yy + 3); }
-    if (show.showSymptoms) { ctx.fillStyle = '#c33';
-      ctx.fillText(String(1 + i), W - pad.r + 38, yy + 3); }
     ctx.fillStyle = '#888'; }
   drawDayDivides(ctx, merged.map(r => r.date ?? null), x, pad, iw, ih, opts);
   const line = (vals, color, dash = [], width = 2, alpha = 1) => {
@@ -306,22 +664,29 @@ export function drawTripChart(canvas, merged, plannedModel, mergedModel, entries
     line(merged.map(r => r.plannedMaxFt), '#999', [2, 4]);
     line(merged.map(r => r.plannedSleepFt), '#888', [6, 4]);
     // Original planned SA/CA faint dashed behind the actual-warped curves.
-    if (show.showSA) line(align(plannedModel, 'saFt'), SERIES_STYLE.sa.color, [5, 4], 1.5, 0.35);
-    if (show.showCA) line(align(plannedModel, 'caFt'), SERIES_STYLE.ca.color, [5, 4], 1.5, 0.35);
+    if (show.showSA) smoothLine(ctx, align(plannedModel, 'saFt'), x, y, SERIES_STYLE.sa.color, [5, 4], 1.5, 0.35);
+    if (show.showCA) smoothLine(ctx, align(plannedModel, 'caFt'), x, y, SERIES_STYLE.ca.color, [5, 4], 1.5, 0.35);
   }
+  // Derived SA/CA/AA: smooth curves, no nodes.
   if (show.showAA) {
-    line(align(plannedModel, 'aaEffectiveFt'), SERIES_STYLE.aa.color, [4, 3],
+    smoothLine(ctx, align(plannedModel, 'aaEffectiveFt'), x, y, SERIES_STYLE.aa.color, [4, 3],
       SERIES_STYLE.aa.width, SERIES_STYLE.aa.alpha);
-    line(align(mergedModel, 'aaEffectiveFt'), SERIES_STYLE.aa.color, [],
+    smoothLine(ctx, align(mergedModel, 'aaEffectiveFt'), x, y, SERIES_STYLE.aa.color, [],
       SERIES_STYLE.aa.width, SERIES_STYLE.aa.alpha); }
-  if (show.showSA) line(align(mergedModel, 'saFt'), SERIES_STYLE.sa.color, [],
+  if (show.showSA) smoothLine(ctx, align(mergedModel, 'saFt'), x, y, SERIES_STYLE.sa.color, [],
     SERIES_STYLE.sa.width);
-  if (show.showCA) line(align(mergedModel, 'caFt'), SERIES_STYLE.ca.color, [],
+  if (show.showCA) smoothLine(ctx, align(mergedModel, 'caFt'), x, y, SERIES_STYLE.ca.color, [],
     SERIES_STYLE.ca.width);
-  if (layers.highpoint) line(merged.map(r => r.actualMaxFt), '#e80', [2, 3]);
-  if (layers.sleep) line(merged.map(r => r.actualSleepFt), '#e80');
-  merged.forEach((r, i) => { if (layers.sleep && r.actualSleepFt != null) { ctx.fillStyle = '#e80';
-    ctx.beginPath(); ctx.arc(x(i), y(r.actualSleepFt), 3.5, 0, 7); ctx.fill(); } });
+  if (layers.highpoint) line(merged.map(r => r.actualMaxFt), NODE_STYLE.highpoint.color, [2, 3], 1.5, 0.7);
+  if (layers.sleep) line(merged.map(r => r.actualSleepFt), NODE_STYLE.sleep.color, [], 1.5, 0.7);
+  // Day nodes on top: hover/tap to query, click to pin (app.js).
+  const saA = align(mergedModel, 'saFt'), caA = align(mergedModel, 'caFt');
+  const aaA = align(mergedModel, 'aaEffectiveFt');
+  const pSaA = align(plannedModel, 'saFt'), pCaA = align(plannedModel, 'caFt');
+  drawNodes(ctx, attachNodeQuery(canvas, merged, x, y,
+    { ...opts, entries, checkins },
+    i => ({ saFt: saA[i], caFt: caA[i], aaFt: aaA[i],
+      plannedSaFt: pSaA[i], plannedCaFt: pCaA[i] })), opts.selectedIndex);
   const dateIndex = new Map(merged.map((r, i) => [r.date, i]));
   if (show.showSpo2) for (const e of entries) {
     const d = String(e.timestamp || e.datetimeLabel || '').slice(0, 10);
@@ -330,16 +695,6 @@ export function drawTripChart(canvas, merged, plannedModel, mergedModel, entries
     const cx = x(dateIndex.get(d)), cy = ySpo2(e.spo2);
     ctx.beginPath(); ctx.moveTo(cx - 4, cy - 4); ctx.lineTo(cx + 4, cy + 4);
     ctx.moveTo(cx + 4, cy - 4); ctx.lineTo(cx - 4, cy + 4); ctx.stroke(); }
-  if (show.showSymptoms) {
-    const offset = { morning: -0.22, midday: 0, evening: 0.22 };
-    const pts = checkins.filter(c => dateIndex.has(c.date) && c.composite != null)
-      .sort((a, b) => String(a.date).localeCompare(String(b.date))
-        || (offset[a.context] ?? 0) - (offset[b.context] ?? 0))
-      .map(c => [x(dateIndex.get(c.date) + (offset[c.context] ?? 0)), ySymptom(c.composite)]);
-    ctx.strokeStyle = '#c338'; ctx.lineWidth = 1.5; ctx.beginPath();
-    pts.forEach(([px, py], i) => i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)); ctx.stroke();
-    ctx.fillStyle = '#c33';
-    for (const [px, py] of pts) { ctx.beginPath();
-      ctx.moveTo(px, py - 5); ctx.lineTo(px + 5, py); ctx.lineTo(px, py + 5);
-      ctx.lineTo(px - 5, py); ctx.closePath(); ctx.fill(); } }
+  // Feeling composite now lives in the aligned subplot below
+  // (drawFeelingChart); no diamonds on the altitude axis.
 }

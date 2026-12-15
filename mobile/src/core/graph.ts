@@ -7,6 +7,7 @@
 //   so the projection carries the state the recorded trend produced).
 import { simulate, type ModelParams } from './model.ts';
 import type { MergedDay } from './trips.ts';
+import { formatAltitudeFt, type UnitSystem } from './units.ts';
 
 export type GraphPhase = 'past' | 'future';
 export interface GraphPoint {
@@ -21,6 +22,9 @@ export interface GraphPoint {
   /** Original plan-only SA/CA/AA (faint comparison behind warped curves). */
   plannedSaFt: number | null; plannedCaFt: number | null;
   plannedAaFt: number | null;
+  /** Day-node provenance per field (filled/hollow/half in the UI). */
+  sleepNodeKind: NodeKind | null; highpointNodeKind: NodeKind | null;
+  source: string | null; notes: string;
 }
 export interface GraphSeries {
   points: GraphPoint[];
@@ -83,6 +87,11 @@ export function buildGraphSeries(
       plannedSaFt: plannedByIndex.get(i)?.saFt ?? null,
       plannedCaFt: plannedByIndex.get(i)?.caFt ?? null,
       plannedAaFt: plannedByIndex.get(i)?.aaEffectiveFt ?? null,
+      sleepNodeKind: nodeKindFor(d, 'sleep', today),
+      highpointNodeKind: nodeKindFor(d, 'highpoint', today),
+      source: d.source,
+      notes: [d.actual?.notes, d.planned?.notes].filter(Boolean)
+        .filter((v, j, a) => a.indexOf(v) === j).join(' · '),
     };
   });
 
@@ -103,6 +112,124 @@ export function buildGraphSeries(
     yMinFt: Math.max(0, Math.floor((lo - pad) / 1000) * 1000),
     yMaxFt: Math.ceil((hi + pad) / 1000) * 1000,
   };
+}
+
+
+/** Day nodes (Mark, Dec 15): query days ON the chart, not in a list.
+ *  Sleep (circle) + highpoint (triangle) get a node per day; derived
+ *  SA/CA/AA stay smooth with NO nodes. Fill = provenance: filled =
+ *  recorded, hollow = planned, half = assumed (seed-assumed/estimate,
+ *  or past day with no actual where plan stands in). Mirror of PWA
+ *  chart.js dayNodes/buildDayDetail — keep in sync. */
+export type NodeKind = 'recorded' | 'planned' | 'assumed';
+export const DERIVED_SERIES = ['sa', 'ca', 'aa'] as const; // smooth, no nodes
+const ASSUMED_SOURCE = /assumed|estimate/i;
+export function nodeKindFor(
+  day: Pick<MergedDay, 'actualSleepFt' | 'actualMaxFt' | 'plannedSleepFt'
+    | 'plannedMaxFt' | 'source' | 'date'>,
+  series: 'sleep' | 'highpoint', today: string,
+): NodeKind | null {
+  const actualFt = series === 'sleep' ? day.actualSleepFt : day.actualMaxFt;
+  const plannedFt = series === 'sleep' ? day.plannedSleepFt : day.plannedMaxFt;
+  if (actualFt != null)
+    return ASSUMED_SOURCE.test(day.source || '') ? 'assumed' : 'recorded';
+  if (plannedFt == null) return null;
+  return (!day.date || day.date <= today) ? 'assumed' : 'planned';
+}
+export interface DayNode {
+  index: number; date: string | null; series: 'sleep' | 'highpoint';
+  kind: NodeKind; valueFt: number; primary: boolean;
+}
+/** Primary node per day+series + smaller hollow planned node when a
+ *  recorded day's plan differs. Layer-gated like the PWA. */
+export function dayNodes(points: GraphPoint[], layers?: Partial<Layers>): DayNode[] {
+  const on = (k: LayerKey) => layers?.[k] ?? true;
+  const nodes: DayNode[] = [];
+  for (const p of points) {
+    for (const series of ['sleep', 'highpoint'] as const) {
+      if (!on(series)) continue;
+      const kind = series === 'sleep' ? p.sleepNodeKind : p.highpointNodeKind;
+      const actualFt = series === 'sleep' ? p.actualSleepFt : p.actualMaxFt;
+      const plannedFt = series === 'sleep' ? p.plannedSleepFt : p.plannedMaxFt;
+      if (kind == null) continue;
+      if (kind === 'planned' && !on('planned')) continue;
+      const valueFt = actualFt ?? plannedFt;
+      if (valueFt == null) continue;
+      nodes.push({ index: p.index, date: p.date, series, kind, valueFt, primary: true });
+      if (on('planned') && actualFt != null && plannedFt != null && plannedFt !== actualFt)
+        nodes.push({ index: p.index, date: p.date, series, kind: 'planned',
+          valueFt: plannedFt, primary: false });
+    }
+  }
+  return nodes;
+}
+/** Nearest node (geometry attached by the screen) within maxDist px. */
+export function hitTestNode<T extends DayNode & { x?: number; y?: number }>(
+  nodes: T[], x: number, y: number, maxDist = 28,
+): T | null {
+  let best: T | null = null; let bestD = maxDist;
+  for (const n of nodes) {
+    if (n.x == null || n.y == null) continue;
+    const d = Math.hypot(n.x - x, n.y - y);
+    if (d <= bestD) { best = n; bestD = d; }
+  }
+  return best;
+}
+export interface DayDetail { title: string; kindLabel: string; lines: string[] }
+/** Tap readout for one day: sleep/highpoint recorded+planned, SA/CA/AA,
+ *  source/notes, SpO2/PI/HR entries + feeling check-ins that day. */
+export function buildDayDetail(
+  p: GraphPoint,
+  ctx: { entries?: { timestamp: string; spo2?: number | null;
+      pi?: number | null; hr?: number | null; contextCategory?: string;
+      symptoms?: string; notes?: string }[];
+    checkins?: { date: string | null; context: string;
+      composite: number | null; note?: string }[];
+    units?: UnitSystem } = {},
+): DayDetail {
+  const fmt = (v: number | null) => formatAltitudeFt(v, ctx.units ?? 'imperial');
+  const kinds = [p.sleepNodeKind, p.highpointNodeKind].filter(Boolean);
+  const kindLabel = kinds.includes('recorded') ? 'recorded'
+    : kinds.includes('assumed') ? 'assumed' : 'planned';
+  const field = (label: string, actualFt: number | null, plannedFt: number | null) => {
+    if (actualFt != null && plannedFt != null && actualFt !== plannedFt)
+      return `${label}: recorded ${fmt(actualFt)} · planned ${fmt(plannedFt)}`;
+    if (actualFt != null)
+      return `${label}: ${ASSUMED_SOURCE.test(p.source || '') ? 'assumed' : 'recorded'} ${fmt(actualFt)}`;
+    if (plannedFt != null)
+      return `${label}: ${kindLabel === 'assumed' ? 'assumed from plan' : 'planned'} ${fmt(plannedFt)}`;
+    return `${label}: –`;
+  };
+  const lines = [
+    field('Sleep', p.actualSleepFt, p.plannedSleepFt),
+    field('Highpoint', p.actualMaxFt, p.plannedMaxFt),
+  ];
+  if (p.saFt != null || p.caFt != null)
+    lines.push(`SA can sleep at ${fmt(p.saFt)} · CA can climb to ${fmt(p.caFt)}`
+      + (p.aaEffectiveFt != null ? ` · AA ${fmt(p.aaEffectiveFt)}` : ''));
+  if (p.plannedSaFt != null && p.saFt != null && Math.abs(p.plannedSaFt - p.saFt) >= 1)
+    lines.push(`Original planned SA ${fmt(p.plannedSaFt)} · CA ${fmt(p.plannedCaFt)}`);
+  if (p.source) lines.push(`Source: ${p.source}`);
+  if (p.notes) lines.push(`Note: ${p.notes}`);
+  const dayEntries = (ctx.entries || []).filter(e =>
+    p.date && e.timestamp.startsWith(p.date));
+  for (const e of dayEntries) {
+    const t = e.timestamp.slice(11, 16);
+    lines.push(`SpO₂ ${e.spo2 ?? '–'}% · PI ${e.pi ?? '–'}%`
+      + `${e.pi != null && e.pi < 3 ? ' (suspect)' : ''} · HR ${e.hr ?? '–'}`
+      + `${t ? ' · ' + t : ''}${e.contextCategory ? ' · ' + e.contextCategory : ''}`
+      + `${e.symptoms ? ' · ' + e.symptoms : ''}`);
+    if (e.notes) lines.push(`Entry note: ${e.notes}`);
+  }
+  const dayCheckins = (ctx.checkins || []).filter(c => c.date === p.date);
+  for (const c of dayCheckins)
+    lines.push(`Feeling ${c.context}: composite ${c.composite?.toFixed(1) ?? '–'}/5`
+      + `${c.note ? ' · ' + c.note : ''}`);
+  if (!dayEntries.length && !dayCheckins.length && kindLabel !== 'planned')
+    lines.push('No SpO₂ or check-in recorded that day.');
+  return { title: `${p.date || ('Day ' + (p.index + 1))}`
+      + `${p.label ? ' — ' + p.label : ''}${p.isToday ? ' · today' : ''} · ${kindLabel}`,
+    kindLabel, lines };
 }
 
 /** Shared layer set (Mark, Dec 15) — same keys/defaults as PWA chart.js
@@ -223,4 +350,69 @@ export function dayDivides(
       major: labeled || isWeek[i] || isToday,
       minorTick: true, label, step };
   });
+}
+
+/** Feeling subplot (Mark, Dec 15): categories on an aligned subplot
+ *  below the altitude graph, same day axis, 1–5 axis (1 best bottom,
+ *  5 worst top). Stacked normalized: baseline 1, band (value-1)/
+ *  enabledCount, top = 1 + mean excess (≈ composite), stays on 1–5.
+ *  Mirror of PWA chart.js feelingSeries — keep in sync. */
+export const FEELING_CATEGORIES = [
+  { key: 'headache', label: 'Headache', color: '#e6194b' },
+  { key: 'nausea', label: 'Nausea / appetite', color: '#f58231' },
+  { key: 'dizziness', label: 'Dizziness', color: '#ffe119' },
+  { key: 'fatigue', label: 'Fatigue', color: '#3cb44b' },
+  { key: 'sleepQuality', label: 'Sleep quality', color: '#4363d8' },
+  { key: 'breathlessness', label: 'Breathlessness', color: '#911eb4' },
+  { key: 'cough', label: 'Cough', color: '#42d4f4' },
+  { key: 'mood', label: 'Mood / overall', color: '#f032e6' },
+  { key: 'exertion', label: 'Exertion', color: '#a9a9a9' },
+] as const;
+export type FeelingMode = 'stacked' | 'individual';
+export const FEELING_CONTEXT_OFFSET: Record<string, number> =
+  { morning: -0.25, midday: 0, evening: 0.25 };
+export interface FeelingPoint {
+  index: number; date: string; context: string; xIndex: number;
+  values: Record<string, number | null>;
+  stack: { key: string; color: string; value: number | null;
+    base: number; top: number }[];
+  stackTop: number; composite: number | null;
+}
+export function feelingSeries(
+  checkins: { date: string | null; context: string;
+    answers?: Record<string, number>; composite?: number | null }[],
+  dates: (string | null)[],
+  opts: { mode?: FeelingMode; categories?: Record<string, boolean> } = {},
+): { mode: FeelingMode;
+     categories: typeof FEELING_CATEGORIES[number][];
+     points: FeelingPoint[] } {
+  const enabled = FEELING_CATEGORIES.filter(c => opts.categories?.[c.key] !== false);
+  const dateIndex = new Map(dates.map((d, i) => [d, i]));
+  const points = checkins
+    .filter(c => c.date && dateIndex.has(c.date))
+    .sort((a, b) => String(a.date).localeCompare(String(b.date))
+      || (FEELING_CONTEXT_OFFSET[a.context] ?? 0)
+       - (FEELING_CONTEXT_OFFSET[b.context] ?? 0))
+    .map(c => {
+      const values: Record<string, number | null> = {};
+      for (const cat of enabled) {
+        const v = Number(c.answers?.[cat.key]);
+        values[cat.key] = Number.isInteger(v) && v >= 1 && v <= 5 ? v : null;
+      }
+      let base = 1;
+      const stack = enabled.map(cat => {
+        const v = values[cat.key];
+        const thick = v == null || !enabled.length ? 0 : (v - 1) / enabled.length;
+        const band = { key: cat.key, color: cat.color, value: v,
+          base, top: base + thick };
+        base += thick;
+        return band;
+      });
+      const index = dateIndex.get(c.date) as number;
+      return { index, date: c.date as string, context: c.context,
+        xIndex: index + (FEELING_CONTEXT_OFFSET[c.context] ?? 0),
+        values, stack, stackTop: base, composite: c.composite ?? null };
+    });
+  return { mode: opts.mode === 'individual' ? 'individual' : 'stacked',
+    categories: [...enabled], points };
 }

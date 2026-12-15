@@ -22,7 +22,7 @@ Repo: https://github.com/MarkPThomas/altitude-acclimatization
 | `checkins.js` | Feeling check-ins: items/scales, composite, prompt due logic, altitude-by-date, CSV, overlay join |
 | `store.js` | IndexedDB v3 collections (entries/trips/days/activities/checkins/settings), memory fallback, CSV helpers |
 | `units.js` | Pure SI/Imperial conversions + formatting (altitude ft↔m, distance mi↔km, temp °F↔°C), form-input conversion |
-| `chart.js` | Canvas: entry model chart + planned-vs-actual trip overlay (AA planned vs AA merged, SpO2 crosses, feeling-composite diamonds; AA/SpO2/symptoms toggleable) |
+| `chart.js` | Canvas: SA/CA/AA smooth (no nodes); sleep ● / highpoint ▲ day nodes (filled recorded, hollow planned, half assumed) — hover query, click pin; aligned feeling subplot (stacked/individual, category toggles, 1–5, hover-synced); day table is accessible alternative |
 | `seed-data.json` | 12 Leadville SpO2 readings |
 | `trips-seed.json` | Planned South America trip (45 days, Itinerary tab) + prior profiles (Denali/Peru/Mexico/CA14ers/Africa workbook tabs), source-labelled, no invented dates |
 | `MODEL.md` / `GARMIN.md` | Model extraction + chart→source map + article alignment; Garmin/barometer realities |
