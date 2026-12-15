@@ -150,6 +150,20 @@ export function normalizeTripTitle(raw: unknown, fallback: string): string {
   const t = typeof raw === 'string' ? raw.trim().replace(/\s+/g, ' ') : '';
   return (t || fallback).slice(0, 120);
 }
+/** Titles must be unique (Mark, Dec 15 02:17 — no distinguisher).
+ *  Returns an informative error or null. */
+export function tripTitleError(
+  name: string, existingNames: string[], currentName?: string,
+): string | null {
+  const clean = name.trim().replace(/\s+/g, ' ');
+  if (!clean) return 'Trip title cannot be blank — enter a name.';
+  const clash = existingNames.find(n =>
+    n.trim().replace(/\s+/g, ' ').toLowerCase() === clean.toLowerCase()
+    && n !== currentName);
+  return clash
+    ? `A trip named “${clash}” already exists — titles must be unique. Pick a different name.`
+    : null;
+}
 
 /** Trip Builder (Mark, Dec 15): edit/add planned days' sleep/max altitudes,
  *  persisted in the days table (kind 'planned'). Pure validation/build so

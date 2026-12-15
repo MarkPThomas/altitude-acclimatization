@@ -326,8 +326,7 @@ function renderTrip() {
     $(id).innerHTML = tripOptions(currentTripId, { optional: true });
     $(id).value = currentTripId || ''; }
   const trip = trips.find(t => t.id === currentTripId);
-  $('#current-trip-title').value = trip?.name || '';
-  $('#current-trip-distinguisher').value = trip?.distinguisher || '';
+  if ($('#current-trip-edit-row').hidden) $('#current-trip-title').value = trip?.name || '';
   if (!trip) {
     $('#trip-meta').textContent = 'No planned trip selected — model runs on logged entries/actuals only.';
     $('#trip-days').innerHTML = ''; lastMerged = []; drawPanels();
@@ -362,8 +361,7 @@ function renderViewer() {
   $('#viewer-trip-select').innerHTML = tripOptions(viewerTripId);
   $('#viewer-trip-select').value = viewerTripId || '';
   const trip = trips.find(t => t.id === viewerTripId);
-  $('#viewer-trip-title').value = trip?.name || '';
-  $('#viewer-trip-distinguisher').value = trip?.distinguisher || '';
+  if ($('#viewer-trip-edit-row').hidden) $('#viewer-trip-title').value = trip?.name || '';
   if (!trip) { $('#viewer-meta').textContent = 'No trips yet.'; $('#viewer-days').innerHTML = ''; return; }
   const { merged, plannedModel, warpedModel } = mergedForTrip(trip);
   const win = displayWindow(merged, { prior: trip.kind === 'prior' });
@@ -566,16 +564,33 @@ for (const id of ['#trip-select', '#model-trip-select'])
     if (currentTripId) localStorage.removeItem('altitude-trip-none');
     else localStorage.setItem('altitude-trip-none', '1');
     persistGraphPrefs(); ciAltitudeAutofill(); renderTrip(); });
-async function saveTripTitle(tripId, titleEl, distEl) {
-  const trip = trips.find(t => t.id === tripId); if (!trip) return;
-  await store.trips.put(renameTrip(trip,
-    { name: titleEl.value, distinguisher: distEl.value }));
+// Title UX (Mark, Dec 15 02:17): combo box + Edit beside it; Edit reveals
+// title input + Save title below. Duplicate title stops with an alert.
+async function saveTripTitle(tripId, titleEl, rowEl) {
+  const trip = trips.find(t => t.id === tripId);
+  if (!trip) { alert('Select a trip first, then Edit its title.'); return; }
+  try {
+    await store.trips.put(renameTrip(trip, { name: titleEl.value }, trips));
+  } catch (err) { alert(err.message); titleEl.focus(); titleEl.select(); return; }
+  rowEl.hidden = true;
   await refresh();
 }
-$('#current-trip-rename').onclick = () =>
-  saveTripTitle(currentTripId, $('#current-trip-title'), $('#current-trip-distinguisher'));
-$('#viewer-trip-rename').onclick = () =>
-  saveTripTitle(viewerTripId, $('#viewer-trip-title'), $('#viewer-trip-distinguisher'));
+function wireTitleEdit(prefix, getTripId) {
+  const row = $(`#${prefix}-trip-edit-row`), input = $(`#${prefix}-trip-title`);
+  $(`#${prefix}-trip-edit`).onclick = () => {
+    const trip = trips.find(t => t.id === getTripId());
+    if (!trip) { alert('Select a trip first, then Edit its title.'); return; }
+    input.value = trip.name; row.hidden = false; input.focus(); input.select();
+  };
+  $(`#${prefix}-trip-edit-cancel`).onclick = () => { row.hidden = true; };
+  $(`#${prefix}-trip-rename`).onclick = () => saveTripTitle(getTripId(), input, row);
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') saveTripTitle(getTripId(), input, row);
+    if (e.key === 'Escape') row.hidden = true;
+  });
+}
+wireTitleEdit('current', () => currentTripId);
+wireTitleEdit('viewer', () => viewerTripId);
 $('#viewer-trip-select').addEventListener('change', e => {
   viewerTripId = e.target.value || null;
   localStorage.setItem('altitude-viewer-trip-id', viewerTripId || '');
@@ -592,7 +607,7 @@ $('#builder-add-day').onclick = () => { builderRows = readBuilderRows('builder')
 $('#builder-create').onclick = async () => {
   try {
     const { trip, days: newDays } = buildTrip({ name: $('#builder-name').value,
-      distinguisher: $('#builder-distinguisher').value,
+      existingTrips: trips,
       startDate: $('#builder-start').value || null,
       rows: readBuilderRows('builder') });
     await store.trips.put(trip);
@@ -602,7 +617,7 @@ $('#builder-create').onclick = async () => {
     $('#builder-status').textContent = `Created ${tripDisplayName(trip)} (${newDays.length} days) — now the Current Trip plan.`;
     builderRows = [{ date: '', label: '', sleepFt: '', maxFt: '' }];
     await refresh(); setTab('current');
-  } catch (err) { $('#builder-status').textContent = err.message; } };
+  } catch (err) { $('#builder-status').textContent = err.message; alert(err.message); } };
 $('#builder-trip-select').addEventListener('change', renderBuilder);
 $('#builder-kind').addEventListener('change', renderBuilder);
 $('#builder-edit-add').onclick = async () => {

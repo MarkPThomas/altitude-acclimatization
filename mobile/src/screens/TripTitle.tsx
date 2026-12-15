@@ -3,8 +3,9 @@
 // resets to the seed name. Screens remount on tab switch, so the title
 // reloads fresh in each tab.
 import React, { useCallback, useEffect, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
-import { normalizeTripTitle, TRIP_TITLE_KEY } from '../core/trips.ts';
+import { Alert, Pressable, Text, TextInput, View } from 'react-native';
+import { normalizeTripTitle, tripTitleError, TRIP_TITLE_KEY } from '../core/trips.ts';
+import { PRIOR_TRIPS } from '../seedPriorTrips.ts';
 import { getSetting, setSetting } from '../db.ts';
 import { SEED_TRIP } from '../seedPlanned.ts';
 import { Btn, colors, s } from '../ui.tsx';
@@ -24,13 +25,15 @@ export default function TripTitle({ active }: { active: boolean }) {
         <Pressable onPress={() => setDraft(title)} hitSlop={8}
           style={{ paddingTop: 6 }}>
           <Text style={{ color: colors.accent, fontSize: 13, fontWeight: '600' }}>
-            Edit title
+            Edit
           </Text>
         </Pressable>
       </View>
     );
   }
   const save = async () => {
+    const err = tripTitleError(draft, PRIOR_TRIPS.map(t => t.name), title);
+    if (err) { Alert.alert('Title not saved', err); return; }
     const next = normalizeTripTitle(draft, SEED_TRIP.name);
     await setSetting(TRIP_TITLE_KEY, next).catch(() => {});
     setTitle(next);

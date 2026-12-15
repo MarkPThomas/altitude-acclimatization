@@ -43,7 +43,7 @@ export function normalizeDay(raw) {
 /** @param {Record<string, any>} raw @returns {Trip} */
 export function normalizeTrip(raw) {
   return { ...raw, id: raw.id || newId(), name: raw.name || 'Untitled trip',
-    kind: raw.kind || 'current-planned', distinguisher: raw.distinguisher || '',
+    kind: raw.kind || 'current-planned',
     startDate: raw.startDate || null,
     endDate: raw.endDate || null, source: raw.source || '', notes: raw.notes || '' };
 }
@@ -187,23 +187,37 @@ export function warpedTripModel(merged, today, params = {}) {
   return { inputs, warpedModel: run(inputs), plannedModel: run(plannedInputs) };
 }
 
-/** Layout pass (Mark, Dec 15): Current Trip | Trip Viewer | Trip Builder.
- *  A trip's display name carries a distinguisher — custom label if set
- *  ("planned — v2"), else its start date, else kind. Title + distinguisher
- *  are user-editable and persist on the trip record (export included). */
+/** Title UX (Mark, Dec 15 02:17): manual title edit makes a
+ *  distinguisher unnecessary — display name is just the title, and
+ *  titles must be unique (case/whitespace-insensitive) so the combo
+ *  box stays unambiguous. */
 /** @param {Trip} trip @returns {string} */
-export function tripDisplayName(trip) {
-  const tag = trip.distinguisher?.trim()
-    || (trip.startDate ? `from ${trip.startDate}` : trip.kind);
-  return tag ? `${trip.name} (${tag})` : trip.name;
+export function tripDisplayName(trip) { return trip.name; }
+/** @param {string} name @returns {string} normalized for uniqueness */
+export function normalizeTripName(name) {
+  return String(name || '').trim().replace(/\s+/g, ' ').toLowerCase();
 }
-/** @param {Trip} trip @param {{name?: string, distinguisher?: string}} edit
- *  @returns {Trip} renamed copy; blank name keeps the old title */
-export function renameTrip(trip, edit = {}) {
-  return normalizeTrip({ ...trip,
-    name: edit.name?.trim() || trip.name,
-    distinguisher: edit.distinguisher != null
-      ? edit.distinguisher.trim() : (trip.distinguisher || '') });
+/** @param {Trip[]} trips @param {string} name @param {string|null} [excludeId]
+ *  @returns {string|null} informative error, or null if usable */
+export function tripNameError(trips, name, excludeId = null) {
+  const clean = String(name || '').trim().replace(/\s+/g, ' ');
+  if (!clean) return 'Trip title cannot be blank — enter a name.';
+  const clash = (trips || []).find(t => t.id !== excludeId
+    && normalizeTripName(t.name) === normalizeTripName(clean));
+  return clash
+    ? `A trip named “${clash.name}” already exists — titles must be unique. Pick a different name.`
+    : null;
+}
+/** @param {Trip} trip @param {{name?: string}} edit @param {Trip[]} [allTrips]
+ *  @returns {Trip} renamed copy; throws informative error on duplicate */
+export function renameTrip(trip, edit = {}, allTrips = null) {
+  const name = edit.name?.trim().replace(/\s+/g, ' ') || trip.name;
+  if (allTrips) {
+    const err = tripNameError(allTrips, name, trip.id);
+    if (err) throw new Error(err);
+  }
+  const { distinguisher, ...rest } = trip;
+  return normalizeTrip({ ...rest, name });
 }
 /** Edit sleep/max altitudes on one day record (correct a past actual,
  *  adjust a future planned day, or a builder day). Null clears a field;
@@ -225,7 +239,7 @@ export function editDayAltitudes(day, edit = {}) {
  *  {date, label, sleepFt, maxFt}. Dates auto-advance daily from startDate
  *  when a row has none. Empty-altitude rows are kept (rest/travel days
  *  can be filled later) but a trip needs a name and >= 1 row.
- *  @param {{name: string, distinguisher?: string, startDate?: string|null,
+ *  @param {{name: string, startDate?: string|null, existingTrips?: Trip[],
  *    rows: Array<Record<string, any>>}} input
  *  @returns {{trip: Trip, days: TripDay[]}} */
 export function buildTrip(input) {
@@ -234,8 +248,11 @@ export function buildTrip(input) {
   const rows = (input.rows || []).filter(r => r && (r.date || r.label
     || num(r.sleepFt) != null || num(r.maxFt) != null));
   if (!rows.length) throw new Error('Trip needs at least one day');
+  if (input.existingTrips) {
+    const err = tripNameError(input.existingTrips, name);
+    if (err) throw new Error(err);
+  }
   const trip = normalizeTrip({ id: newId(), name,
-    distinguisher: input.distinguisher?.trim() || 'planned',
     kind: 'planned', startDate: input.startDate || rows[0].date || null,
     source: 'trip-builder', notes: '' });
   const start = trip.startDate ? new Date(trip.startDate + 'T00:00:00Z') : null;

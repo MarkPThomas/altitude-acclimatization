@@ -486,7 +486,7 @@ import {
   axisLegends, displayPoints, nodeFill, phaseLineStyle, todayAxisIndex,
 } from '../src/core/graph.ts';
 import {
-  buildPlannedDay, isValidDateStr, nextDateStr, normalizeTripTitle,
+  buildPlannedDay, isValidDateStr, nextDateStr, normalizeTripTitle, tripTitleError,
   plannedDayConflict,
 } from '../src/core/trips.ts';
 test('Dec 15 layout: title, builder planned days, chart formatting, display window', () => {
@@ -494,6 +494,10 @@ test('Dec 15 layout: title, builder planned days, chart formatting, display wind
   assert.equal(normalizeTripTitle('  Andes   2026 ', 'Seed'), 'Andes 2026');
   assert.equal(normalizeTripTitle('   ', 'Seed'), 'Seed');
   assert.equal(normalizeTripTitle(null, 'Seed'), 'Seed');
+  // Unique titles, no distinguisher (Mark, Dec 15 02:17).
+  assert.match(tripTitleError(' denali ', ['Denali'], 'Andes')!, /already exists.*unique/);
+  assert.equal(tripTitleError('Andes', ['Denali', 'Andes'], 'Andes'), null);
+  assert.match(tripTitleError('  ', ['Denali'])!, /blank/);
   // Builder: edit/add planned sleep/max with validation.
   assert.ok(isValidDateStr('2026-12-11') && !isValidDateStr('2026-02-30')
     && !isValidDateStr('12/11/2026'));

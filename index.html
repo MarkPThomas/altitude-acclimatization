@@ -57,10 +57,11 @@ same times.</p>
 <h3>Recent check-ins</h3><ul id="checkins"></ul></section>
 
 <section class="card" data-tab-panel="current"><h2>Current Trip</h2>
-<label>Planned trip (optional, remembered) — actuals override it day by day from trip start</label><select id="model-trip-select"></select>
-<div class="grid"><div><label>Trip title (editable)</label><input id="current-trip-title"></div>
-<div><label>Distinguisher (e.g. planned, v2)</label><input id="current-trip-distinguisher"></div></div>
-<button id="current-trip-rename" class="secondary">Save title</button>
+<label>Planned trip (optional, remembered) — actuals override it day by day from trip start</label>
+<div class="trip-picker"><select id="model-trip-select"></select><button type="button" id="current-trip-edit" class="secondary">Edit</button></div>
+<div id="current-trip-edit-row" hidden><label>Trip title</label><input id="current-trip-title">
+<button type="button" id="current-trip-rename" class="secondary">Save title</button>
+<button type="button" id="current-trip-edit-cancel" class="secondary">Cancel</button></div>
 <p class="mut">Thick SA/CA = actual-warped: each day logged actuals replace the
 plan and bend the whole future curve. Faint dashed = original planned SA/CA.
 Layer toggles below drive every chart (Current Trip and Trip Viewer alike) — the same control is repeated under each chart.</p>
@@ -143,10 +144,11 @@ Layer toggles below drive every chart (Current Trip and Trip Viewer alike) — t
 <p class="mut">Actual overrides planned for that date in the merged model; planned stays untouched. SpO2 entries on the same date link automatically.</p></section>
 
 <section class="card" data-tab-panel="viewer" hidden><h2>Trip Viewer</h2>
-<label>Browse trips</label><select id="viewer-trip-select"></select>
-<div class="grid"><div><label>Title (editable)</label><input id="viewer-trip-title"></div>
-<div><label>Distinguisher / planned label</label><input id="viewer-trip-distinguisher"></div></div>
-<button id="viewer-trip-rename" class="secondary">Save title</button>
+<label>Browse trips</label>
+<div class="trip-picker"><select id="viewer-trip-select"></select><button type="button" id="viewer-trip-edit" class="secondary">Edit</button></div>
+<div id="viewer-trip-edit-row" hidden><label>Trip title</label><input id="viewer-trip-title">
+<button type="button" id="viewer-trip-rename" class="secondary">Save title</button>
+<button type="button" id="viewer-trip-edit-cancel" class="secondary">Cancel</button></div>
 <button id="viewer-make-current" class="secondary">Use as Current Trip plan</button>
 <p class="mut" id="viewer-meta"></p>
 <div class="chart-wrap"><canvas id="viewer-chart" tabindex="0" aria-label="Trip viewer chart. Hover or tap a day node to query it."></canvas>
@@ -157,7 +159,6 @@ Layer toggles below drive every chart (Current Trip and Trip Viewer alike) — t
 <section class="card" data-tab-panel="builder" hidden><h2>Trip Builder</h2>
 <h3>New trip</h3>
 <div class="grid"><div><label>Name</label><input id="builder-name" placeholder="Kilimanjaro 2027"></div>
-<div><label>Distinguisher</label><input id="builder-distinguisher" value="planned"></div>
 <div><label>Start date</label><input type="date" id="builder-start"></div></div>
 <div id="builder-rows"></div>
 <button id="builder-add-day" class="secondary">Add day</button>

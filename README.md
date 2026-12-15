@@ -14,7 +14,7 @@ Repo: https://github.com/MarkPThomas/altitude-acclimatization
 ## Architecture
 | File | Role |
 |---|---|
-| `index.html` / `styles.css` | Tabs: **Current Trip** (optional remembered planned trip, actuals override day-by-day, warped SA/CA, edit day altitudes) \| **Trip Viewer** (browse combo box, editable title/distinguisher) \| **Trip Builder** (new trips, add/remove/edit days) \| Log (check-ins, Garmin, altimeter, SpO2) |
+| `index.html` / `styles.css` | Tabs: **Current Trip** (optional remembered planned trip, actuals override day-by-day, warped SA/CA, edit day altitudes) \| **Trip Viewer** (browse combo box, combo box + Edit title (unique)) \| **Trip Builder** (new trips, add/remove/edit days) \| Log (check-ins, Garmin, altimeter, SpO2) |
 | `model.js` | Pure model (equations/params in MODEL.md) |
 | `trips.js` | Trips/days: planned+actual merge (actual wins, planned preserved), model per series, SpO2-by-date linking, export bundle v4 (+prefs; v3/v2 import) |
 | `importers.js` | Offline GPX/TCX/FIT parsers (library-free FIT subset) → date/max/duration/profile |
@@ -85,6 +85,6 @@ no toggle. Planned nodes are stroke-only in series color; past lines are
 heavier/full-color, future lighter/grayscale-ish; orange vertical today
 line with boxed date on the day axis; left axis legend = altitude (ft/m),
 SpO2 in own panel (70–100, extends below if data does); feeling 1–5. Trip titles +
-distinguishers (planned/custom/start-date) are editable and persist;
+titles are editable via Edit beside the combo box, must be unique, and persist;
 sleep/max edits (past actual, future planned, builder days) persist and
 ride export bundle v4 with tab/trip prefs.
