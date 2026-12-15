@@ -79,7 +79,7 @@ const params = () => ({ correctedDecay: $('#corrected').checked });
 // Day-node query (Mark, Dec 15): hover/tap a sleep/highpoint node for its
 // day detail, click/tap pins the tooltip/slider (no persistent readout block). Derived
 // SA/CA/AA are smooth with no nodes. Keyboard: arrows move, Enter pins.
-const pinnedDay = { chart: null, 'trip-chart': null, 'viewer-chart': null };
+const pinnedDay = { 'trip-chart': null, 'viewer-chart': null };
 let feelingMode = localStorage.getItem('altitude-feeling-mode') || 'stacked';
 let feelingCats = JSON.parse(localStorage.getItem('altitude-feeling-cats') || '{}');
 let lastMerged = [], hoverDay = null;
@@ -124,7 +124,7 @@ function setSliderDay(idx, { pin = false } = {}) {
   if (!lastMerged.length) return;
   const i = Math.min(lastMerged.length - 1, Math.max(0, idx));
   hoverDay = i;
-  if (pin) { pinnedDay['trip-chart'] = i; pinnedDay.chart = i; }
+  if (pin) { pinnedDay['trip-chart'] = i;  }
   drawPanels(); renderTrip();
 }
 {
@@ -173,6 +173,7 @@ document.querySelectorAll('[name="feeling-mode"]').forEach(el => {
 // with the altitude chart — one vertical cross-reference line.
 function attachPanelQuery(canvasId, tooltipId, geomKey) {
   const canvas = $(canvasId), tooltip = $(tooltipId);
+  if (!canvas || !tooltip) return;
   const dayAt = ev => { const r = canvas.getBoundingClientRect();
     const g = canvas[geomKey]; if (!g) return null;
     const frac = (ev.clientX - r.left - g.pad.l) / g.iw;
@@ -192,7 +193,7 @@ function attachPanelQuery(canvasId, tooltipId, geomKey) {
     hoverDay = null; tooltip.hidden = true; drawPanels(); renderTrip(); });
   canvas.addEventListener('pointerdown', ev => {
     const idx = dayAt(ev); if (idx == null) return;
-    pinnedDay['trip-chart'] = idx; pinnedDay.chart = idx;
+    pinnedDay['trip-chart'] = idx; 
     drawPanels(); 
     renderTrip();
   });
@@ -202,6 +203,7 @@ attachPanelQuery('#feeling-chart', '#feeling-tooltip', '_feelingGeom');
 // (SpO2 + pulse + PI + time/context/symptoms), day sync as before.
 function attachPointQuery(canvasId, tooltipId, geomKey, pointsKey, detailFn) {
   const canvas = $(canvasId), tooltip = $(tooltipId);
+  if (!canvas || !tooltip) return;
   canvas.addEventListener('pointermove', ev => {
     const r = canvas.getBoundingClientRect();
     const x = ev.clientX - r.left, y = ev.clientY - r.top;
@@ -221,7 +223,7 @@ function attachPointQuery(canvasId, tooltipId, geomKey, pointsKey, detailFn) {
     const r = canvas.getBoundingClientRect();
     const pt = hitTestSpo2Point(canvas[pointsKey],
       ev.clientX - r.left, ev.clientY - r.top, 40);
-    if (pt) { pinnedDay['trip-chart'] = pt.index; pinnedDay.chart = pt.index;
+    if (pt) { pinnedDay['trip-chart'] = pt.index; 
       }
     drawPanels(); renderTrip();
   });
@@ -230,6 +232,7 @@ attachPointQuery('#spo2-chart', '#spo2-tooltip', '_spo2Geom', '_spo2Points', blo
 const detailHtml = d => d ? `<div class="tt-title">${esc(d.title)}</div>`
   + d.lines.map(l => `<div>${esc(l)}</div>`).join('') : '';
 function attachNodeQuery(canvas, tooltip) {
+  if (!canvas || !tooltip) return;
   const pos = ev => { const r = canvas.getBoundingClientRect();
     return { x: ev.clientX - r.left, y: ev.clientY - r.top, w: r.width }; };
   const showTip = (node, x, y, w) => {
@@ -274,7 +277,6 @@ function attachNodeQuery(canvas, tooltip) {
     if (ev.key === 'ArrowRight') pinnedDay[canvas.id] = Math.min(details.length - 1, cur + 1); renderTrip(); if (!trips.length) render();
   });
 }
-attachNodeQuery($('#chart'), $('#chart-tooltip'));
 attachNodeQuery($('#trip-chart'), $('#trip-tooltip'));
 attachNodeQuery($('#viewer-chart'), $('#viewer-tooltip'));
 
