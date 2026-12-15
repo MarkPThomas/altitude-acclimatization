@@ -19,7 +19,8 @@
  * @typedef {import('./trips.js').MergedDay} MergedDay
  * @typedef {import('./store.js').Spo2Entry} Spo2Entry
  * @typedef {import('./checkins.js').Checkin} Checkin
- * @typedef {{index: number, date: string|null, boundaryIndex: number|null,
+ * @typedef {{index: number, date: string|null, boundaryIndex: number,
+ *   lineIndex: number, tickIndex: number,
  *   kind: 'day'|'week'|'today', major: boolean, minorTick: boolean,
  *   label: string|null, step: number}} DayDivide
  */
@@ -44,6 +45,50 @@ export const LAYERS = [
   { key: 'spo2', label: 'SpO2', defaultOn: true },
   { key: 'symptoms', label: 'Feeling composite', defaultOn: true },
 ];
+/** Legend swatches (Mark, Dec 15): each checkbox legend carries a sample
+ *  of its line — color, thickness, dash pattern, opacity, node marker —
+ *  matching what the chart actually draws. */
+export const LAYER_SWATCHES = {
+  sa: { color: '#1fae6b', width: 3.5, dash: [], alpha: 1, marker: null },
+  ca: { color: '#8b3dff', width: 3.5, dash: [], alpha: 1, marker: null },
+  sleep: { color: '#1fae6b', width: 1.5, dash: [], alpha: 0.7, marker: 'circle-filled' },
+  highpoint: { color: '#e80', width: 1.5, dash: [2, 3], alpha: 0.7, marker: 'triangle-filled' },
+  planned: { color: '#888', width: 2, dash: [6, 4], alpha: 0.9, marker: 'circle-hollow' },
+  aa: { color: '#5b8db8', width: 1.25, dash: [], alpha: 0.45, marker: null },
+  spo2: { color: '#2a7', width: 2, dash: [], alpha: 1, marker: 'context' },
+  symptoms: { color: '#ff6b6b', width: 2, dash: [], alpha: 0.8, marker: 'area' },
+};
+/** Altitude axis range (Mark, Dec 15): min is ALWAYS 0 unless negative
+ *  data is given (rare, below sea level), then extend below to a round
+ *  1,000 ft under the data. Max pads ~8% and rounds up to 1,000 ft.
+ *  @param {(number|null|undefined)[]} values @returns {{min: number, max: number}} */
+export function altitudeAxisRange(values) {
+  const vals = (values || []).filter(v => v != null && Number.isFinite(v));
+  const loData = vals.length ? Math.min(...vals) : 0;
+  const hiData = Math.max(10000, ...(vals.length ? vals : [0]));
+  const pad = Math.max(500, (hiData - Math.min(0, loData)) * 0.08);
+  const min = loData < 0 ? Math.floor((loData - pad) / 1000) * 1000 : 0;
+  const max = Math.ceil((hiData + pad) / 1000) * 1000;
+  return { min, max };
+}
+/** SpO2 axis range (Mark, Dec 15): max 100 (obvious ceiling); min 70 —
+ *  ~severe-desaturation territory at extreme altitude, and it scales the
+ *  usual 81–97% readings across the panel instead of crushing them at
+ *  the top of a 0–100 axis. Data below 70 extends the floor to
+ *  (dataMin - 5) rounded down to the nearest 5. Ticks: floor, then
+ *  every 10 up to 100.
+ *  @param {(number|null|undefined)[]} values
+ *  @returns {{min: number, max: number, ticks: number[], label: string}} */
+export function spo2AxisRange(values) {
+  const vals = (values || []).filter(v => v != null && Number.isFinite(v));
+  const loData = vals.length ? Math.min(...vals) : 100;
+  const min = loData >= 70 ? 70
+    : Math.max(0, Math.floor((loData - 5) / 5) * 5);
+  const ticks = [min];
+  for (let v = Math.ceil((min + 1) / 10) * 10; v < 100; v += 10) ticks.push(v);
+  ticks.push(100);
+  return { min, max: 100, ticks, label: `SpO2 % (${min}–100)` };
+}
 /** @param {any} raw @returns {Layers} */
 export function normalizeLayers(raw) {
   const out = {};
@@ -65,8 +110,9 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
   'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** Day divides (Mark, Dec 15 — like the spreadsheet axis): one entry per
- *  day. `boundaryIndex` is where the vertical divide before that day sits,
- *  in point-index coordinates (i - 0.5; null for the first day). Every day
+ *  day. Vertical line and axis tick BOTH sit at the day center
+ *  (lineIndex === tickIndex === index, Mark Dec 15 — they must line up
+ *  exactly; boundaryIndex kept as an alias of lineIndex). Every day
  *  gets a light divide + minor axis tick; Mondays ('week') and today get a
  *  stronger divide + major tick. Date labels adapt to plot width: daily
  *  when zoomed (e.g. past+14 on a wide preview), every 2–3 days mid-range,
@@ -107,7 +153,7 @@ export function dayDivides(dates, opts = {}) {
       : (step === 1 && i > 0 && p.day !== 1) ? String(p.day)
       : `${MONTHS[p.month]} ${p.day}`;
     return { index: i, date: date ?? null,
-      boundaryIndex: i === 0 ? null : i - 0.5,
+      boundaryIndex: i, lineIndex: i, tickIndex: i,
       kind: isToday ? 'today' : isWeek[i] ? 'week' : 'day',
       major: labeled || isWeek[i] || isToday,
       minorTick: true, label, step };
@@ -163,8 +209,9 @@ export function displayWindow(merged) {
 /** Axis legends at the top of each vertical axis (Mark, Dec 15). */
 export function axisLegends(opts = {}) {
   const unit = opts.units === 'si' ? 'm' : 'ft';
-  return { left: `Altitude (${unit})`,
-    right: opts.rightLabel || 'SpO2 %' };
+  return { left: opts.leftLabel || `Altitude (${unit})`,
+    right: opts.rightLabel === undefined
+      ? (opts.spo2Range?.label || 'SpO2 %') : opts.rightLabel };
 }
 const ASSUMED_SOURCE = /assumed|estimate/i;
 /** Provenance of one field (sleep or highpoint) of a merged day.
@@ -417,18 +464,16 @@ function drawDayDivides(ctx, dates, x, pad, iw, ih, opts = {}) {
   const baseY = pad.t + ih;
   ctx.font = '11px system-ui';
   for (const d of divides) {
-    if (d.boundaryIndex != null) {
-      ctx.strokeStyle = d.kind === 'today' ? '#e80' : '#888';
-      ctx.globalAlpha = d.kind === 'today' ? 0.65 : d.kind === 'week' ? 0.45 : 0.16;
-      ctx.lineWidth = d.kind === 'day' ? 1 : 1.5;
-      ctx.beginPath(); ctx.moveTo(x(d.boundaryIndex), pad.t);
-      ctx.lineTo(x(d.boundaryIndex), baseY); ctx.stroke();
-    }
-    // Axis tick at the day point: minor every day, major at label/week/today.
+    // Vertical day line and axis tick share the day-center x exactly.
+    ctx.strokeStyle = d.kind === 'today' ? '#e80' : '#888';
+    ctx.globalAlpha = d.kind === 'today' ? 0.65 : d.kind === 'week' ? 0.45 : 0.16;
+    ctx.lineWidth = d.kind === 'day' ? 1 : 1.5;
+    ctx.beginPath(); ctx.moveTo(x(d.lineIndex), pad.t);
+    ctx.lineTo(x(d.lineIndex), baseY); ctx.stroke();
     ctx.strokeStyle = '#888'; ctx.globalAlpha = d.major ? 0.9 : 0.5;
     ctx.lineWidth = 1; ctx.beginPath();
-    ctx.moveTo(x(d.index), baseY);
-    ctx.lineTo(x(d.index), baseY + (d.major ? 8 : 4)); ctx.stroke();
+    ctx.moveTo(x(d.tickIndex), baseY);
+    ctx.lineTo(x(d.tickIndex), baseY + (d.major ? 8 : 4)); ctx.stroke();
     if (d.label) {
       ctx.globalAlpha = 1; ctx.fillStyle = '#888';
       const tw = ctx.measureText(d.label).width;
@@ -504,7 +549,7 @@ export function drawFeelingChart(canvas, merged, checkins, opts = {}) {
   const W = canvas.clientWidth || 640, H = canvas.clientHeight || 180;
   canvas.width = W * dpr; canvas.height = H * dpr;
   const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
-  const pad = { l: 52, r: 58, t: 26, b: 36 }, iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+  const pad = { l: 52, r: 16, t: 26, b: 36 }, iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
   const n = Math.max(merged.length, 2);
   const x = i => pad.l + iw * (n === 1 ? 0.5 : i / (n - 1));
   const y = v => pad.t + ih * (1 - (v - 1) / 4); // 1 bottom … 5 top
@@ -576,17 +621,122 @@ export function drawFeelingChart(canvas, merged, checkins, opts = {}) {
           ctx.arc(x(pt.xIndex), y(v), 3, 0, 7); ctx.fill(); } }
     }
   }
-  if (opts.selectedIndex != null && opts.selectedIndex < merged.length) {
-    ctx.strokeStyle = '#fff'; ctx.globalAlpha = 0.8; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(x(opts.selectedIndex), pad.t);
-    ctx.lineTo(x(opts.selectedIndex), pad.t + ih); ctx.stroke();
-    ctx.globalAlpha = 1;
+  drawSelectionLine(ctx, x, pad, ih, opts.selectedIndex, merged.length);
+}
+/** Shared hover/selection vertical line — same day x in every stacked
+ *  panel (altitude / feeling / blood oxygen), cross-referenced. */
+function drawSelectionLine(ctx, x, pad, ih, selectedIndex, n) {
+  if (selectedIndex == null || selectedIndex >= n) return;
+  ctx.strokeStyle = '#fff'; ctx.globalAlpha = 0.8; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(x(selectedIndex), pad.t);
+  ctx.lineTo(x(selectedIndex), pad.t + ih); ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+
+
+/** Blood-oxygen panel (Mark, Dec 15): SpO2 gets its OWN stacked panel
+ *  under altitude + feeling — same day axis/divides/hover line, no more
+ *  right axis on the altitude graph. Points + connecting line (gaps
+ *  > 3 days break), PI < 3% suspect = hollow red marker, marker shape =
+ *  context (morning circle, midday diamond, evening square,
+ *  post-hike/highpoint triangle, sleep/bedtime moon-ish half circle,
+ *  other cross). X offset within the day from timestamp/context. */
+export const SPO2_CONTEXT_MARKERS = [
+  { match: /morning|wake/i, shape: 'circle', label: 'morning' },
+  { match: /midday|noon|afternoon/i, shape: 'diamond', label: 'midday' },
+  { match: /evening|bed|night|sleep/i, shape: 'square', label: 'evening' },
+  { match: /hike|post|high|summit|exert/i, shape: 'triangle', label: 'post-hike/highpoint' },
+];
+export function spo2MarkerFor(entry) {
+  const ctxText = `${entry.contextCategory || ''} ${entry.context || ''}`;
+  return SPO2_CONTEXT_MARKERS.find(m => m.match.test(ctxText))
+    || { shape: 'cross', label: 'other' };
+}
+/** @param {Spo2Entry[]} entries @param {(string|null)[]} dates */
+export function spo2Series(entries, dates) {
+  const dateIndex = new Map(dates.map((d, i) => [d, i]));
+  const points = (entries || [])
+    .filter(e => e.spo2 != null && dateIndex.has(
+      String(e.timestamp || e.datetimeLabel || '').slice(0, 10)))
+    .map(e => {
+      const date = String(e.timestamp || e.datetimeLabel || '').slice(0, 10);
+      const index = dateIndex.get(date);
+      const hm = /T(\d{2}):(\d{2})/.exec(String(e.timestamp || ''));
+      const marker = spo2MarkerFor(e);
+      const offset = hm
+        ? Math.max(-0.45, Math.min(0.45, ((+hm[1] + +hm[2] / 60) - 12) / 24))
+        : (FEELING_CONTEXT_OFFSET[marker.label] ?? 0);
+      return { index, date, xIndex: index + offset, spo2: e.spo2,
+        pi: e.pi ?? null, hr: e.hr ?? null, suspect: e.pi != null && e.pi < 3,
+        shape: marker.shape, contextLabel: marker.label,
+        context: e.contextCategory || e.context || '', entry: e };
+    })
+    .sort((a, b) => a.xIndex - b.xIndex);
+  return { points, range: spo2AxisRange(points.map(pt => pt.spo2)) };
+}
+function drawSpo2Marker(ctx, pt, cx, cy) {
+  const r = 5, color = pt.suspect ? '#c33' : '#2a7';
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2;
+  ctx.beginPath();
+  if (pt.shape === 'circle') ctx.arc(cx, cy, r, 0, 7);
+  else if (pt.shape === 'diamond') { ctx.moveTo(cx, cy - r - 1);
+    ctx.lineTo(cx + r + 1, cy); ctx.lineTo(cx, cy + r + 1);
+    ctx.lineTo(cx - r - 1, cy); ctx.closePath(); }
+  else if (pt.shape === 'square') ctx.rect(cx - r, cy - r, 2 * r, 2 * r);
+  else if (pt.shape === 'triangle') { ctx.moveTo(cx, cy - r - 1);
+    ctx.lineTo(cx + r + 1, cy + r); ctx.lineTo(cx - r - 1, cy + r);
+    ctx.closePath(); }
+  else { ctx.moveTo(cx - 4, cy - 4); ctx.lineTo(cx + 4, cy + 4);
+    ctx.moveTo(cx + 4, cy - 4); ctx.lineTo(cx - 4, cy + 4); }
+  if (pt.suspect || pt.shape === 'cross') ctx.stroke(); // hollow = suspect
+  else { ctx.fill(); ctx.strokeStyle = '#101418'; ctx.lineWidth = 1; ctx.stroke(); }
+}
+/** Aligned blood-oxygen panel. Same pads as altitude/feeling so the day
+ *  axis lines up vertically across all three stacked graphs.
+ *  @param {HTMLCanvasElement} canvas @param {MergedDay[]} merged
+ *  @param {Spo2Entry[]} entries @param {TripChartOpts} [opts] */
+export function drawSpo2Chart(canvas, merged, entries, opts = {}) {
+  const dpr = globalThis.devicePixelRatio || 1;
+  const W = canvas.clientWidth || 640, H = canvas.clientHeight || 160;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
+  const pad = { l: 52, r: 16, t: 26, b: 36 }, iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+  const n = Math.max(merged.length, 2);
+  const x = i => pad.l + iw * (n === 1 ? 0.5 : i / (n - 1));
+  const { points, range } = spo2Series(entries, merged.map(r => r.date ?? null));
+  const y = v => pad.t + ih * (1 - (v - range.min) / (range.max - range.min));
+  ctx.font = '11px system-ui';
+  for (const v of range.ticks) {
+    ctx.strokeStyle = '#8886'; ctx.beginPath();
+    ctx.moveTo(pad.l, y(v)); ctx.lineTo(W - pad.r, y(v)); ctx.stroke();
+    ctx.fillStyle = '#2a7'; ctx.fillText(`${v}%`, pad.l - 34, y(v) + 3);
   }
+  drawAxisLegends(ctx, pad, W, { leftLabel: `Blood oxygen ${range.label}`,
+    rightLabel: 'hollow red = PI < 3% suspect', rightColor: '#c33' });
+  drawDayDivides(ctx, merged.map(r => r.date ?? null), x, pad, iw, ih, opts);
+  drawTodayLine(ctx, merged.map(r => r.date ?? null), x, pad, ih, opts);
+  canvas._spo2Points = points.map(pt => ({ ...pt, x: x(pt.xIndex), y: y(pt.spo2) }));
+  canvas._spo2Geom = { pad, iw, n, range };
+  if (!points.length) {
+    ctx.fillStyle = '#888';
+    ctx.fillText('No SpO2 readings in this trip range yet.', pad.l + 8, pad.t + ih / 2);
+  }
+  // Connecting line, gaps > 3 days break.
+  ctx.strokeStyle = '#2a7'; ctx.lineWidth = 2; ctx.globalAlpha = 0.75;
+  ctx.beginPath(); let started = false, prev = null;
+  for (const pt of points) {
+    if (!started || pt.xIndex - prev > 3) ctx.moveTo(x(pt.xIndex), y(pt.spo2));
+    else ctx.lineTo(x(pt.xIndex), y(pt.spo2));
+    started = true; prev = pt.xIndex;
+  }
+  ctx.stroke(); ctx.globalAlpha = 1;
+  for (const pt of points) drawSpo2Marker(ctx, pt, x(pt.xIndex), y(pt.spo2));
+  drawSelectionLine(ctx, x, pad, ih, opts.selectedIndex, merged.length);
 }
 
 // Canvas chart: SA/CA allowance curves (prominent) + sleep altitude vs logged
 // points; AA_effective only when opts.showAA.
-// Logged altitude = dots on altitude axis; SpO2 = crosses on right axis (70-100%).
+// Logged altitude = nodes on altitude axis (min 0). SpO2: own panel below.
 /** @param {HTMLCanvasElement} canvas @param {ModelRow[]} modelRows
  *  @param {Spo2Entry[]} entries @param {TripChartOpts} [opts]
  *  @returns {void} */
@@ -597,7 +747,7 @@ export function drawChart(canvas, modelRows, entries, opts = {}) {
   const W = canvas.clientWidth || 640, H = canvas.clientHeight || 320;
   canvas.width = W * dpr; canvas.height = H * dpr;
   const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
-  const pad = { l: 52, r: 40, t: 30, b: 36 }, iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+  const pad = { l: 52, r: 16, t: 30, b: 36 }, iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
   const merged = overlay?.merged || [];
   const n = Math.max(overlay ? merged.length : modelRows.length,
     overlay ? 0 : entries.length, 2);
@@ -617,18 +767,15 @@ export function drawChart(canvas, modelRows, entries, opts = {}) {
         layers.ca ? r.caFt : null, layers.planned ? r.sleepFt : null,
         layers.aa ? r.aaEffectiveFt : null]),
       ...entries.map(e => layers.highpoint ? e.altitudeFt : null)];
-  const vals = alts.filter(v => v != null);
-  let lo = Math.min(0, ...vals), hi = Math.max(10000, ...vals); hi += (hi - lo) * 0.08;
+  const { min: lo, max: hi } = altitudeAxisRange(alts);
   const x = i => pad.l + iw * (n === 1 ? 0.5 : i / (n - 1));
   const y = v => pad.t + ih * (1 - (v - lo) / (hi - lo));
-  const ySpo2 = v => pad.t + ih * (1 - (v - 70) / 30);
   ctx.font = '11px system-ui'; ctx.strokeStyle = '#8886'; ctx.fillStyle = '#888';
   for (let i = 0; i <= 4; i++) { const v = lo + (hi - lo) * i / 4, yy = y(v);
     ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(W - pad.r, yy); ctx.stroke();
-    ctx.fillText(formatAltitudeAxisFt(v, opts.units), 6, yy + 3);
-    if (layers.spo2) ctx.fillText(String(Math.round(70 + 30 * i / 4)) + '%', W - pad.r + 6, yy + 3); }
-  drawAxisLegends(ctx, pad, W, { ...opts,
-    rightLabel: layers.spo2 ? 'SpO2 %' : null, rightColor: '#a3c' });
+    ctx.fillText(formatAltitudeAxisFt(v, opts.units), 6, yy + 3); }
+  // No right axis: SpO2 lives in its own stacked panel (drawSpo2Chart).
+  drawAxisLegends(ctx, pad, W, { ...opts, rightLabel: null });
   drawDayDivides(ctx, overlay ? merged.map(r => r.date ?? null)
     : Array.from({ length: n }, () => null), x, pad, iw, ih, opts);
   if (overlay) drawTodayLine(ctx, merged.map(r => r.date ?? null), x, pad, ih, opts);
@@ -667,14 +814,7 @@ export function drawChart(canvas, modelRows, entries, opts = {}) {
       { ...opts, entries: opts.entries || entries },
       i => ({ saFt: saA[i], caFt: caA[i], aaFt: aaA[i],
         plannedSaFt: pSaA[i], plannedCaFt: pCaA[i] })), opts.selectedIndex);
-    const dateIndex = new Map(merged.map((r, i) => [r.date, i]));
-    if (layers.spo2) for (const e of entries) {
-      const d = String(e.timestamp || e.datetimeLabel || '').slice(0, 10);
-      if (!dateIndex.has(d) || e.spo2 == null) continue;
-      ctx.strokeStyle = (e.pi != null && e.pi < 3) ? '#c33' : '#a3c';
-      ctx.lineWidth = 2; const cx = x(dateIndex.get(d)), cy = ySpo2(e.spo2);
-      ctx.beginPath(); ctx.moveTo(cx-4,cy-4); ctx.lineTo(cx+4,cy+4);
-      ctx.moveTo(cx+4,cy-4); ctx.lineTo(cx-4,cy+4); ctx.stroke(); }
+    drawSelectionLine(ctx, x, pad, ih, opts.selectedIndex, merged.length);
     return;
   }
   if (layers.planned) line(modelRows.map(r => r.sleepFt), '#888', [5, 4]);
@@ -703,20 +843,14 @@ export function drawChart(canvas, modelRows, entries, opts = {}) {
       ...(e.symptoms ? [`Symptoms: ${e.symptoms}`] : []),
       ...(e.notes ? [`Note: ${e.notes}`] : [])] }));
   if (layers.highpoint) drawNodes(ctx, canvas._dayNodes, opts.selectedIndex);
-  entries.forEach((e, i) => {
-    if (layers.spo2 && e.spo2 != null) {
-      ctx.strokeStyle = (e.pi != null && e.pi < 3) ? '#c33' : '#a3c';
-      ctx.lineWidth = 2; const cx = x(i), cy = ySpo2(e.spo2);
-      ctx.beginPath(); ctx.moveTo(cx-4,cy-4); ctx.lineTo(cx+4,cy+4);
-      ctx.moveTo(cx+4,cy-4); ctx.lineTo(cx-4,cy+4); ctx.stroke(); } });
+  drawSelectionLine(ctx, x, pad, ih, opts.selectedIndex, n);
 }
 
 /** Planned vs actual overlay: SA (can sleep at) + CA (can climb to) from the
  *  actual-merged model, thick and default on — the decision curves. Planned
  *  sleep (grey dashed) + planned max (grey dotted), actual sleep/max (orange).
  *  AA_effective (planned + merged) thin/faded, visible by default, toggleable.
- *  SpO2 crosses on right axis (70–100%) at their
- *  day index, and feeling-check-in composite diamonds (red, 1 = best at bottom,
+ *  SpO2 and feeling live in aligned stacked panels below (own axes).
  *  5 = worst at top, offset within the day: morning left, midday centre,
  *  evening right). opts toggles: {showSA, showCA default on; showAA default
  *  off; showSpo2, showSymptoms default on}. */
@@ -733,7 +867,7 @@ export function drawTripChart(canvas, merged, plannedModel, mergedModel, entries
   const W = canvas.clientWidth || 640, H = canvas.clientHeight || 320;
   canvas.width = W * dpr; canvas.height = H * dpr;
   const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
-  const pad = { l: 52, r: 58, t: 30, b: 36 }, iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+  const pad = { l: 52, r: 16, t: 30, b: 36 }, iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
   const n = Math.max(merged.length, 2);
   const alts = [...merged.flatMap(r => [layers.planned ? r.plannedSleepFt : null,
       layers.planned ? r.plannedMaxFt : null, layers.sleep ? r.actualSleepFt : null,
@@ -742,20 +876,14 @@ export function drawTripChart(canvas, merged, plannedModel, mergedModel, entries
     ...(show.showCA ? mergedModel.map(r => r.caFt) : []),
     ...(show.showAA ? [...plannedModel.map(r => r.aaEffectiveFt),
       ...mergedModel.map(r => r.aaEffectiveFt)] : [])]
-    .filter(v => v != null);
-  let lo = Math.min(0, ...alts), hi = Math.max(10000, ...alts); hi += (hi - lo) * 0.08;
+  const { min: lo, max: hi } = altitudeAxisRange(alts);
   const x = i => pad.l + iw * (n === 1 ? 0.5 : i / (n - 1));
   const y = v => pad.t + ih * (1 - (v - lo) / (hi - lo));
-  const ySpo2 = v => pad.t + ih * (1 - (v - 70) / 30);
   ctx.font = '11px system-ui'; ctx.strokeStyle = '#8886'; ctx.fillStyle = '#888';
   for (let i = 0; i <= 4; i++) { const v = lo + (hi - lo) * i / 4, yy = y(v);
     ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(W - pad.r, yy); ctx.stroke();
-    ctx.fillText(formatAltitudeAxisFt(v, opts.units), 6, yy + 3);
-    if (show.showSpo2) { ctx.fillStyle = '#2a7';
-      ctx.fillText(String(Math.round(70 + 30 * i / 4)) + '%', W - pad.r + 6, yy + 3); }
-    ctx.fillStyle = '#888'; }
-  drawAxisLegends(ctx, pad, W, { ...opts,
-    rightLabel: show.showSpo2 ? 'SpO2 %' : null, rightColor: '#2a7' });
+    ctx.fillText(formatAltitudeAxisFt(v, opts.units), 6, yy + 3); }
+  drawAxisLegends(ctx, pad, W, { ...opts, rightLabel: null });
   drawDayDivides(ctx, merged.map(r => r.date ?? null), x, pad, iw, ih, opts);
   drawTodayLine(ctx, merged.map(r => r.date ?? null), x, pad, ih, opts);
   const line = (vals, color, dash = [], width = 2, alpha = 1) => {
@@ -797,14 +925,9 @@ export function drawTripChart(canvas, merged, plannedModel, mergedModel, entries
     { ...opts, entries, checkins },
     i => ({ saFt: saA[i], caFt: caA[i], aaFt: aaA[i],
       plannedSaFt: pSaA[i], plannedCaFt: pCaA[i] })), opts.selectedIndex);
-  const dateIndex = new Map(merged.map((r, i) => [r.date, i]));
-  if (show.showSpo2) for (const e of entries) {
-    const d = String(e.timestamp || e.datetimeLabel || '').slice(0, 10);
-    if (!dateIndex.has(d) || e.spo2 == null) continue;
-    ctx.strokeStyle = (e.pi != null && e.pi < 3) ? '#c33' : '#2a7'; ctx.lineWidth = 2;
-    const cx = x(dateIndex.get(d)), cy = ySpo2(e.spo2);
-    ctx.beginPath(); ctx.moveTo(cx - 4, cy - 4); ctx.lineTo(cx + 4, cy + 4);
-    ctx.moveTo(cx + 4, cy - 4); ctx.lineTo(cx - 4, cy + 4); ctx.stroke(); }
+  drawSelectionLine(ctx, x, pad, ih, opts.selectedIndex, merged.length);
+  // SpO2 + feeling composite live in aligned stacked panels below
+  // (drawSpo2Chart / drawFeelingChart); nothing on a right axis here.
   // Feeling composite now lives in the aligned subplot below
   // (drawFeelingChart); no diamonds on the altitude axis.
 }

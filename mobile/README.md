@@ -65,7 +65,7 @@ check-in and capture in the foreground.
   sleep ● / highpoint ◆ day nodes (filled recorded, planned stroke-only
   no fill, half assumed; SA/CA/AA smooth, no nodes; AA thin/faded but on
   by default; past line heavier, future lighter grayscale; vertical
-  today line + highlighted axis date; left altitude / right SpO2 axis
+  today line + highlighted axis date; altitude min 0, SpO2 own stacked panel 70–100
   legends at top; display starts trip start Dec 11 — Dec 1-10 home
   baseline feeds computation only, no pre-trip toggle), tap node/day readout with
   SpO2/PI/HR + feeling, aligned feeling subplot below (stacked areas

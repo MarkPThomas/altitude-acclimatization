@@ -5,7 +5,7 @@ const syncEngine = new SyncEngine({ outbox: new Outbox(indexedDbStorage('altitud
 const renderSyncStatus = () => { const el = document.querySelector('#sync-status');
   if (el) el.textContent = 'Sync: ' + syncEngine.status().label; };
 syncEngine.init().then(renderSyncStatus).catch(() => {});
-import { drawChart, drawTripChart, drawFeelingChart, normalizeLayers,
+import { drawChart, drawTripChart, drawFeelingChart, drawSpo2Chart, normalizeLayers,
          hitTestNode, FEELING_CATEGORIES, displayWindow } from './chart.js';
 import { normalizeTrip, normalizeDay, mergePlannedActual, modelForDays,
          entriesForDate, applyActivityToDay, exportBundle, parseBundle, warpedTripModel,
@@ -75,18 +75,23 @@ const pinnedDay = { chart: null, 'trip-chart': null, 'viewer-chart': null };
 let feelingMode = localStorage.getItem('altitude-feeling-mode') || 'stacked';
 let feelingCats = JSON.parse(localStorage.getItem('altitude-feeling-cats') || '{}');
 let lastMerged = [], hoverDay = null;
-function drawFeeling() {
-  const wrap = $('#feeling-subplot');
-  wrap.hidden = !layers.symptoms || !lastMerged.length;
-  if (wrap.hidden) return;
-  drawFeelingChart($('#feeling-chart'), lastMerged, checkins,
-    { feelingMode, feelingCategories: feelingCats,
-      selectedIndex: hoverDay ?? pinnedDay['trip-chart'] });
+function drawPanels() {
+  const selectedIndex = hoverDay ?? pinnedDay['trip-chart'];
+  const fWrap = $('#feeling-subplot');
+  fWrap.hidden = !layers.symptoms || !lastMerged.length;
+  if (!fWrap.hidden)
+    drawFeelingChart($('#feeling-chart'), lastMerged, checkins,
+      { feelingMode, feelingCategories: feelingCats, selectedIndex });
+  const oWrap = $('#spo2-subplot');
+  oWrap.hidden = !layers.spo2 || !lastMerged.length;
+  if (!oWrap.hidden)
+    drawSpo2Chart($('#spo2-chart'), lastMerged, entries, { selectedIndex });
 }
+const drawFeeling = drawPanels;
 $('#feeling-categories').innerHTML = FEELING_CATEGORIES.map(c =>
-  `<label><span style="color:${c.color}">■</span> <input type="checkbox"
+  `<label><input type="checkbox"
    data-feeling-cat="${c.key}" ${feelingCats[c.key] !== false ? 'checked' : ''}
-   style="width:auto"> ${esc(c.label)}</label>`).join('');
+   style="width:auto"> <span class="legend-swatch area" data-feeling-swatch="${c.key}" style="--sw:${c.color};--sww:2px" aria-hidden="true"></span> ${esc(c.label)}</label>`).join('');
 document.querySelectorAll('[data-feeling-cat]').forEach(el =>
   el.addEventListener('change', () => {
     feelingCats = { ...feelingCats, [el.dataset.feelingCat]: el.checked };
@@ -98,16 +103,17 @@ document.querySelectorAll('[name="feeling-mode"]').forEach(el => {
   el.addEventListener('change', () => { feelingMode = el.value;
     localStorage.setItem('altitude-feeling-mode', feelingMode); drawFeeling(); });
 });
-// Feeling subplot hover/click syncs the day with the altitude chart.
-{
-  const canvas = $('#feeling-chart'), tooltip = $('#feeling-tooltip');
+// Stacked panels (feeling + blood oxygen) hover/click sync the day
+// with the altitude chart — one vertical cross-reference line.
+function attachPanelQuery(canvasId, tooltipId, geomKey) {
+  const canvas = $(canvasId), tooltip = $(tooltipId);
   const dayAt = ev => { const r = canvas.getBoundingClientRect();
-    const g = canvas._feelingGeom; if (!g) return null;
+    const g = canvas[geomKey]; if (!g) return null;
     const frac = (ev.clientX - r.left - g.pad.l) / g.iw;
     return Math.min(g.n - 1, Math.max(0, Math.round(frac * (g.n - 1)))); };
   canvas.addEventListener('pointermove', ev => {
     const idx = dayAt(ev); if (idx == null) return;
-    hoverDay = idx; drawFeeling();
+    if (idx !== hoverDay) { hoverDay = idx; drawPanels(); renderTrip(); }
     const d = ($('#trip-chart')._dayDetails || [])[idx];
     if (d) { const r = canvas.getBoundingClientRect();
       tooltip.innerHTML = detailHtml(d); tooltip.hidden = false;
@@ -117,14 +123,16 @@ document.querySelectorAll('[name="feeling-mode"]').forEach(el => {
     }
   });
   canvas.addEventListener('pointerleave', () => {
-    hoverDay = null; tooltip.hidden = true; drawFeeling(); });
+    hoverDay = null; tooltip.hidden = true; drawPanels(); renderTrip(); });
   canvas.addEventListener('pointerdown', ev => {
     const idx = dayAt(ev); if (idx == null) return;
     pinnedDay['trip-chart'] = idx; pinnedDay.chart = idx;
-    lastMerged = merged; drawFeeling();
-  showReadout($('#trip-chart')); showReadout($('#chart')); renderTrip();
+    drawPanels(); showReadout($('#trip-chart')); showReadout($('#chart'));
+    renderTrip();
   });
 }
+attachPanelQuery('#feeling-chart', '#feeling-tooltip', '_feelingGeom');
+attachPanelQuery('#spo2-chart', '#spo2-tooltip', '_spo2Geom');
 const detailHtml = d => d ? `<div class="tt-title">${esc(d.title)}</div>`
   + d.lines.map(l => `<div>${esc(l)}</div>`).join('') : '';
 function showReadout(canvas) {
@@ -154,10 +162,10 @@ function attachNodeQuery(canvas, tooltip) {
     canvas.style.cursor = node ? 'pointer' : 'crosshair';
     if (node) showTip(node, x, y, w); else tooltip.hidden = true;
     const hd = node ? node.index : null;
-    if (hd !== hoverDay) { hoverDay = hd; drawFeeling(); }
+    if (hd !== hoverDay) { hoverDay = hd; drawPanels(); if (canvas.id === 'trip-chart') renderTrip(); }
   });
   canvas.addEventListener('pointerleave', () => { tooltip.hidden = true;
-    hoverDay = null; drawFeeling(); });
+    hoverDay = null; drawPanels(); if (canvas.id === 'trip-chart') renderTrip(); });
   canvas.addEventListener('pointerdown', ev => {
     const { x, y, w } = pos(ev);
     const node = hitTestNode(canvas._dayNodes, x, y, 28);
@@ -230,7 +238,7 @@ function renderTrip() {
   $('#current-trip-distinguisher').value = trip?.distinguisher || '';
   if (!trip) {
     $('#trip-meta').textContent = 'No planned trip selected — model runs on logged entries/actuals only.';
-    $('#trip-days').innerHTML = ''; lastMerged = [];
+    $('#trip-days').innerHTML = ''; lastMerged = []; drawPanels();
     drawChart($('#chart'), modelRows(), entries, { layers, units, checkins,
       selectedIndex: pinnedDay.chart });
     showReadout($('#chart')); renderViewer(); renderBuilder(); return;
@@ -239,11 +247,11 @@ function renderTrip() {
   // Display starts at trip start; pre-trip baseline remains in computation.
   const win = displayWindow(merged);
   drawTripChart($('#trip-chart'), win.merged, plannedModel, mergedModel, entries, checkins,
-    { layers, units, selectedIndex: pinnedDay['trip-chart'] });
+    { layers, units, selectedIndex: hoverDay ?? pinnedDay['trip-chart'] });
   drawChart($('#chart'), modelRows(), entries, { layers, units, checkins,
     selectedIndex: pinnedDay.chart,
     tripOverlay: { merged: win.merged, plannedModel, warpedModel: mergedModel, name: trip.name } });
-  lastMerged = win.merged; drawFeeling();
+  lastMerged = win.merged; drawPanels();
   showReadout($('#trip-chart')); showReadout($('#chart'));
   const lastP = plannedModel.at(-1), lastM = mergedModel.at(-1);
   $('#trip-meta').textContent =

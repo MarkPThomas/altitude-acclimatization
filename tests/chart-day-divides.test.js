@@ -13,9 +13,9 @@ test('every day gets a divide + minor tick; Mondays/today stronger', () => {
   const ds = dayDivides(trip, { plotWidth: 900, today: '2026-12-15' });
   assert.equal(ds.length, 55);
   assert.ok(ds.every(d => d.minorTick));
-  assert.equal(ds[0].boundaryIndex, null);
-  assert.equal(ds[1].boundaryIndex, 0.5);
-  assert.equal(ds.at(-1).boundaryIndex, 53.5);
+  // Line and tick both at day center — exactly aligned (Mark, Dec 15).
+  assert.ok(ds.every(d => d.lineIndex === d.index && d.tickIndex === d.index
+    && d.boundaryIndex === d.index));
   const byDate = Object.fromEntries(ds.map(d => [d.date, d]));
   assert.equal(byDate['2026-12-07'].kind, 'week'); // Monday
   assert.equal(byDate['2026-12-14'].kind, 'week');

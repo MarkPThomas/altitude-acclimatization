@@ -45,3 +45,12 @@ canvas.subplot{height:180px}
 @media(max-width:640px){.builder-row{grid-template-columns:1fr 1fr}.builder-row button{grid-column:span 2}}
 #viewer-days table{border-collapse:collapse;width:100%;font-size:.88rem}
 #viewer-days th,#viewer-days td{border-bottom:1px solid #8885;padding:6px 8px;text-align:left}
+
+#layer-toggles label{display:inline-block;margin-right:14px}
+.legend-swatch{display:inline-block;width:28px;vertical-align:middle;margin:0 2px;
+ border-top:var(--sww,2px) solid var(--sw,#888)}
+.legend-swatch.dashed{border-top-style:dashed}
+.legend-swatch.dotted{border-top-style:dotted}
+.legend-swatch.area{height:9px;border-top:0;background:linear-gradient(to top,var(--sw) 55%,transparent 55%);opacity:.8}
+.legend-marker{font-size:.8rem;vertical-align:middle}
+#feeling-categories .legend-swatch{width:20px}

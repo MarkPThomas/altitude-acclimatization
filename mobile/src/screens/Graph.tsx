@@ -7,14 +7,15 @@
 // prior trips overlay by trip-day number. Drawn with plain Views (rotated
 // line segments) — no chart/SVG dependency to break the EAS build.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ScrollView, Text, View, type GestureResponderEvent } from 'react-native';
+import { Pressable, ScrollView, Text, View, type GestureResponderEvent } from 'react-native';
 import { localDateStr } from '../core/checkins.ts';
 import {
-  axisLegends, buildDayDetail, buildGraphSeries, dayDivides, dayNodes,
-  displayPoints,
+  altitudeAxisRange, axisLegends, buildDayDetail, buildGraphSeries,
+  dayDivides, dayNodes, displayPoints,
   FEELING_CATEGORIES, feelingSeries, FUTURE_GRAY, hitTestNode,
-  LAYERS, nearestIndex, nodeFill, normalizeLayers, phaseLineStyle,
-  priorTripAaSeries, todayAxisIndex, yTicks, type DayNode,
+  LAYERS, LAYER_SWATCHES, nearestIndex, nodeFill, normalizeLayers,
+  phaseLineStyle, priorTripAaSeries, spo2Series, todayAxisIndex, yTicks,
+  type DayNode, type Spo2Point,
   type GraphPoint, type LayerKey, type FeelingMode, type Layers,
 } from '../core/graph.ts';
 import type { Checkin } from '../core/checkins.ts';
@@ -92,6 +93,57 @@ function NodeMark({ x, y, node, selected }: {
   );
 }
 
+// Legend chip with sample line swatch: color/thickness/dash/opacity/marker.
+function LegendChip({ label, active, onPress, swatch }: {
+  label: string; active: boolean; onPress: () => void;
+  swatch: { color: string; width: number; dash: readonly number[];
+    alpha: number; marker: string | null };
+}) {
+  const markerChar = swatch.marker === 'circle-filled' ? '●'
+    : swatch.marker === 'diamond-filled' ? '◆'
+    : swatch.marker === 'circle-hollow' ? '○'
+    : swatch.marker === 'context' ? '●' : null;
+  return (
+    <Pressable onPress={onPress} style={{
+      flexDirection: 'row', alignItems: 'center', gap: 6,
+      backgroundColor: active ? colors.accent : '#0e2436',
+      borderColor: colors.line, borderWidth: 1, borderRadius: 999,
+      paddingHorizontal: 12, paddingVertical: 6 }}>
+      {swatch.marker === 'area' ? (
+        <View style={{ width: 28, height: 9, backgroundColor: swatch.color,
+          opacity: swatch.alpha }} />
+      ) : (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2,
+          opacity: swatch.alpha }}>
+          {(swatch.dash.length ? [10, 4, 10] : [28]).map((w, i) => (
+            <View key={i} style={{ width: w, height: swatch.width,
+              backgroundColor: swatch.color, borderRadius: swatch.width / 2 }} />
+          ))}
+          {markerChar && <Text style={{ color: swatch.color, fontSize: 11 }}>
+            {markerChar}</Text>}
+        </View>
+      )}
+      <Text style={{ color: active ? '#14202a' : colors.ink, fontSize: 13,
+        fontWeight: '600' }}>{label}</Text>
+    </Pressable>
+  );
+}
+// SpO2 context marker; hollow red = PI suspect.
+function Spo2Mark({ pt, x, y }: { pt: Spo2Point; x: number; y: number }) {
+  const color = pt.suspect ? '#ff5a4d' : SERIES.spo2.color;
+  if (pt.shape === 'cross' || pt.shape === 'triangle')
+    return <Text pointerEvents="none" style={{ position: 'absolute',
+      left: x - 6, top: y - 8, color, fontSize: 13, fontWeight: '700' }}>
+      {pt.shape === 'cross' ? '✕' : '▲'}</Text>;
+  const r = 5;
+  return <View pointerEvents="none" style={{ position: 'absolute',
+    left: x - r, top: y - r, width: r * 2, height: r * 2,
+    borderRadius: pt.shape === 'circle' ? r : pt.shape === 'diamond' ? 1.5 : 0,
+    borderColor: color, borderWidth: 2,
+    backgroundColor: pt.suspect ? 'transparent' : color,
+    transform: pt.shape === 'diamond' ? [{ rotate: '45deg' }] : undefined }} />;
+}
+
 export default function Graph({ units, active }: { units: UnitSystem; active: boolean }) {
   const [points, setPoints] = useState<GraphPoint[]>([]);
   const [spo2, setSpo2] = useState<Spo2Entry[]>([]);
@@ -160,14 +212,11 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
       if (show.ca && p.caFt != null) vals.push(p.caFt);
     }
     if (show.prior) for (const p of prior) vals.push(p.saFt, p.caFt);
-    const lo = vals.length ? Math.min(...vals) : 0;
-    const hi = vals.length ? Math.max(...vals) : 10000;
-    const pad = Math.max(400, (hi - lo) * 0.06);
-    return { yMin: Math.max(0, Math.floor((lo - pad) / 1000) * 1000),
-      yMax: Math.ceil((hi + pad) / 1000) * 1000 };
+    const range = altitudeAxisRange(vals); // min 0 unless negative data
+    return { yMin: range.min, yMax: range.max };
   }, [visible, show, prior]);
 
-  const padL = 44, padR = show.spo2 ? 34 : 8, padT = 22, padB = 32;
+  const padL = 44, padR = 8, padT = 22, padB = 32; // no right axis: SpO2 own panel
   const plotW = Math.max(50, width - padL - padR);
   const plotH = CH - padT - padB;
   const X = (i: number) => padL + (visible.length <= 1 ? plotW / 2
@@ -235,7 +284,12 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
   const fX = (xIndex: number) => padL + (visible.length <= 1 ? plotW / 2
     : (xIndex / (visible.length - 1)) * plotW);
   const todayVis = todayAxisIndex(visible.map(p => p.date), today);
-  const legends = axisLegends(units, show.spo2);
+  // Blood-oxygen panel geometry: same X/day axis, own 70–100 axis.
+  const OH = 150, oPadT = 20, oPadB = 32, oPlotH = OH - oPadT - oPadB;
+  const spo2Panel = spo2Series(spo2, visible.map(p => p.date));
+  const oY = (v: number) => oPadT + (1 - (v - spo2Panel.range.min)
+    / (spo2Panel.range.max - spo2Panel.range.min)) * oPlotH;
+  const legends = axisLegends(units, false);
   const MONTH_ABBR = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug',
     'Sep','Oct','Nov','Dec'];
   const todayLabel = todayVis >= 0 && visible[todayVis]?.date
@@ -321,12 +375,6 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
             {legends.right}
           </Text>
         )}
-        {show.spo2 && [70, 80, 90, 100].map(v => (
-          <Text key={`spo2axis${v}`} style={{ position: 'absolute',
-            right: 4, top: padT + (1 - (v - 70) / 30) * plotH - 7,
-            width: padR - 6, textAlign: 'left',
-            color: SERIES.spo2.color, fontSize: 10 }}>{v}</Text>
-        ))}
         {yTicks(yMin, yMax).map(t => (
           <React.Fragment key={t}>
             <View pointerEvents="none" style={{ position: 'absolute', left: padL,
@@ -338,9 +386,9 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
             </Text>
           </React.Fragment>
         ))}
-        {divides.map(d => d.boundaryIndex != null && (
+        {divides.map(d => (
           <View key={`div${d.index}`} pointerEvents="none" style={{
-            position: 'absolute', left: X(d.boundaryIndex), top: padT,
+            position: 'absolute', left: X(d.lineIndex), top: padT,
             height: plotH, width: d.kind === 'day' ? 1 : 1.5,
             backgroundColor: d.kind === 'today' ? colors.accent : '#ffffff',
             opacity: d.kind === 'today' ? 0.7 : d.kind === 'week' ? 0.28 : 0.1 }} />
@@ -350,7 +398,7 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
           backgroundColor: colors.line, opacity: 0.8 }} />
         {divides.map(d => (
           <View key={`tick${d.index}`} pointerEvents="none" style={{
-            position: 'absolute', left: X(d.index), top: padT + plotH,
+            position: 'absolute', left: X(d.tickIndex), top: padT + plotH,
             width: 1, height: d.major ? 8 : 4,
             backgroundColor: colors.muted, opacity: d.major ? 0.9 : 0.5 }} />
         ))}
@@ -422,11 +470,6 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
           <NodeMark key={`node${i}`} x={n.x} y={n.y} node={n}
             selected={n.visibleIndex === selIdx} />
         ))}
-        {show.spo2 && visible.map((p, i) => {
-          const r = p.date ? spo2.find(x => x.timestamp.startsWith(p.date as string)) : null;
-          return r?.spo2 != null ? <Dot key={`spo2${i}`} x={X(i)}
-            y={padT + (1 - (r.spo2 - 70) / 30) * plotH} color={SERIES.spo2.color} r={3} /> : null;
-        })}
         {/* selection */}
         {selected && (
           <View pointerEvents="none" style={{ position: 'absolute',
@@ -449,8 +492,8 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
           </View>
           <View style={s.row}>
             {FEELING_CATEGORIES.map(c => (
-              <Chip key={c.key}
-                label={`${feelingCats[c.key] !== false ? '■' : '□'} ${c.label}`}
+              <LegendChip key={c.key} label={c.label}
+                swatch={{ color: c.color, width: 2, dash: [], alpha: 0.8, marker: 'area' }}
                 active={feelingCats[c.key] !== false}
                 onPress={() => setFeelingCats(v => {
                   const next = { ...v, [c.key]: v[c.key] === false };
@@ -485,12 +528,21 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
                   color: colors.muted, fontSize: 10 }}>{v}</Text>
               </React.Fragment>
             ))}
-            {divides.map(d => d.boundaryIndex != null && (
+            {divides.map(d => (
               <View key={`fdiv${d.index}`} pointerEvents="none" style={{
-                position: 'absolute', left: X(d.boundaryIndex), top: fPadT,
+                position: 'absolute', left: X(d.lineIndex), top: fPadT,
                 height: fPlotH, width: d.kind === 'day' ? 1 : 1.5,
                 backgroundColor: d.kind === 'today' ? colors.accent : '#ffffff',
                 opacity: d.kind === 'today' ? 0.7 : d.kind === 'week' ? 0.28 : 0.1 }} />
+            ))}
+            <View pointerEvents="none" style={{ position: 'absolute', left: padL,
+              right: padR, top: fPadT + fPlotH, height: 1,
+              backgroundColor: colors.line, opacity: 0.8 }} />
+            {divides.map(d => (
+              <View key={`ftick${d.index}`} pointerEvents="none" style={{
+                position: 'absolute', left: X(d.tickIndex), top: fPadT + fPlotH,
+                width: 1, height: d.major ? 8 : 4,
+                backgroundColor: colors.muted, opacity: d.major ? 0.9 : 0.5 }} />
             ))}
             {feelingMode === 'stacked' ? (
               <>
@@ -548,12 +600,90 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
         </>
       )}
 
+
+      {show.spo2 && (
+        <>
+          <Text style={s.h2}>Blood oxygen — same day axis, {spo2Panel.range.label}</Text>
+          <Text style={s.muted}>
+            ● morning · ◆ midday · ■ evening · ▲ post-hike/highpoint · ✕ other ·
+            hollow red = PI &lt; 3% suspect
+          </Text>
+          <View
+            onStartShouldSetResponder={() => true}
+            onMoveShouldSetResponder={() => true}
+            onResponderGrant={scrubFeeling}
+            onResponderMove={scrubFeeling}
+            style={{ height: OH, marginTop: 8, backgroundColor: '#0e2436',
+              borderRadius: 12, borderColor: colors.line, borderWidth: 1,
+              overflow: 'hidden' }}>
+            <Text style={{ position: 'absolute', left: 6, top: 4,
+              color: SERIES.spo2.color, fontSize: 10, fontWeight: '700' }}>
+              Blood oxygen {spo2Panel.range.label}
+            </Text>
+            {todayVis >= 0 && (
+              <View pointerEvents="none" style={{ position: 'absolute',
+                left: X(todayVis), top: 0, bottom: oPadB, width: 2,
+                backgroundColor: colors.accent, opacity: 0.9 }} />
+            )}
+            {spo2Panel.range.ticks.map(v => (
+              <React.Fragment key={v}>
+                <View pointerEvents="none" style={{ position: 'absolute',
+                  left: padL, right: padR, top: oY(v), height: 1,
+                  backgroundColor: colors.line, opacity: 0.55 }} />
+                <Text style={{ position: 'absolute', left: 2, top: oY(v) - 7,
+                  width: padL - 6, textAlign: 'right',
+                  color: SERIES.spo2.color, fontSize: 10 }}>{v}%</Text>
+              </React.Fragment>
+            ))}
+            {divides.map(d => (
+              <View key={`odiv${d.index}`} pointerEvents="none" style={{
+                position: 'absolute', left: X(d.lineIndex), top: oPadT,
+                height: oPlotH, width: d.kind === 'day' ? 1 : 1.5,
+                backgroundColor: d.kind === 'today' ? colors.accent : '#ffffff',
+                opacity: d.kind === 'today' ? 0.7 : d.kind === 'week' ? 0.28 : 0.1 }} />
+            ))}
+            <View pointerEvents="none" style={{ position: 'absolute', left: padL,
+              right: padR, top: oPadT + oPlotH, height: 1,
+              backgroundColor: colors.line, opacity: 0.8 }} />
+            {divides.map(d => (
+              <View key={`otick${d.index}`} pointerEvents="none" style={{
+                position: 'absolute', left: X(d.tickIndex), top: oPadT + oPlotH,
+                width: 1, height: d.major ? 8 : 4,
+                backgroundColor: colors.muted, opacity: d.major ? 0.9 : 0.5 }} />
+            ))}
+            {spo2Panel.points.map((pt, i, a) => i === 0
+              || pt.xIndex - a[i - 1].xIndex > 3 ? null : (
+                <Segment key={`oline${i}`} x1={fX(a[i - 1].xIndex)}
+                  y1={oY(a[i - 1].spo2)} x2={fX(pt.xIndex)} y2={oY(pt.spo2)}
+                  color={SERIES.spo2.color} width={2} opacity={0.75} />))}
+            {spo2Panel.points.map((pt, i) => (
+              <Spo2Mark key={`opt${i}`} pt={pt} x={fX(pt.xIndex)} y={oY(pt.spo2)} />
+            ))}
+            {spo2Panel.points.length === 0 && (
+              <Text style={{ position: 'absolute', left: padL + 8,
+                top: oPadT + oPlotH / 2 - 8, color: colors.muted, fontSize: 12 }}>
+                No SpO2 readings in this range yet.
+              </Text>
+            )}
+            {selected && (
+              <View pointerEvents="none" style={{ position: 'absolute',
+                left: X(selIdx), top: 0, bottom: oPadB, width: 1.5,
+                backgroundColor: '#ffffff', opacity: 0.75 }} />
+            )}
+            {axisLabels('ox')}
+          </View>
+        </>
+      )}
+
       <View style={[s.row, { marginTop: 10 }]}>
         {([...LAYERS.map(l => l.key), 'prior'] as SeriesKey[])
           .filter(k => k !== 'prior' || priorId)
           .map(k => (
-            <Chip key={k} label={`${show[k] ? '●' : '○'} ${SERIES[k].label}`}
-              active={show[k]} onPress={() => toggle(k)} />
+            <LegendChip key={k} label={SERIES[k].label}
+              active={show[k]} onPress={() => toggle(k)}
+              swatch={k === 'prior'
+                ? { color: SERIES.prior.color, width: 2, dash: [], alpha: 0.65, marker: null }
+                : LAYER_SWATCHES[k]} />
           ))}
       </View>
 

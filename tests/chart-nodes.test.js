@@ -152,5 +152,5 @@ test('feeling subplot: stacked normalized on 1-5, individual values, toggles', (
   assert.match(html, /Stacked areas/);
   assert.match(html, /Individual lines/);
   assert.match(app, /drawFeelingChart/);
-  assert.match(app, /hoverDay = idx; drawFeeling\(\)/);
+  assert.match(app, /hoverDay = idx; drawPanels\(\)/);
 });

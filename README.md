@@ -22,7 +22,7 @@ Repo: https://github.com/MarkPThomas/altitude-acclimatization
 | `checkins.js` | Feeling check-ins: items/scales, composite, prompt due logic, altitude-by-date, CSV, overlay join |
 | `store.js` | IndexedDB v3 collections (entries/trips/days/activities/checkins/settings), memory fallback, CSV helpers |
 | `units.js` | Pure SI/Imperial conversions + formatting (altitude ft↔m, distance mi↔km, temp °F↔°C), form-input conversion |
-| `chart.js` | Canvas: SA/CA/AA smooth (no nodes); sleep ● / highpoint ▲ day nodes (filled recorded, hollow planned, half assumed) — hover query, click pin; aligned feeling subplot (stacked/individual, category toggles, 1–5, hover-synced); day table is accessible alternative |
+| `chart.js` | Canvas: SA/CA/AA smooth (no nodes); sleep ● / highpoint ▲ day nodes (filled recorded, hollow planned, half assumed) — hover query, click pin; 3 stacked aligned panels altitude (min 0) / feeling (stacked/individual, 1–5) / blood oxygen SpO2 70–100 (context markers, PI-suspect hollow), shared day divides/ticks/hover line, legend line swatches; day table is accessible alternative |
 | `seed-data.json` | 12 Leadville SpO2 readings |
 | `trips-seed.json` | Planned South America trip (45 days, Itinerary tab) + prior profiles (Denali/Peru/Mexico/CA14ers/Africa workbook tabs), source-labelled, no invented dates |
 | `MODEL.md` / `GARMIN.md` | Model extraction + chart→source map + article alignment; Garmin/barometer realities |
@@ -84,7 +84,7 @@ baseline is prior state in the SA/CA computation only, never displayed,
 no toggle. Planned nodes are stroke-only in series color; past lines are
 heavier/full-color, future lighter/grayscale-ish; orange vertical today
 line with boxed date on the day axis; left axis legend = altitude (ft/m),
-right = SpO2 % (feeling subplot: 1–5 / 1 best–5 worst). Trip titles +
+SpO2 in own panel (70–100, extends below if data does); feeling 1–5. Trip titles +
 distinguishers (planned/custom/start-date) are editable and persist;
 sleep/max edits (past actual, future planned, builder days) persist and
 ride export bundle v4 with tab/trip prefs.

@@ -103,14 +103,11 @@ export function buildGraphSeries(
     // sleep/highpoint history, so it only stretches the scale when a
     // planned/actual max approaches it. (Graph can toggle CA on.)
   }
-  const lo = vals.length ? Math.min(...vals) : 0;
-  const hi = vals.length ? Math.max(...vals) : 10000;
-  const pad = Math.max(500, (hi - lo) * 0.08);
+  const range = altitudeAxisRange(vals);
   return {
     points,
     todayIndex: points.findIndex(p => p.isToday),
-    yMinFt: Math.max(0, Math.floor((lo - pad) / 1000) * 1000),
-    yMaxFt: Math.ceil((hi + pad) / 1000) * 1000,
+    yMinFt: range.min, yMaxFt: range.max,
   };
 }
 
@@ -251,6 +248,46 @@ export function normalizeLayers(raw: unknown): Layers {
   return Object.fromEntries(LAYERS.map(l =>
     [l.key, typeof r[l.key] === 'boolean' ? r[l.key] : l.defaultOn])) as Layers;
 }
+/** Legend swatches (Mark, Dec 15): sample line per checkbox/chip —
+ *  color, thickness, dash, opacity, marker — as drawn. Mirror of PWA
+ *  LAYER_SWATCHES (mobile palette). */
+export const LAYER_SWATCHES: Record<LayerKey, {
+  color: string; width: number; dash: number[]; alpha: number;
+  marker: string | null;
+}> = {
+  sa: { color: '#35d07f', width: 3.5, dash: [], alpha: 1, marker: null },
+  ca: { color: '#b388ff', width: 3.5, dash: [], alpha: 1, marker: null },
+  sleep: { color: '#7fd08c', width: 3, dash: [], alpha: 1, marker: 'circle-filled' },
+  highpoint: { color: '#ffb454', width: 2.5, dash: [2, 3], alpha: 1, marker: 'diamond-filled' },
+  planned: { color: '#6ea8c9', width: 2, dash: [6, 4], alpha: 0.9, marker: 'circle-hollow' },
+  aa: { color: '#ff9a8a', width: 1.25, dash: [], alpha: 0.45, marker: null },
+  spo2: { color: '#2ad4a7', width: 2, dash: [], alpha: 1, marker: 'context' },
+  symptoms: { color: '#ff6b6b', width: 2, dash: [], alpha: 0.8, marker: 'area' },
+};
+/** Altitude axis (Mark, Dec 15): min ALWAYS 0 unless negative data,
+ *  then extend below to round 1,000 ft under data. Mirror PWA. */
+export function altitudeAxisRange(values: (number | null | undefined)[]):
+  { min: number; max: number } {
+  const vals = values.filter((v): v is number => v != null && Number.isFinite(v));
+  const loData = vals.length ? Math.min(...vals) : 0;
+  const hiData = Math.max(10000, ...(vals.length ? vals : [0]));
+  const pad = Math.max(500, (hiData - Math.min(0, loData)) * 0.08);
+  return { min: loData < 0 ? Math.floor((loData - pad) / 1000) * 1000 : 0,
+    max: Math.ceil((hiData + pad) / 1000) * 1000 };
+}
+/** SpO2 axis: max 100; min 70 (~severe at extreme altitude; scales
+ *  81–97 readings well), extends to (dataMin-5) rounded down to 5
+ *  when data below 70. Mirror PWA spo2AxisRange. */
+export function spo2AxisRange(values: (number | null | undefined)[]):
+  { min: number; max: number; ticks: number[]; label: string } {
+  const vals = values.filter((v): v is number => v != null && Number.isFinite(v));
+  const loData = vals.length ? Math.min(...vals) : 100;
+  const min = loData >= 70 ? 70 : Math.max(0, Math.floor((loData - 5) / 5) * 5);
+  const ticks = [min];
+  for (let v = Math.ceil((min + 1) / 10) * 10; v < 100; v += 10) ticks.push(v);
+  ticks.push(100);
+  return { min, max: 100, ticks, label: `SpO₂ % (${min}–100)` };
+}
 
 /** SA/CA/AA curves for a prior/selected trip, by trip-day index (overlay
  *  against the model). SA/CA are the decision curves; AA secondary. */
@@ -295,15 +332,16 @@ export const SERIES_EMPHASIS = [
 ] as const;
 
 /** Day divides (Mark, Dec 15 — like the spreadsheet axis): one entry per
- *  day. `boundaryIndex` is where the vertical divide before that day sits,
- *  in point-index coordinates (i - 0.5; null for the first day). Every day
+ *  day. Vertical line + axis tick BOTH at day center
+ *  (lineIndex === tickIndex === index; boundaryIndex alias). Every day
  *  gets a light divide + minor axis tick; Mondays ('week') and today get a
  *  stronger divide + major tick. Date labels adapt to plot width: daily
  *  when zoomed (past+14 on a wide screen), every 2–3 days mid-range,
  *  weekly/fortnightly Mondays across the whole trip on a phone.
  *  Mirror of dayDivides in the PWA chart.js — keep in sync. */
 export interface DayDivide {
-  index: number; date: string | null; boundaryIndex: number | null;
+  index: number; date: string | null; boundaryIndex: number;
+  lineIndex: number; tickIndex: number;
   kind: 'day' | 'week' | 'today'; major: boolean; minorTick: boolean;
   label: string | null; step: number;
 }
@@ -345,7 +383,7 @@ export function dayDivides(
       : step === 1 && i > 0 && p.day !== 1 ? String(p.day)
       : `${MONTHS[p.month]} ${p.day}`;
     return { index: i, date: date ?? null,
-      boundaryIndex: i === 0 ? null : i - 0.5,
+      boundaryIndex: i, lineIndex: i, tickIndex: i,
       kind: isToday ? 'today' as const : isWeek[i] ? 'week' as const : 'day' as const,
       major: labeled || isWeek[i] || isToday,
       minorTick: true, label, step };
@@ -417,6 +455,53 @@ export function feelingSeries(
     categories: [...enabled], points };
 }
 
+
+/** Blood-oxygen panel (Mark, Dec 15): own stacked panel, same day axis;
+ *  points+line, PI<3 hollow suspect, context marker shapes. Mirror PWA. */
+export const SPO2_CONTEXT_MARKERS = [
+  { match: /morning|wake/i, shape: 'circle', label: 'morning' },
+  { match: /midday|noon|afternoon/i, shape: 'diamond', label: 'midday' },
+  { match: /evening|bed|night|sleep/i, shape: 'square', label: 'evening' },
+  { match: /hike|post|high|summit|exert/i, shape: 'triangle', label: 'post-hike/highpoint' },
+] as const;
+export type Spo2Shape = 'circle' | 'diamond' | 'square' | 'triangle' | 'cross';
+export function spo2MarkerFor(entry: { context?: string | null;
+  contextCategory?: string | null }): { shape: Spo2Shape; label: string } {
+  const t = `${entry.contextCategory || ''} ${entry.context || ''}`;
+  const m = SPO2_CONTEXT_MARKERS.find(x => x.match.test(t));
+  return m ? { shape: m.shape, label: m.label } : { shape: 'cross', label: 'other' };
+}
+export interface Spo2Point {
+  index: number; date: string; xIndex: number; spo2: number;
+  pi: number | null; hr: number | null; suspect: boolean;
+  shape: Spo2Shape; contextLabel: string; context: string;
+}
+export function spo2Series(
+  entries: { timestamp: string; spo2?: number | null; pi?: number | null;
+    hr?: number | null; context?: string | null;
+    contextCategory?: string | null }[],
+  dates: (string | null)[],
+): { points: Spo2Point[]; range: ReturnType<typeof spo2AxisRange> } {
+  const dateIndex = new Map(dates.map((d, i) => [d, i]));
+  const points = (entries || [])
+    .filter(e => e.spo2 != null && dateIndex.has(String(e.timestamp || '').slice(0, 10)))
+    .map(e => {
+      const date = String(e.timestamp).slice(0, 10);
+      const index = dateIndex.get(date) as number;
+      const hm = /T(\d{2}):(\d{2})/.exec(String(e.timestamp || ''));
+      const marker = spo2MarkerFor(e);
+      const offset = hm
+        ? Math.max(-0.45, Math.min(0.45, ((+hm[1] + +hm[2] / 60) - 12) / 24))
+        : (FEELING_CONTEXT_OFFSET[marker.label] ?? 0);
+      return { index, date, xIndex: index + offset, spo2: e.spo2 as number,
+        pi: e.pi ?? null, hr: e.hr ?? null, suspect: e.pi != null && e.pi < 3,
+        shape: marker.shape, contextLabel: marker.label,
+        context: e.contextCategory || e.context || '' };
+    })
+    .sort((a, b) => a.xIndex - b.xIndex);
+  return { points, range: spo2AxisRange(points.map(pt => pt.spo2)) };
+}
+
 /** Chart formatting (Mark, Dec 15 layout):
  *  - planned nodes: stroke only, NO fill (recorded filled, assumed half);
  *  - past line heavier, future/projected line lighter + grayscale;
@@ -439,10 +524,11 @@ export const FUTURE_GRAY = { sa: '#c3ced4', ca: '#7e939e', planned: '#8fa3ad',
   aa: '#9db0ba' } as const;
 /** Top-of-chart axis legends: altitude on the left axis; SpO2 (the only
  *  right-axis series) on the right when its layer is on, else null. */
-export function axisLegends(units: UnitSystem, spo2On: boolean):
+export function axisLegends(units: UnitSystem, spo2On: boolean,
+  spo2Range?: { label: string } | null):
   { left: string; right: string | null } {
   return { left: `Altitude (${units === 'si' ? 'm' : 'ft'})`,
-    right: spo2On ? 'SpO₂ %' : null };
+    right: spo2On ? (spo2Range?.label ?? 'SpO₂ % (70–100)') : null };
 }
 /** X-axis date label to highlight for the today line: today's index when
  *  in range (label forced even if the adaptive step would skip it). */

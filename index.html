@@ -64,19 +64,19 @@ Layer toggles below drive this chart and Trips alike.</p>
 <div class="node-tooltip" id="chart-tooltip" role="tooltip" hidden></div></div>
 <div class="node-readout" id="chart-readout" aria-live="polite"></div>
 <div id="layer-toggles" role="group" aria-label="Chart layers (both charts)">
-<label><input type="checkbox" id="show-sa" data-layer="sa" checked style="width:auto"> SA — can sleep at</label>
-<label><input type="checkbox" id="show-ca" data-layer="ca" checked style="width:auto"> CA — can climb to</label>
-<label><input type="checkbox" data-layer="sleep" checked style="width:auto"> Recorded sleep</label>
-<label><input type="checkbox" data-layer="highpoint" checked style="width:auto"> Recorded highpoint</label>
-<label><input type="checkbox" data-layer="planned" checked style="width:auto"> Planned (incl. original SA/CA faint)</label>
-<label><input type="checkbox" id="show-aa" data-layer="aa" checked style="width:auto"> AA effective (secondary)</label>
-<label><input type="checkbox" data-layer="spo2" checked style="width:auto"> SpO2</label>
-<label><input type="checkbox" data-layer="symptoms" checked style="width:auto"> Feeling composite</label>
+<label><input type="checkbox" id="show-sa" data-layer="sa" checked style="width:auto"> <span class="legend-swatch" data-swatch="sa" style="--sw:#1fae6b;--sww:3.5px" aria-hidden="true"></span> SA — can sleep at</label>
+<label><input type="checkbox" id="show-ca" data-layer="ca" checked style="width:auto"> <span class="legend-swatch" data-swatch="ca" style="--sw:#8b3dff;--sww:3.5px" aria-hidden="true"></span> CA — can climb to</label>
+<label><input type="checkbox" data-layer="sleep" checked style="width:auto"> <span class="legend-swatch" data-swatch="sleep" style="--sw:#1fae6b;--sww:1.5px;opacity:.7" aria-hidden="true"></span><span class="legend-marker" style="color:#1fae6b" aria-hidden="true">●</span> Recorded sleep</label>
+<label><input type="checkbox" data-layer="highpoint" checked style="width:auto"> <span class="legend-swatch dotted" data-swatch="highpoint" style="--sw:#e80;--sww:1.5px;opacity:.7" aria-hidden="true"></span><span class="legend-marker" style="color:#e80" aria-hidden="true">▲</span> Recorded highpoint</label>
+<label><input type="checkbox" data-layer="planned" checked style="width:auto"> <span class="legend-swatch dashed" data-swatch="planned" style="--sw:#888;--sww:2px" aria-hidden="true"></span><span class="legend-marker" style="color:#888" aria-hidden="true">○</span> Planned (incl. original SA/CA faint)</label>
+<label><input type="checkbox" id="show-aa" data-layer="aa" checked style="width:auto"> <span class="legend-swatch" data-swatch="aa" style="--sw:#5b8db8;--sww:1.25px;opacity:.45" aria-hidden="true"></span> AA effective (secondary)</label>
+<label><input type="checkbox" data-layer="spo2" checked style="width:auto"> <span class="legend-swatch" data-swatch="spo2" style="--sw:#2a7;--sww:2px" aria-hidden="true"></span><span class="legend-marker" style="color:#2a7" aria-hidden="true">●</span> Blood oxygen (SpO2 panel)</label>
+<label><input type="checkbox" data-layer="symptoms" checked style="width:auto"> <span class="legend-swatch area" data-swatch="symptoms" style="--sw:#ff6b6b;--sww:2px" aria-hidden="true"></span> Feeling panel</label>
 </div>
 <p class="legend"><span style="color:#1fae6b"><strong>— SA — altitude you can sleep at</strong></span>
 <span style="color:#8b3dff"><strong>— CA — altitude you can climb to</strong></span>
 <span style="color:#1fae6b">● sleep node</span><span style="color:#e80">▲ highpoint node</span><span>filled = recorded · hollow = planned · half = assumed — hover/tap a node, click to pin</span>
-<span style="color:#a3c">✕ SpO<sub>2</sub> (right axis)</span><span class="suspect">✕ PI &lt; 3% suspect</span></p>
+<span style="color:#2a7">● SpO<sub>2</sub> in blood-oxygen panel below</span><span class="suspect">hollow red = PI &lt; 3% suspect</span></p>
 <label><input type="checkbox" id="corrected" checked style="width:auto">
  Corrected decay EXP(-1/τ) per day (default). Uncheck for legacy sheet EXP(-B/τ) — see MODEL.md.</label>
 <p class="mut" id="model-summary"></p></section>
@@ -98,12 +98,18 @@ Stacked bands are normalized so the stack top stays on the 1–5 axis (≈ compo
 <div class="chart-wrap"><canvas id="feeling-chart" class="subplot" tabindex="0" aria-label="Feeling categories subplot, aligned day axis, 1 to 5 rating. Hover or tap to sync the day with the altitude chart."></canvas>
 <div class="node-tooltip" id="feeling-tooltip" role="tooltip" hidden></div></div>
 </div>
+<div id="spo2-subplot">
+<p class="mut"><strong>Blood oxygen</strong> — same day axis, SpO2 % (70–100, extends if a reading is lower).
+● morning · ◆ midday · ■ evening · ▲ post-hike/highpoint · ✕ other · hollow red = PI &lt; 3% suspect.</p>
+<div class="chart-wrap"><canvas id="spo2-chart" class="subplot" tabindex="0" aria-label="Blood oxygen subplot, aligned day axis, SpO2 percent. Hover or tap to sync the day with the altitude chart."></canvas>
+<div class="node-tooltip" id="spo2-tooltip" role="tooltip" hidden></div></div>
+</div>
 <p class="legend"><span style="color:#1fae6b"><strong>— SA — altitude you can sleep at</strong></span>
 <span style="color:#8b3dff"><strong>— CA — altitude you can climb to</strong></span>
 <span>– – planned sleep</span><span>···· planned max / highpoint</span>
 <span style="color:#1fae6b">● sleep node</span><span style="color:#e80">▲ highpoint node</span><span>filled = recorded · hollow = planned · half = assumed — hover/tap a node, click to pin; SA/CA/AA smooth, no nodes</span>
 <span style="color:#5b8db8">— AA effective (secondary, thin/faded)</span>
-<span style="color:#2a7">✕ SpO2 % (right axis, green)</span>
+<span style="color:#2a7">● SpO2 % in blood-oxygen panel (70–100)</span>
 <span class="suspect">✕ PI &lt; 3% suspect</span>
 <span>feeling categories in aligned subplot below (stacked or individual, 1–5)</span></p>
 <p class="mut">Layers: same toggles as Model vs logged above.</p>

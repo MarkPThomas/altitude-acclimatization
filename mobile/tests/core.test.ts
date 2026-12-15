@@ -360,8 +360,8 @@ test('graph day divides: daily divides/ticks, week+today stronger, adaptive labe
   const wide = dayDivides(trip, { plotWidth: 900, today: '2026-12-15' });
   assert.equal(wide.length, 55);
   assert.ok(wide.every(d => d.minorTick));
-  assert.equal(wide[0].boundaryIndex, null);
-  assert.equal(wide[1].boundaryIndex, 0.5);
+  assert.ok(wide.every(d => d.lineIndex === d.index
+    && d.tickIndex === d.index && d.boundaryIndex === d.index));
   const byDate = Object.fromEntries(wide.map(d => [d.date, d]));
   assert.equal(byDate['2026-12-07'].kind, 'week');
   assert.equal(byDate['2026-12-15'].kind, 'today');
@@ -531,7 +531,7 @@ test('Dec 15 layout: title, builder planned days, chart formatting, display wind
   assert.ok(past.width > future.width && past.opacity > future.opacity
     && !past.grayscale && future.grayscale);
   assert.deepEqual(axisLegends('imperial', true),
-    { left: 'Altitude (ft)', right: 'SpO₂ %' });
+    { left: 'Altitude (ft)', right: 'SpO₂ % (70–100)' });
   assert.deepEqual(axisLegends('si', false),
     { left: 'Altitude (m)', right: null });
   assert.equal(todayAxisIndex(['2026-12-14', '2026-12-15'], '2026-12-15'), 1);
@@ -553,4 +553,21 @@ test('Dec 15 layout: title, builder planned days, chart formatting, display wind
     mergePlannedActual([], tripDays), '2026-12-15');
   assert.notEqual(shown[0].saFt, noBase.points[0].saFt);
   assert.equal(shown[0].index, 10); // original index preserved
+});
+
+import { altitudeAxisRange, spo2AxisRange, spo2Series, LAYER_SWATCHES } from '../src/core/graph.ts';
+test('stacked panels: altitude min 0, SpO2 70-100 extend, swatches, spo2 series', () => {
+  assert.equal(altitudeAxisRange([5280, 22841]).min, 0);
+  assert.ok(altitudeAxisRange([-200, 5000]).min < -200);
+  assert.deepEqual(spo2AxisRange([81, 97]).ticks, [70, 80, 90, 100]);
+  assert.equal(spo2AxisRange([64]).min, 55);
+  for (const l of LAYERS) assert.ok(LAYER_SWATCHES[l.key].color);
+  assert.deepEqual(LAYER_SWATCHES.planned.dash, [6, 4]);
+  const { points, range } = spo2Series([
+    { timestamp: '2026-12-13T07:24:00', spo2: 81, pi: 7.4, context: 'morning' },
+    { timestamp: '2026-12-14T01:44:00', spo2: 85, pi: 2.1, context: 'evening' },
+  ], ['2026-12-13', '2026-12-14']);
+  assert.deepEqual(points.map(p => p.shape), ['circle', 'square']);
+  assert.equal(points[1].suspect, true);
+  assert.equal(range.min, 70);
 });
