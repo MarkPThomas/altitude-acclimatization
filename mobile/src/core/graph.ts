@@ -1,0 +1,108 @@
+// Graph series builder — pure, tested. One point per trip day with every
+// series the Graph tab draws:
+//   recorded actual sleep/highpoint history, planned sleep/max,
+//   and AA_effective/SA/CA curves split into "assumed past" (model run on
+//   recorded actuals where logged, planned where a past day has no actual)
+//   and "projected future" (planned days continuing the SAME simulation,
+//   so the projection carries the state the recorded trend produced).
+import { simulate, type ModelParams } from './model.ts';
+import type { MergedDay } from './trips.ts';
+
+export type GraphPhase = 'past' | 'future';
+export interface GraphPoint {
+  index: number; date: string | null; label: string; phase: GraphPhase;
+  isToday: boolean;
+  plannedSleepFt: number | null; plannedMaxFt: number | null;
+  actualSleepFt: number | null; actualMaxFt: number | null;
+  /** True when this past day's model input is a recorded actual, false when
+   *  the past is assumed from plan (no actual logged that day). */
+  recorded: boolean;
+  aaEffectiveFt: number | null; saFt: number | null; caFt: number | null;
+}
+export interface GraphSeries {
+  points: GraphPoint[];
+  todayIndex: number; // -1 when today is outside the trip range
+  yMinFt: number; yMaxFt: number;
+}
+
+/** Build graph points from merged planned/actual days. `today` is a local
+ *  YYYY-MM-DD string; days <= today are past (assumed/recorded), later days
+ *  are projected. Future actuals (logged ahead) still show as recorded
+ *  markers but the projection runs on plan. */
+export function buildGraphSeries(
+  days: MergedDay[], today: string, params: Partial<ModelParams> = {},
+): GraphSeries {
+  // Model input sequence: past = effective (actual ?? planned),
+  // future = planned (fall back to actual/effective if no plan that day).
+  const inputs = days.map(d => {
+    const past = !d.date || d.date <= today;
+    const sleepFt = past ? d.sleepFt : (d.plannedSleepFt ?? d.sleepFt);
+    const maxFt = past ? d.maxFt : (d.plannedMaxFt ?? d.maxFt);
+    return { sleepFt, maxFt, exertion: d.exertion ?? 1, hours: d.hours ?? 8 };
+  });
+  const usableIdx = inputs.map((v, i) => (v.sleepFt != null ? i : -1)).filter(i => i >= 0);
+  const rows = simulate(usableIdx.map(i => ({
+    sleepFt: inputs[i].sleepFt as number,
+    maxFt: inputs[i].maxFt ?? (inputs[i].sleepFt as number),
+    exertion: inputs[i].exertion, hours: inputs[i].hours,
+  })), params);
+  const modelByIndex = new Map(usableIdx.map((dayIdx, k) => [dayIdx, rows[k]]));
+
+  const points: GraphPoint[] = days.map((d, i) => {
+    const m = modelByIndex.get(i);
+    return {
+      index: i, date: d.date, label: d.label || '',
+      phase: (!d.date || d.date <= today) ? 'past' : 'future',
+      isToday: d.date === today,
+      plannedSleepFt: d.plannedSleepFt, plannedMaxFt: d.plannedMaxFt,
+      actualSleepFt: d.actualSleepFt, actualMaxFt: d.actualMaxFt,
+      recorded: d.hasActual,
+      aaEffectiveFt: m?.aaEffectiveFt ?? null,
+      saFt: m?.saFt ?? null, caFt: m?.caFt ?? null,
+    };
+  });
+
+  const vals: number[] = [];
+  for (const p of points) {
+    for (const v of [p.plannedSleepFt, p.plannedMaxFt, p.actualSleepFt,
+      p.actualMaxFt, p.aaEffectiveFt, p.saFt]) if (v != null) vals.push(v);
+    // CA sits 4,000 ft above SA; including it always would squash the
+    // sleep/highpoint history, so it only stretches the scale when a
+    // planned/actual max approaches it. (Graph can toggle CA on.)
+  }
+  const lo = vals.length ? Math.min(...vals) : 0;
+  const hi = vals.length ? Math.max(...vals) : 10000;
+  const pad = Math.max(500, (hi - lo) * 0.08);
+  return {
+    points,
+    todayIndex: points.findIndex(p => p.isToday),
+    yMinFt: Math.max(0, Math.floor((lo - pad) / 1000) * 1000),
+    yMaxFt: Math.ceil((hi + pad) / 1000) * 1000,
+  };
+}
+
+/** AA_effective curve for a prior trip, by trip-day index (overlay). */
+export function priorTripAaSeries(
+  days: [number, number, number][], params: Partial<ModelParams> = {},
+): { index: number; sleepFt: number; maxFt: number; aaEffectiveFt: number }[] {
+  const rows = simulate(days.map(([sleepFt, maxFt, exertion]) =>
+    ({ sleepFt, maxFt, exertion: exertion ?? 1, hours: 8 })), params);
+  return rows.map((r, i) => ({ index: i, sleepFt: days[i][0],
+    maxFt: days[i][1], aaEffectiveFt: r.aaEffectiveFt }));
+}
+
+/** Nice y-axis ticks (ft) between min and max, ~5 lines. */
+export function yTicks(yMinFt: number, yMaxFt: number, target = 5): number[] {
+  const span = Math.max(1000, yMaxFt - yMinFt);
+  const raw = span / target;
+  const step = [1000, 2000, 2500, 5000, 10000].find(s => s >= raw) ?? 10000;
+  const ticks: number[] = [];
+  for (let v = Math.ceil(yMinFt / step) * step; v <= yMaxFt; v += step) ticks.push(v);
+  return ticks;
+}
+
+/** Index of the point nearest an x fraction (0..1) across `count` points. */
+export function nearestIndex(xFrac: number, count: number): number {
+  if (count <= 1) return 0;
+  return Math.min(count - 1, Math.max(0, Math.round(xFrac * (count - 1))));
+}

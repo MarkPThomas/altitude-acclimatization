@@ -2,10 +2,12 @@
 // Imported for side effects by App.tsx so the background task is registered
 // before the OS can relaunch the app headlessly to deliver locations.
 //
-// Battery: 30 s / 20 m updates at High accuracy. A full summit day at that
-// rate is roughly 1,000–2,000 points and a noticeable but survivable drain;
-// stop recording at camp if the battery matters more than the sleep trace
-// (sleep altitude then falls back to end-of-day points).
+// Battery: 30 s / 20 m updates at High accuracy, for the ACTIVITY only
+// (day max / gain). Sleep altitude is NOT recorded overnight — camp
+// altitude doesn't change while you sleep, so it is captured by the
+// evening check-in snapshot (src/snapshot.ts) and confirmed in the
+// morning. Stop recording at camp; autoStopSuggestion nudges when the
+// phone has been stationary a while.
 // Barometer note: expo-sensors only streams while the app is foregrounded,
 // so background points carry GPS altitude only; foreground points also carry
 // pressure + barometric altitude at the stored QNH calibration.
@@ -80,7 +82,7 @@ export async function startRecording(): Promise<void> {
     showsBackgroundLocationIndicator: true,
     foregroundService: {
       notificationTitle: 'Altitude recording',
-      notificationBody: 'Logging GPS altitude for day max / sleep altitude. Tap to open.',
+      notificationBody: 'Logging GPS altitude for today\'s max. Stop at camp — sleep altitude comes from your evening check-in.',
       notificationColor: '#0b1d2a',
     },
   });

@@ -120,22 +120,25 @@ export function tripSummary(trip: Trip, planned: TripDay[] = [], actual: TripDay
 /** Whole-app export bundle (v3 shape, same as PWA; mobile adds trackPoints).
  *  Import in the PWA accepts v3/v2/entries array/CSV. */
 export function exportBundle({ entries = [], trips = [], days = [], activities = [],
-                               checkins = [], promptTimes = null, trackPoints = [] }: {
+                               checkins = [], snapshots = [],
+                               promptTimes = null, trackPoints = [] }: {
   entries?: unknown[]; trips?: unknown[]; days?: unknown[]; activities?: unknown[];
-  checkins?: unknown[]; promptTimes?: unknown; trackPoints?: unknown[];
+  checkins?: unknown[]; snapshots?: unknown[];
+  promptTimes?: unknown; trackPoints?: unknown[];
 }) {
   return { app: 'altitude-app', version: 3, exportedAt: new Date().toISOString(),
-    entries, trips, days, activities, checkins, promptTimes, trackPoints };
+    entries, trips, days, activities, checkins, snapshots, promptTimes, trackPoints };
 }
 export function parseBundle(json: string | Record<string, any>) {
   const data = typeof json === 'string' ? JSON.parse(json) : json;
   if (Array.isArray(data))
     return { entries: data, trips: [], days: [], activities: [], checkins: [],
-             promptTimes: null, trackPoints: [] };
+             snapshots: [], promptTimes: null, trackPoints: [] };
   if (data && data.app === 'altitude-app')
     return { entries: data.entries || [], trips: data.trips || [],
              days: data.days || [], activities: data.activities || [],
-             checkins: data.checkins || [], promptTimes: data.promptTimes || null,
+             checkins: data.checkins || [], snapshots: data.snapshots || [],
+             promptTimes: data.promptTimes || null,
              trackPoints: data.trackPoints || [] };
   throw new Error('Unrecognized import file (expected altitude-app bundle or entries array)');
 }

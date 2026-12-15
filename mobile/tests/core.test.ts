@@ -4,10 +4,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { simulate, tauAt, sleepingAllowance, piQuality, DEFAULT_PARAMS } from '../src/core/model.ts';
 import { formatAltitudeFt, altitudeInputToFt, toggleUnitSystem } from '../src/core/units.ts';
-import { scoreCheckin, cleanAnswers, dueCheckins, itemsForContext } from '../src/core/checkins.ts';
+import {
+  autoSnapshotsDue, mergeCheckinSave, normalizeCheckin, normalizeSnapshotRecord,
+  scoreCheckin, cleanAnswers, dueCheckins, itemsForContext, shouldPromptCheckin,
+} from '../src/core/checkins.ts';
 import { mergePlannedActual, modelForDays, normalizeDay } from '../src/core/trips.ts';
 import { pressureToAltitudeM, seaLevelPressureForAltitude } from '../src/core/altimeter.ts';
-import { summarizeDay, type TrackPoint } from '../src/core/track.ts';
+import { autoStopSuggestion, checkinSleepAltitude, fuseSnapshot, summarizeDay, type TrackPoint } from '../src/core/track.ts';
 
 test('model: first day AA_eff = sleep, SA/CA from compressor', () => {
   const [r] = simulate([{ sleepFt: 10152, maxFt: 10152 }]);
@@ -87,4 +90,223 @@ test('track: day max ignores single spike, sleep from night window', () => {
   assert.equal(s.sleepMethod, 'night-window');
   assert.ok(Math.abs((s.sleepAltM ?? 0) - 3094) <= 2);
   assert.ok((s.maxFt ?? 0) > 12000);
+});
+
+test('snapshot fusion: calibrated baro wins, else GPS, else uncalibrated baro', () => {
+  assert.equal(fuseSnapshot({ gpsAltM: 3100, baroAltM: 3094, qnhCalibrated: true }).altitudeM, 3094);
+  assert.match(fuseSnapshot({ gpsAltM: 3100, baroAltM: 3094, qnhCalibrated: true }).source, /calibrated/);
+  assert.equal(fuseSnapshot({ gpsAltM: 3100, baroAltM: 2900 }).altitudeM, 3100);
+  assert.equal(fuseSnapshot({ baroAltM: 2900 }).altitudeM, 2900);
+  assert.equal(fuseSnapshot({}).altitudeFt, null);
+  assert.equal(fuseSnapshot({ gpsAltM: 3094 }).altitudeFt, 10151);
+});
+
+test('sleep altitude: evening check-in sets, morning confirms, planned copy ignored', () => {
+  const snap = (date: string, context: string, altitudeFt: number) => ({
+    date, context, altitudeFt, altitudeSource: 'check-in snapshot (GPS)' });
+  // Evening beats next-morning; morning alone fills the previous night.
+  assert.equal(checkinSleepAltitude(
+    [snap('2026-12-15', 'evening', 10152), snap('2026-12-16', 'morning', 10180)],
+    '2026-12-15')?.sleepMethod, 'evening-checkin');
+  const morning = checkinSleepAltitude([snap('2026-12-16', 'morning', 10180)], '2026-12-15');
+  assert.equal(morning?.sleepMethod, 'morning-checkin');
+  assert.equal(morning?.sleepFt, 10180);
+  // A planned altitude copied onto a check-in is not a measurement.
+  assert.equal(checkinSleepAltitude(
+    [{ date: '2026-12-15', context: 'evening', altitudeFt: 10152,
+       altitudeSource: 'planned-day sleep' }], '2026-12-15'), null);
+  assert.equal(checkinSleepAltitude([], '2026-12-15'), null);
+});
+
+test('summarizeDay: check-in sleep preferred over night-window fallback', () => {
+  const base = new Date(2026, 11, 15, 10, 0).getTime();
+  const mk = (min: number, altM: number): TrackPoint => ({
+    ts: base + min * 60000, lat: 39.25, lon: -106.29, gpsAltM: altM,
+    altAccuracyM: 5, accuracyM: 5, pressureHpa: null, baroAltM: null, source: 'foreground',
+  });
+  const pts = [mk(0, 3094), mk(60, 3750), mk(120, 3094),
+    mk(13 * 60, 3200), mk(14 * 60, 3200), mk(15 * 60, 3200)]; // night points at wrong camp
+  const checkins = [{ date: '2026-12-15', context: 'evening', altitudeFt: 10152,
+    altitudeSource: 'check-in snapshot (barometer, calibrated)' }];
+  const s = summarizeDay(pts, '2026-12-15', { checkins });
+  assert.equal(s.sleepMethod, 'evening-checkin');
+  assert.equal(s.sleepFt, 10152);
+  // No track at all: snapshot alone still yields sleep altitude.
+  const bare = summarizeDay([], '2026-12-15', { checkins });
+  assert.equal(bare.sleepFt, 10152);
+  assert.equal(bare.maxFt, 10152); // snapshot counts toward day max
+});
+
+test('auto-stop: stationary at camp suggests stopping, moving does not', () => {
+  const base = new Date(2026, 11, 15, 18, 0).getTime();
+  const mk = (min: number, altM: number, lat = 39.25): TrackPoint => ({
+    ts: base + min * 60000, lat, lon: -106.29, gpsAltM: altM,
+    altAccuracyM: 5, accuracyM: 5, pressureHpa: null, baroAltM: null, source: 'background',
+  });
+  const camp = [mk(0, 3400), mk(10, 3200), mk(20, 3094), mk(35, 3095), mk(50, 3093)];
+  const stop = autoStopSuggestion(camp, base + 52 * 60000);
+  assert.equal(stop.suggest, true);
+  assert.ok((stop.stationaryForMin ?? 0) >= 30);
+  const moving = [mk(0, 3094), mk(10, 3200, 39.26), mk(20, 3400, 39.27), mk(30, 3600, 39.28)];
+  assert.equal(autoStopSuggestion(moving, base + 32 * 60000).suggest, false);
+});
+
+test('auto-snapshot: fires regardless of check-in, manual snapshot satisfies', () => {
+  const at = (h: number, m = 0) => new Date(2026, 11, 15, h, m);
+  // 08:00: morning (07:30) scheduled time passed, no snapshot -> due,
+  // whether or not a feeling check-in ever happens.
+  assert.deepEqual(autoSnapshotsDue({ now: at(8), checkins: [] }).map(d => d.context),
+    ['morning']);
+  // Manual check-in answered but NO snapshot: still due (altitude matters).
+  assert.deepEqual(autoSnapshotsDue({ now: at(8), checkins: [
+    { date: '2026-12-15', context: 'morning', answered: 7 }] }).map(d => d.context),
+    ['morning']);
+  // Manual snapshot before the scheduled time satisfies: no auto, no prompt.
+  assert.deepEqual(autoSnapshotsDue({ now: at(8), checkins: [
+    { date: '2026-12-15', context: 'morning', answered: 7,
+      altitudeSource: 'check-in snapshot (GPS)' }] }), []);
+  // Auto already captured -> no repeat.
+  assert.deepEqual(autoSnapshotsDue({ now: at(8), checkins: [
+    { date: '2026-12-15', context: 'morning', answered: 0,
+      altitudeSource: 'auto snapshot (GPS)' }] }), []);
+  // Flexible midday: a highpoint snapshot at 11:00 satisfies the 13:00 auto.
+  assert.deepEqual(autoSnapshotsDue({ now: at(13, 30), snapshots: [
+    { date: '2026-12-15', context: 'midday', altitudeFt: 14000 }] })
+    .map(d => d.context), []); // midday satisfied; morning window expired
+  // Before first prompt: nothing. Long after window: no stale backfill.
+  assert.deepEqual(autoSnapshotsDue({ now: at(6), checkins: [] }), []);
+  assert.deepEqual(autoSnapshotsDue({ now: at(23, 59), checkins: [] }).map(d => d.context),
+    ['evening']); // 21:00 + 180 min window still open; morning/midday stale
+});
+
+test('snapshot + optional check-in merge: both timestamps kept, neither lost', () => {
+  // Auto snapshot first, check-in later via notification tap.
+  const auto = normalizeCheckin({
+    date: '2026-12-15', context: 'evening', answers: {},
+    timestamp: '2026-12-15T21:02:00.000Z',
+    snapshotTimestamp: '2026-12-15T21:02:00.000Z',
+    altitudeFt: 10152, altitudeSource: 'auto snapshot (GPS)' });
+  assert.equal(auto.answered, 0);
+  assert.equal(auto.checkinTimestamp, null);
+  assert.equal(shouldPromptCheckin(auto), true); // prompt after snapshot
+  const merged = mergeCheckinSave(auto, {
+    date: '2026-12-15', context: 'evening',
+    answers: { headache: 2, fatigue: 3 },
+    timestamp: '2026-12-15T21:40:00.000Z',
+    checkinTimestamp: '2026-12-15T21:40:00.000Z' });
+  assert.equal(merged.answered, 2);
+  assert.equal(merged.altitudeFt, 10152); // snapshot altitude preserved
+  assert.equal(merged.snapshotTimestamp, '2026-12-15T21:02:00.000Z');
+  assert.equal(merged.checkinTimestamp, '2026-12-15T21:40:00.000Z');
+  assert.equal(shouldPromptCheckin(merged), false); // no duplicate prompt
+  // Manual check-in first (no snapshot), auto snapshot merges in after.
+  const manual = normalizeCheckin({
+    date: '2026-12-15', context: 'morning', answers: { headache: 1 },
+    timestamp: '2026-12-15T07:10:00.000Z',
+    checkinTimestamp: '2026-12-15T07:10:00.000Z' });
+  const merged2 = mergeCheckinSave(manual, {
+    date: '2026-12-15', context: 'morning', answers: {},
+    timestamp: '2026-12-15T07:31:00.000Z',
+    snapshotTimestamp: '2026-12-15T07:31:00.000Z',
+    altitudeFt: 10160, altitudeSource: 'auto snapshot (GPS)' });
+  assert.equal(merged2.answered, 1); // answers preserved
+  assert.equal(merged2.altitudeFt, 10160);
+  assert.equal(merged2.checkinTimestamp, '2026-12-15T07:10:00.000Z');
+  assert.equal(merged2.snapshotTimestamp, '2026-12-15T07:31:00.000Z');
+  assert.equal(shouldPromptCheckin(merged2), false);
+  // Due status: auto snapshot alone is not a done check-in.
+  const due = dueCheckins({ now: new Date(2026, 11, 15, 21, 30), checkins: [auto] });
+  const evening = due.find(d => d.context === 'evening')!;
+  assert.equal(evening.snapshotCaptured, true);
+  assert.equal(evening.checkinDone, false);
+  assert.notEqual(evening.status, 'done');
+});
+
+test('multiple snapshots per day: highest timestamped snapshot is day max', () => {
+  const snapshots = [
+    normalizeSnapshotRecord({ date: '2026-12-15', context: 'morning',
+      kind: 'scheduled-auto', timestamp: '2026-12-15T07:30:00',
+      altitudeFt: 10152, source: 'auto snapshot (GPS)' }),
+    normalizeSnapshotRecord({ date: '2026-12-15', context: 'midday',
+      kind: 'highpoint', timestamp: '2026-12-15T11:05:00',
+      altitudeFt: 13200, source: 'highpoint snapshot (GPS)' }),
+    normalizeSnapshotRecord({ date: '2026-12-15', context: 'midday',
+      kind: 'scheduled-auto', timestamp: '2026-12-15T13:01:00',
+      altitudeFt: 12100, source: 'auto snapshot (GPS)' }),
+    normalizeSnapshotRecord({ date: '2026-12-15', context: 'midday',
+      kind: 'highpoint', timestamp: '2026-12-15T14:20:00',
+      altitudeFt: 14050, source: 'highpoint snapshot (barometer, calibrated)' }),
+    normalizeSnapshotRecord({ date: '2026-12-15', context: 'evening',
+      kind: 'scheduled-auto', timestamp: '2026-12-15T21:00:00',
+      altitudeFt: 10800, source: 'auto snapshot (GPS)' }),
+  ];
+  const s = summarizeDay([], '2026-12-15', { snapshots });
+  assert.equal(s.maxFt, 14050);   // highest snapshot wins, whenever taken
+  assert.equal(s.sleepFt, 10800); // evening auto snapshot sets sleep
+  assert.equal(s.sleepMethod, 'evening-checkin');
+});
+
+test('day max from snapshots alone; session/manual max still wins when higher', () => {
+  const checkins = [
+    { date: '2026-12-15', context: 'morning', altitudeFt: 10152,
+      altitudeSource: 'check-in snapshot (GPS)' },
+    { date: '2026-12-15', context: 'midday', altitudeFt: 12300,
+      altitudeSource: 'auto snapshot (GPS)' },
+    { date: '2026-12-15', context: 'evening', altitudeFt: 10152,
+      altitudeSource: 'check-in snapshot (GPS)' },
+  ];
+  const s = summarizeDay([], '2026-12-15', { checkins });
+  assert.equal(s.maxFt, 12300);       // midday snapshot is the day max
+  assert.equal(s.sleepFt, 10152);     // evening snapshot is sleep
+  assert.equal(s.sleepMethod, 'evening-checkin');
+});
+
+import { buildGraphSeries, nearestIndex, priorTripAaSeries, yTicks } from '../src/core/graph.ts';
+import { PRIOR_TRIPS } from '../src/seedPriorTrips.ts';
+import { SEED_ACTUAL_DAYS, SEED_SPO2 } from '../src/core/seedLeadvilleData.ts';
+
+test('graph: recorded past, assumed gaps, projected future continues state', () => {
+  const planned = [
+    ['2026-12-12', 10152, 10152], ['2026-12-13', 10152, 14000],
+    ['2026-12-14', 10152, 10152], ['2026-12-15', 10152, 12200],
+    ['2026-12-16', 5000, 10152], ['2026-12-17', 9350, 9350],
+  ].map(([date, sleepFt, maxFt], i) => normalizeDay({
+    id: `gp${i}`, date, sleepFt, maxFt, kind: 'planned', label: 'Leadville' }));
+  const actual = [normalizeDay({ id: 'ga1', date: '2026-12-13',
+    sleepFt: 10152, maxFt: 10400, kind: 'actual', source: 'phone' })];
+  const g = buildGraphSeries(mergePlannedActual(planned, actual), '2026-12-15');
+  assert.equal(g.points.length, 6);
+  assert.equal(g.todayIndex, 3);
+  // Recorded highpoint history preserved; unlogged past day assumed.
+  assert.equal(g.points[1].actualMaxFt, 10400);
+  assert.equal(g.points[1].recorded, true);
+  assert.equal(g.points[2].recorded, false);
+  assert.equal(g.points[2].phase, 'past');
+  assert.equal(g.points[4].phase, 'future');
+  assert.equal(g.points[4].plannedSleepFt, 5000);
+  // AA/SA/CA present past + future; CA = SA + 4000; future AA is a
+  // continuation (no reset at today): Dec 17 AA still reflects Leadville.
+  for (const p of g.points) {
+    assert.ok(p.aaEffectiveFt != null && p.saFt != null && p.caFt != null);
+    assert.equal((p.caFt as number) - (p.saFt as number), 4000);
+  }
+  assert.ok((g.points[5].aaEffectiveFt as number) > 8000);
+  assert.ok(g.yMaxFt > g.yMinFt);
+  assert.ok(yTicks(g.yMinFt, g.yMaxFt).length >= 3);
+  assert.equal(nearestIndex(0, 6), 0);
+  assert.equal(nearestIndex(1, 6), 5);
+  assert.equal(nearestIndex(0.5, 6), 3);
+});
+
+test('graph: prior trips overlay series + Leadville seed visible', () => {
+  assert.deepEqual(PRIOR_TRIPS.map(t => t.id),
+    ['denali', 'peru', 'mexico-orizaba', 'ca14ers', 'africa']);
+  const denali = priorTripAaSeries(PRIOR_TRIPS[0].days);
+  assert.equal(denali.length, 26);
+  assert.ok(denali.every(p => Number.isFinite(p.aaEffectiveFt)));
+  assert.ok(Math.max(...denali.map(p => p.aaEffectiveFt)) > 10000);
+  assert.equal(SEED_ACTUAL_DAYS.length, 4);
+  assert.equal(SEED_ACTUAL_DAYS[1].sleepFt, 10152);
+  assert.equal(SEED_SPO2.length, 12);
+  assert.ok(SEED_SPO2.some(r => r.spo2 === 93 && r.pi === 5.3));
 });

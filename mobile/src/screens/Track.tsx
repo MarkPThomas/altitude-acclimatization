@@ -4,9 +4,9 @@ import * as Location from 'expo-location';
 import { Barometer } from 'expo-sensors';
 import { localDateStr } from '../core/checkins.ts';
 import { pressureToAltitudeM, seaLevelPressureForAltitude, STANDARD_QNH_HPA } from '../core/altimeter.ts';
-import { summarizeDay, type DayTrackSummary } from '../core/track.ts';
+import { autoStopSuggestion, summarizeDay, type DayTrackSummary, type TrackPoint } from '../core/track.ts';
 import { formatAltitudeM, type UnitSystem } from '../core/units.ts';
-import { deriveActualDayFromTrack, getSetting, insertTrackPoint, listTrackPoints, setSetting, trackPointCount } from '../db.ts';
+import { deriveActualDayFromTrack, getSetting, insertTrackPoint, listCheckins, listSnapshots, listTrackPoints, setSetting, trackPointCount } from '../db.ts';
 import { isRecording, locationToPoint, permissionState, RECORDING_OPTS, requestPermissions, startRecording, stopRecording, type PermissionState } from '../tracking.ts';
 import { Btn, Note, colors, s } from '../ui.tsx';
 
@@ -21,6 +21,7 @@ export default function Track({ units, active }: { units: UnitSystem; active: bo
   const [qnhCalibrated, setQnhCalibrated] = useState(false);
   const [summary, setSummary] = useState<DayTrackSummary | null>(null);
   const [totalPoints, setTotalPoints] = useState(0);
+  const [todayPoints, setTodayPoints] = useState<TrackPoint[]>([]);
   const pressureRef = useRef<number | null>(null);
   const qnhRef = useRef(STANDARD_QNH_HPA);
   const recordingRef = useRef(false);
@@ -34,8 +35,11 @@ export default function Track({ units, active }: { units: UnitSystem; active: bo
       if (v > 800 && v < 1100) { setQnh(v); qnhRef.current = v; setQnhCalibrated(true); }
     }
     const today = localDateStr();
-    const pts = await listTrackPoints(new Date(`${today}T00:00:00`).getTime() - 864e5);
-    setSummary(summarizeDay(pts, today));
+    const [pts, checkins, snapshots] = await Promise.all([
+      listTrackPoints(new Date(`${today}T00:00:00`).getTime() - 864e5),
+      listCheckins(500), listSnapshots(500)]);
+    setTodayPoints(pts);
+    setSummary(summarizeDay(pts, today, { checkins, snapshots }));
   }, []);
   useEffect(() => { if (active) refresh().catch(() => {}); }, [active, refresh]);
 
@@ -85,9 +89,10 @@ export default function Track({ units, active }: { units: UnitSystem; active: bo
           : 'No usable points today yet, so no actual day was derived.');
       } else {
         await startRecording();
-        Alert.alert('Recording', 'GPS altitude is logging in the background ' +
-          '(30 s / 20 m). You can lock the phone. Stop at camp or leave it ' +
-          'running overnight for a measured sleep altitude.');
+        Alert.alert('Recording activity', 'GPS altitude is logging in the background ' +
+          '(30 s / 20 m) for today\'s max/gain. You can lock the phone. ' +
+          'Stop when you reach camp — sleep altitude comes from your evening ' +
+          'check-in snapshot, so there is no need to record overnight.');
       }
       refresh();
     } catch (e) { Alert.alert('Recording', e instanceof Error ? e.message : String(e)); }
@@ -108,10 +113,19 @@ export default function Track({ units, active }: { units: UnitSystem; active: bo
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 40 }}>
-      <Text style={s.h1}>Track</Text>
+      <Text style={s.h1}>Activity session (optional)</Text>
       <Text style={s.muted}>
-        {recording ? '● Recording in background' : 'Not recording'} · {totalPoints} points stored
+        {recording ? '● Activity session recording' : 'No session running (normal)'} · {totalPoints} points stored
       </Text>
+      <Note>Optional, explicit, and off by default: start a session only when you
+        want a continuous trace for day max / gain on a hike. Everything else —
+        sleep altitude, daily altitude — comes from snapshots: auto at the
+        scheduled times, "Snapshot now" at the highpoint (midday = whenever
+        you're highest). Continuous recording is a battery kill and
+        is never needed overnight.</Note>
+      {recording && autoStopSuggestion(todayPoints).suggest && (
+        <Note>{autoStopSuggestion(todayPoints).reason}</Note>
+      )}
 
       <View style={[s.card, { marginTop: 14 }]}>
         <Text style={s.muted}>Altitude {baroAltM != null ? '(barometer)' : '(GPS)'}</Text>
@@ -145,21 +159,21 @@ export default function Track({ units, active }: { units: UnitSystem; active: bo
             setPerms(await requestPermissions()); refresh();
           }} />
           <Btn primary={!recording} danger={recording}
-            label={recording ? 'Stop recording' : 'Start recording'}
+            label={recording ? 'Stop session' : 'Start activity session'}
             onPress={toggleRecording} />
         </View>
       </View>
 
       <Text style={s.h2}>Today derived from track</Text>
       <View style={s.card}>
-        {summary && summary.points > 0 ? (
+        {summary && (summary.points > 0 || summary.maxFt != null) ? (
           <Text style={s.body}>
             {summary.points} points · max {formatAltitudeM(summary.maxAltM, units)} ·
             sleep {formatAltitudeM(summary.sleepAltM, units)} ({summary.sleepMethod}) ·
             gain {summary.gainM} m
             {summary.durationMin != null ? ` · ${summary.durationMin} min span` : ''}
           </Text>
-        ) : <Text style={s.body}>No points today yet. Start recording before you head out.</Text>}
+        ) : <Text style={s.body}>No points or snapshots today yet.</Text>}
         <View style={[s.row, { marginTop: 10 }]}>
           <Btn label="Derive + save today's actual day" onPress={async () => {
             const derived = await deriveActualDayFromTrack(localDateStr());
@@ -172,12 +186,15 @@ export default function Track({ units, active }: { units: UnitSystem; active: bo
           <Btn label="Refresh" onPress={refresh} />
         </View>
         <Note>Day max uses a rolling median so one GPS spike does not count. Sleep altitude
-          is the median of 22:00–05:00 points when recording ran overnight, else where the
-          day ended. Background points are GPS-only (barometer streams foreground-only).</Note>
+          comes from the evening snapshot (morning confirms); the track's
+          night-window/end-of-day median is only a fallback for days with no snapshot.
+          Day max is the highest timestamped snapshot vs the session trace.
+          Background points are GPS-only (barometer streams foreground-only).</Note>
       </View>
       <Text style={{ color: colors.muted, fontSize: 13 }}>
-        Battery: 30 s / 20 m High-accuracy GPS. Fine for a summit day on the S24;
-        stop at camp if you need the charge more than the overnight trace.
+        Battery: 30 s / 20 m High-accuracy GPS while recording an activity. Stop at
+        camp — the evening check-in snapshot takes seconds and replaces any
+        overnight trace.
       </Text>
     </ScrollView>
   );

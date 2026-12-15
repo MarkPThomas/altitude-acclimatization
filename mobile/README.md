@@ -3,38 +3,79 @@
 Offline-first Android-first companion to the PWA in the parent folder. The
 point of native: the Samsung S24's **barometer** and **background GPS** are
 not reachable from a web page, so the phone can auto-log altitude instead of
-transcribing the Garmin. Day max + sleep altitude are derived from the track.
+transcribing the Garmin.
 
-**No APK has been built.** This is a complete, ready-to-build scaffold; the
-build steps below need Mark's Expo account (free) — that part cannot be done
-for him from here.
+**Battery-first: no continuous recording, ever, by default.** Altitude
+comes from snapshots, and **check-ins are optional** — the altitude at a
+timestamp is what matters. At each scheduled time (morning/midday/evening)
+the phone captures an **auto snapshot regardless**, stores it, and only
+then sends a notification prompting for the optional feeling check-in;
+tapping it opens Today at that context, ignoring it loses nothing.
+**Midday is flexible — it means whenever you're highest:** the prominent
+"Snapshot now — highpoint" button captures altitude + timestamp anytime,
+counts as a midday/day-max candidate, and several snapshots per day are
+kept, the highest timestamped one being the day max. A manual snapshot
+before a scheduled time (check-in or highpoint) satisfies that context:
+no auto duplicate, no notification. A manual check-in without a snapshot
+does not block the auto snapshot, which merges in keeping the answers;
+snapshot and check-in timestamps are stored separately. The **evening
+snapshot sets sleep altitude, the morning one confirms it**; camp
+altitude doesn't change overnight, so recording while you sleep would
+only waste battery. Continuous tracking survives only as an **optional
+explicit activity session** for day max/gain on a hike — start it heading
+out, stop at camp (the app suggests stopping after ~30 min stationary).
+The old night-window track median is fallback only, method always shown.
+Auto-snapshots are on by default (Settings can turn them off or mute the
+notification); they need background location permission, are GPS-only,
+and Android may defer them by minutes (the real timestamp is stored). If
+background capture fails, a one-time notification asks you to open the
+check-in and capture in the foreground.
 
 ## What's in it
 
-- `App.tsx` — tabs: **Today / Track / Trips / Settings**
+- `App.tsx` — tabs: **Today / Graph / Track / Trips / Settings**
 - `src/core/` — TypeScript port of the PWA pure core, equations/params
   unchanged: `model.ts` (acclimatization model), `units.ts`, `checkins.ts`
   (1–5 symptom scales, composite, due logic), `trips.ts` (planned/actual
   merge, model series, v3 export bundle), `altimeter.ts` (ISA pressure↔
   altitude), plus new `track.ts` (track points → day max / sleep altitude).
-- `src/db.ts` — expo-sqlite, all on-device: check-ins, SpO2/PI/HR, track
-  points, trip days (45 planned South America days seeded from
+- `src/db.ts` — expo-sqlite, all on-device: snapshots (multiple/day),
+  check-ins (optional, merged with snapshots), SpO2/PI/HR, track points,
+  trip days (45 planned South America days seeded from
   `../trips-seed.json`), settings.
 - `src/tracking.ts` — foreground GPS watch + background location task
-  (TaskManager + Android foreground service), permission flow.
-- `src/notifications.ts` — daily check-in prompts 07:30 / 13:00 / 21:00,
-  local notifications only.
-- Screens: Today (morning/midday/evening 1–5 check-in, SpO2/PI/HR form with
-  low-PI warning), Track (start/stop recording, live GPS + barometer
-  altitude in ft or m, barometer calibration to GPS, derive today's actual
-  day), Trips (planned vs actual bars + model AA/SA/CA and guidance),
-  Settings (units toggle persisted, prompts, JSON export via share sheet).
+  (TaskManager + Android foreground service), permission flow. Activity
+  recording only; see sleep-altitude note above.
+- `src/snapshot.ts` — altitude snapshot capture (manual/highpoint: GPS +
+  barometer, foreground; scheduled-auto: GPS-only background).
+- `src/autoSnapshots.ts` — periodic background task: auto-snapshot at each
+  scheduled time regardless of check-in (3 h window, no stale backfill),
+  then notify for the optional check-in; manual/highpoint snapshot
+  satisfies the context (no duplicate, no notification).
+- `src/notifications.ts` — post-snapshot optional-check-in notifications,
+  deep-linking to Today at that context; local only.
+- `src/core/graph.ts` + `src/screens/Graph.tsx` — interactive graph:
+  recorded sleep/highpoint history, planned sleep/max, AA_effective/SA/CA
+  curves (assumed past from recorded actuals, projected future on plan
+  continuing that state), prior-trip AA overlay (Denali/Peru/Mexico/
+  CA14ers/Africa from `../trips-seed.json`), touch scrub readout with that
+  day's SpO2, legend toggles, ft/m. Leadville Dec 11-14 actuals + 12 SpO2
+  readings seeded idempotently (`src/seedLeadville.ts`).
+- Screens: Today ("Snapshot now" highpoint button, today's snapshots,
+  optional morning/midday/evening 1–5 check-in, SpO2/PI/HR form with
+  low-PI warning), Track (optional activity session:
+  start/stop, live GPS + barometer altitude, calibration, derive today's
+  actual day), Trips (planned vs actual bars + model AA/SA/CA and
+  guidance), Settings (units, prompts, auto-snapshot toggle, JSON export).
 
-Recording is 30 s / 20 m High-accuracy GPS. Background points are GPS-only
-(expo-sensors barometer streams foreground-only); foreground points also
-carry pressure. Day max is a rolling median (one GPS spike doesn't count);
-sleep altitude is the median of 22:00–05:00 points if recording ran
-overnight, else end-of-day — the method is always shown.
+An activity session records 30 s / 20 m High-accuracy GPS while it runs.
+Background points are GPS-only (expo-sensors barometer streams
+foreground-only); foreground points also carry pressure. Day max is a
+rolling median (one GPS spike doesn't count). Sleep altitude comes from
+the evening check-in snapshot (morning confirms; calibrated barometer
+preferred, else GPS); only if there is no snapshot does it fall back to
+the track's 22:00–05:00 median, then end-of-day — the method is always
+shown. Check-ins store the snapshot's GPS/baro/pressure/accuracy fields.
 
 ## Honest install paths
 
@@ -83,7 +124,10 @@ grant location **"Allow all the time"** when prompted (Android sends you to
 Settings for that choice), and set battery use to **Unrestricted** for the
 app (Samsung optimization can otherwise kill background recording/prompts).
 Before Ecuador: do one full test day — record a hike, lock the phone,
-confirm points kept logging, stop, derive the day, export JSON.
+confirm points kept logging, stop at camp, do the evening check-in and
+confirm the evening auto snapshot set the sleep altitude and its
+notification opened the optional check-in, export JSON. No overnight
+recording test needed — that is the point.
 
 Local alternative if you ever install Android Studio: `npx expo prebuild`
 then build with Gradle — no Expo account needed, more setup.

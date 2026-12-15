@@ -1,0 +1,281 @@
+// Graph tab: interactive altitude + acclimatization chart.
+// Recorded sleep/highpoint history, planned sleep/max, and AA_effective /
+// SA / CA curves — assumed past (from recorded actuals) + projected future
+// (plan continuing from the recorded state). Drag/tap to scrub a day;
+// prior trips overlay by trip-day number. Drawn with plain Views (rotated
+// line segments) — no chart/SVG dependency to break the EAS build.
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ScrollView, Text, View, type GestureResponderEvent } from 'react-native';
+import { localDateStr } from '../core/checkins.ts';
+import {
+  buildGraphSeries, nearestIndex, priorTripAaSeries, yTicks, type GraphPoint,
+} from '../core/graph.ts';
+import { mergePlannedActual } from '../core/trips.ts';
+import { formatAltitudeAxisFt, formatAltitudeFt, type UnitSystem } from '../core/units.ts';
+import { listDays, listSpo2, type Spo2Entry } from '../db.ts';
+import { ensureSeedLeadville } from '../seedLeadville.ts';
+import { PRIOR_TRIPS } from '../seedPriorTrips.ts';
+import { Chip, Note, colors, s } from '../ui.tsx';
+
+const CH = 330; // chart height
+const SERIES = {
+  actualSleep: { label: 'Recorded sleep', color: '#7fd08c' },
+  actualMax: { label: 'Recorded highpoint', color: '#ffb454' },
+  plannedSleep: { label: 'Planned sleep', color: '#6ea8c9' },
+  plannedMax: { label: 'Planned max', color: '#3f6d8c' },
+  aa: { label: 'AA effective', color: '#ff7a66' },
+  sa: { label: 'Sleep allowance', color: '#c792ea' },
+  ca: { label: 'Climb allowance', color: '#8e6cc9' },
+  prior: { label: 'Prior trip AA', color: '#e8f1f6' },
+} as const;
+type SeriesKey = keyof typeof SERIES;
+
+function Segment({ x1, y1, x2, y2, color, width = 2, opacity = 1 }: {
+  x1: number; y1: number; x2: number; y2: number;
+  color: string; width?: number; opacity?: number;
+}) {
+  const len = Math.hypot(x2 - x1, y2 - y1);
+  if (!Number.isFinite(len) || len < 0.5) return null;
+  const ang = Math.atan2(y2 - y1, x2 - x1);
+  return (
+    <View pointerEvents="none" style={{
+      position: 'absolute', left: (x1 + x2) / 2 - len / 2,
+      top: (y1 + y2) / 2 - width / 2, width: len, height: width,
+      borderRadius: width / 2, backgroundColor: color, opacity,
+      transform: [{ rotate: `${ang}rad` }],
+    }} />
+  );
+}
+function Dot({ x, y, color, r = 3.5 }: { x: number; y: number; color: string; r?: number }) {
+  return (
+    <View pointerEvents="none" style={{
+      position: 'absolute', left: x - r, top: y - r, width: r * 2, height: r * 2,
+      borderRadius: r, backgroundColor: color, borderColor: colors.bg, borderWidth: 1,
+    }} />
+  );
+}
+
+export default function Graph({ units, active }: { units: UnitSystem; active: boolean }) {
+  const [points, setPoints] = useState<GraphPoint[]>([]);
+  const [spo2, setSpo2] = useState<Spo2Entry[]>([]);
+  const [width, setWidth] = useState(340);
+  const [sel, setSel] = useState<number | null>(null); // index into visible
+  const [show, setShow] = useState<Record<SeriesKey, boolean>>({
+    actualSleep: true, actualMax: true, plannedSleep: true, plannedMax: true,
+    aa: true, sa: true, ca: true, prior: true,
+  });
+  const [priorId, setPriorId] = useState<string | null>(null);
+  const [window14, setWindow14] = useState(false);
+  const today = localDateStr();
+
+  const load = useCallback(async () => {
+    await ensureSeedLeadville();
+    const [planned, actual, readings] = await Promise.all([
+      listDays('planned'), listDays('actual'), listSpo2(5000)]);
+    const merged = mergePlannedActual(planned, actual);
+    setPoints(buildGraphSeries(merged, today).points);
+    setSpo2(readings);
+  }, [today]);
+  useEffect(() => { if (active) load().catch(() => {}); }, [active, load]);
+
+  const todayIdx = points.findIndex(p => p.isToday);
+  const visible = useMemo(() => {
+    if (!window14 || todayIdx < 0) return points;
+    return points.slice(0, Math.min(points.length, todayIdx + 15));
+  }, [points, window14, todayIdx]);
+  const selIdx = sel != null && sel < visible.length ? sel
+    : (todayIdx >= 0 && todayIdx < visible.length ? todayIdx : visible.length - 1);
+  const selected = visible[selIdx];
+
+  const prior = useMemo(() => {
+    const t = PRIOR_TRIPS.find(p => p.id === priorId);
+    return t ? priorTripAaSeries(t.days) : [];
+  }, [priorId]);
+
+  // Y scale over visible series actually shown (CA only when toggled on).
+  const { yMin, yMax } = useMemo(() => {
+    const vals: number[] = [];
+    for (const p of visible) {
+      if (show.actualSleep && p.actualSleepFt != null) vals.push(p.actualSleepFt);
+      if (show.actualMax && p.actualMaxFt != null) vals.push(p.actualMaxFt);
+      if (show.plannedSleep && p.plannedSleepFt != null) vals.push(p.plannedSleepFt);
+      if (show.plannedMax && p.plannedMaxFt != null) vals.push(p.plannedMaxFt);
+      if (show.aa && p.aaEffectiveFt != null) vals.push(p.aaEffectiveFt);
+      if (show.sa && p.saFt != null) vals.push(p.saFt);
+      if (show.ca && p.caFt != null) vals.push(p.caFt);
+    }
+    if (show.prior) for (const p of prior) vals.push(p.aaEffectiveFt);
+    const lo = vals.length ? Math.min(...vals) : 0;
+    const hi = vals.length ? Math.max(...vals) : 10000;
+    const pad = Math.max(400, (hi - lo) * 0.06);
+    return { yMin: Math.max(0, Math.floor((lo - pad) / 1000) * 1000),
+      yMax: Math.ceil((hi + pad) / 1000) * 1000 };
+  }, [visible, show, prior]);
+
+  const padL = 44, padR = 8, padT = 10, padB = 22;
+  const plotW = Math.max(50, width - padL - padR);
+  const plotH = CH - padT - padB;
+  const X = (i: number) => padL + (visible.length <= 1 ? plotW / 2
+    : (i / (visible.length - 1)) * plotW);
+  const Y = (ft: number) => padT + (1 - (ft - yMin) / Math.max(1, yMax - yMin)) * plotH;
+
+  const line = (get: (p: GraphPoint) => number | null, color: string,
+    w = 2, opacity = 1, dots = false) => {
+    const els: React.ReactNode[] = [];
+    let prev: { i: number; v: number } | null = null;
+    visible.forEach((p, i) => {
+      const v = get(p);
+      if (v == null) { prev = null; return; }
+      if (prev) els.push(<Segment key={`s${i}`} x1={X(prev.i)} y1={Y(prev.v)}
+        x2={X(i)} y2={Y(v)} color={color} width={w} opacity={opacity} />);
+      if (dots) els.push(<Dot key={`d${i}`} x={X(i)} y={Y(v)} color={color} />);
+      prev = { i, v };
+    });
+    return els;
+  };
+
+  const scrub = (e: GestureResponderEvent) => {
+    const x = e.nativeEvent.locationX;
+    setSel(nearestIndex((x - padL) / plotW, visible.length));
+  };
+  const fmtDate = (d: string | null) => d
+    ? new Date(`${d}T12:00:00`).toLocaleDateString('en-US',
+      { month: 'short', day: 'numeric' }) : '—';
+  const dayReadings = selected?.date
+    ? spo2.filter(r => r.timestamp.startsWith(selected.date as string)) : [];
+  const toggle = (k: SeriesKey) => setShow(v => ({ ...v, [k]: !v[k] }));
+
+  return (
+    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 40 }}>
+      <Text style={s.h1}>Graph</Text>
+      <Text style={s.muted}>
+        Recorded sleep &amp; highpoint history, planned days, and
+        acclimatization curves. Solid AA = assumed past from your recorded
+        trend; paler AA = projected future on plan. Drag across the chart.
+      </Text>
+
+      <View style={[s.row, { marginTop: 10 }]}>
+        <Chip label="Whole trip" active={!window14} onPress={() => setWindow14(false)} />
+        <Chip label="Past + 14 days" active={window14} onPress={() => setWindow14(true)} />
+      </View>
+
+      <View
+        onLayout={e => setWidth(e.nativeEvent.layout.width)}
+        onStartShouldSetResponder={() => true}
+        onMoveShouldSetResponder={() => true}
+        onResponderGrant={scrub}
+        onResponderMove={scrub}
+        style={{ height: CH, marginTop: 8, backgroundColor: '#0e2436',
+          borderRadius: 12, borderColor: colors.line, borderWidth: 1,
+          overflow: 'hidden' }}>
+        {yTicks(yMin, yMax).map(t => (
+          <React.Fragment key={t}>
+            <View pointerEvents="none" style={{ position: 'absolute', left: padL,
+              right: padR, top: Y(t), height: 1, backgroundColor: colors.line, opacity: 0.55 }} />
+            <Text style={{ position: 'absolute', left: 2,
+              top: Y(t) - 7, width: padL - 6, textAlign: 'right',
+              color: colors.muted, fontSize: 10 }}>
+              {formatAltitudeAxisFt(t, units)}
+            </Text>
+          </React.Fragment>
+        ))}
+        {/* future shading + today line */}
+        {todayIdx >= 0 && todayIdx < visible.length && (
+          <>
+            <View pointerEvents="none" style={{ position: 'absolute',
+              left: X(todayIdx), right: 0, top: 0, bottom: padB,
+              backgroundColor: '#ffffff', opacity: 0.045 }} />
+            <View pointerEvents="none" style={{ position: 'absolute',
+              left: X(todayIdx), top: 0, bottom: padB, width: 1,
+              backgroundColor: colors.accent, opacity: 0.8 }} />
+            <Text style={{ position: 'absolute',
+              left: X(todayIdx) + 3, top: 3, color: colors.accent, fontSize: 10 }}>
+              today →
+            </Text>
+          </>
+        )}
+        {show.ca && line(p => p.caFt, SERIES.ca.color, 1.5, 0.75)}
+        {show.sa && line(p => p.saFt, SERIES.sa.color, 1.5, 0.9)}
+        {show.plannedMax && line(p => p.plannedMaxFt, SERIES.plannedMax.color, 1.5, 0.8)}
+        {show.plannedSleep && line(p => p.plannedSleepFt, SERIES.plannedSleep.color, 2, 0.9)}
+        {show.prior && prior.length > 0 && prior.slice(0, visible.length).map((p, i, a) =>
+          i === 0 ? null : (
+            <Segment key={`prior${i}`} x1={X(i - 1)} y1={Y(a[i - 1].aaEffectiveFt)}
+              x2={X(i)} y2={Y(p.aaEffectiveFt)} color={SERIES.prior.color}
+              width={1.5} opacity={0.65} />))}
+        {/* AA: past solid, future paler (projected) */}
+        {show.aa && line(p => (p.phase === 'past' ? p.aaEffectiveFt : null),
+          SERIES.aa.color, 3)}
+        {show.aa && line(p => (p.phase === 'future' || p.isToday ? p.aaEffectiveFt : null),
+          SERIES.aa.color, 3, 0.45)}
+        {show.actualMax && line(p => p.actualMaxFt, SERIES.actualMax.color, 2.5, 1, true)}
+        {show.actualSleep && line(p => p.actualSleepFt, SERIES.actualSleep.color, 3, 1, true)}
+        {/* selection */}
+        {selected && (
+          <View pointerEvents="none" style={{ position: 'absolute',
+            left: X(selIdx), top: 0, bottom: padB, width: 1.5,
+            backgroundColor: '#ffffff', opacity: 0.75 }} />
+        )}
+        {visible.map((p, i) => (i % Math.ceil(visible.length / 6 || 1) === 0
+          || i === visible.length - 1) && (
+          <Text key={`x${i}`} style={{ position: 'absolute',
+            left: X(i) - 22, bottom: 4, width: 44, textAlign: 'center',
+            color: colors.muted, fontSize: 10 }}>{fmtDate(p.date)}</Text>
+        ))}
+      </View>
+
+      <View style={[s.row, { marginTop: 10 }]}>
+        {(Object.keys(SERIES) as SeriesKey[])
+          .filter(k => k !== 'prior' || priorId)
+          .map(k => (
+            <Chip key={k} label={`${show[k] ? '●' : '○'} ${SERIES[k].label}`}
+              active={show[k]} onPress={() => toggle(k)} />
+          ))}
+      </View>
+
+      <Text style={s.h2}>Prior trip overlay (AA by trip day)</Text>
+      <View style={s.row}>
+        <Chip label="None" active={!priorId} onPress={() => setPriorId(null)} />
+        {PRIOR_TRIPS.map(t => (
+          <Chip key={t.id} label={t.name.replace(/ \(workbook.*\)/, '')}
+            active={priorId === t.id}
+            onPress={() => { setPriorId(t.id); setShow(v => ({ ...v, prior: true })); }} />
+        ))}
+      </View>
+
+      {selected && (
+        <View style={[s.card, { marginTop: 14 }]}>
+          <Text style={s.body}>
+            {fmtDate(selected.date)}{selected.label ? ` — ${selected.label}` : ''}
+            {selected.isToday ? ' · today' : ''}
+            {' · '}{selected.phase === 'past'
+              ? (selected.recorded ? 'recorded' : 'assumed from plan (no actual logged)')
+              : 'projected on plan'}
+          </Text>
+          <Text style={s.muted}>
+            Recorded sleep {formatAltitudeFt(selected.actualSleepFt, units)} ·
+            highpoint {formatAltitudeFt(selected.actualMaxFt, units)}{'\n'}
+            Planned sleep {formatAltitudeFt(selected.plannedSleepFt, units)} ·
+            max {formatAltitudeFt(selected.plannedMaxFt, units)}{'\n'}
+            AA effective {formatAltitudeFt(selected.aaEffectiveFt, units)} ·
+            sleep allowance {formatAltitudeFt(selected.saFt, units)} ·
+            climb allowance {formatAltitudeFt(selected.caFt, units)}
+          </Text>
+          {dayReadings.length > 0 && (
+            <Text style={[s.muted, { marginTop: 6 }]}>
+              SpO₂ that day: {dayReadings.map(r =>
+                `${r.spo2}% (PI ${r.pi ?? '–'}%, HR ${r.hr ?? '–'})`).join(' · ')}
+            </Text>
+          )}
+        </View>
+      )}
+      <Note>
+        Past AA/SA/CA run on recorded actuals where you logged them and on
+        plan where you didn’t (marked “assumed”); the projection continues
+        that same state into the planned future, so a harder/easier recorded
+        trend shifts the future curves. Planning aid, not a safety verdict —
+        symptoms win.
+      </Note>
+    </ScrollView>
+  );
+}
