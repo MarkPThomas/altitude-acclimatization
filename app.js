@@ -7,7 +7,8 @@ const renderSyncStatus = () => { const el = document.querySelector('#sync-status
 syncEngine.init().then(renderSyncStatus).catch(() => {});
 import { drawChart, drawTripChart, drawFeelingChart, drawSpo2Chart, drawWatchChart,
          normalizeLayers, hitTestNode, hitTestSpo2Point, spo2PointDetail,
-         watchPointDetail, FEELING_CATEGORIES, displayWindow } from './chart.js';
+         watchPointDetail, FEELING_CATEGORIES, displayWindow, daySliderX,
+         indexAtSliderX } from './chart.js';
 import { normalizeTrip, normalizeDay, mergePlannedActual, modelForDays,
          entriesForDate, applyActivityToDay, exportBundle, parseBundle, warpedTripModel,
          tripDisplayName, renameTrip, editDayAltitudes, buildTrip } from './trips.js';
@@ -76,7 +77,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const params = () => ({ correctedDecay: $('#corrected').checked });
 // Day-node query (Mark, Dec 15): hover/tap a sleep/highpoint node for its
-// day detail, click/tap pins it in the readout below the chart. Derived
+// day detail, click/tap pins the tooltip/slider (no persistent readout block). Derived
 // SA/CA/AA are smooth with no nodes. Keyboard: arrows move, Enter pins.
 const pinnedDay = { chart: null, 'trip-chart': null, 'viewer-chart': null };
 let feelingMode = localStorage.getItem('altitude-feeling-mode') || 'stacked';
@@ -88,17 +89,73 @@ function drawPanels() {
   fWrap.hidden = !layers.symptoms || !lastMerged.length;
   if (!fWrap.hidden)
     drawFeelingChart($('#feeling-chart'), lastMerged, checkins,
-      { feelingMode, feelingCategories: feelingCats, selectedIndex });
+      { feelingMode, feelingCategories: feelingCats, selectedIndex, today: localDateStr() });
   const oWrap = $('#spo2-subplot');
   oWrap.hidden = !layers.spo2 || !lastMerged.length;
   if (!oWrap.hidden)
-    drawSpo2Chart($('#spo2-chart'), lastMerged, entries, { selectedIndex });
+    drawSpo2Chart($('#spo2-chart'), lastMerged, entries, { selectedIndex, today: localDateStr() });
   const wWrap = $('#watch-subplot');
   wWrap.hidden = !layers.watch || !lastMerged.length;
   if (!wWrap.hidden)
-    drawWatchChart($('#watch-chart'), lastMerged, checkins, entries, { selectedIndex });
+    drawWatchChart($('#watch-chart'), lastMerged, checkins, entries, { selectedIndex, today: localDateStr() });
+  updateDaySlider();
 }
 const drawFeeling = drawPanels;
+// Vertical day slider (Mark, Dec 15): one draggable scrub line + day-label
+// handle spanning ALL stacked panels (altitude/feeling/SpO2/watch), synced
+// with hover/pin on any panel. Tooltip/pin only — no readout text block.
+function updateDaySlider() {
+  const wrap = $('#stacked-panels'), slider = $('#day-slider');
+  const handle = $('#day-slider-handle'), line = $('#day-slider-line');
+  const geom = $('#trip-chart')._chartGeom;
+  const idx = hoverDay ?? pinnedDay['trip-chart'];
+  if (!geom || !lastMerged.length || idx == null) { slider.hidden = true; return; }
+  const canvasRect = $('#trip-chart').getBoundingClientRect();
+  const wrapRect = wrap.getBoundingClientRect();
+  const x = canvasRect.left - wrapRect.left
+    + daySliderX(idx, geom.n, geom.pad.l, geom.iw);
+  slider.hidden = false;
+  line.style.left = x + 'px'; handle.style.left = x + 'px';
+  const date = lastMerged[idx]?.date || `Day ${idx + 1}`;
+  handle.textContent = date.slice(5);
+  handle.setAttribute('aria-valuemax', String(lastMerged.length - 1));
+  handle.setAttribute('aria-valuenow', String(idx));
+  handle.setAttribute('aria-valuetext', date);
+}
+function setSliderDay(idx, { pin = false } = {}) {
+  if (!lastMerged.length) return;
+  const i = Math.min(lastMerged.length - 1, Math.max(0, idx));
+  hoverDay = i;
+  if (pin) { pinnedDay['trip-chart'] = i; pinnedDay.chart = i; }
+  drawPanels(); renderTrip();
+}
+{
+  const handle = $('#day-slider-handle');
+  let dragging = false;
+  const dayAtClientX = clientX => {
+    const geom = $('#trip-chart')._chartGeom; if (!geom) return null;
+    const r = $('#trip-chart').getBoundingClientRect();
+    return indexAtSliderX(clientX - r.left, geom.n, geom.pad.l, geom.iw);
+  };
+  handle.addEventListener('pointerdown', ev => {
+    dragging = true; handle.setPointerCapture(ev.pointerId);
+    const i = dayAtClientX(ev.clientX); if (i != null) setSliderDay(i);
+    ev.preventDefault();
+  });
+  handle.addEventListener('pointermove', ev => {
+    if (!dragging) return;
+    const i = dayAtClientX(ev.clientX); if (i != null && i !== hoverDay) setSliderDay(i);
+  });
+  const end = ev => { if (!dragging) return; dragging = false;
+    const i = dayAtClientX(ev.clientX); if (i != null) setSliderDay(i, { pin: true }); };
+  handle.addEventListener('pointerup', end);
+  handle.addEventListener('pointercancel', end);
+  handle.addEventListener('keydown', ev => {
+    const cur = hoverDay ?? pinnedDay['trip-chart'] ?? 0;
+    if (ev.key === 'ArrowLeft') { setSliderDay(cur - 1, { pin: true }); ev.preventDefault(); }
+    if (ev.key === 'ArrowRight') { setSliderDay(cur + 1, { pin: true }); ev.preventDefault(); }
+  });
+}
 $('#feeling-categories').innerHTML = FEELING_CATEGORIES.map(c =>
   `<label><input type="checkbox"
    data-feeling-cat="${c.key}" ${feelingCats[c.key] !== false ? 'checked' : ''}
@@ -138,7 +195,7 @@ function attachPanelQuery(canvasId, tooltipId, geomKey) {
   canvas.addEventListener('pointerdown', ev => {
     const idx = dayAt(ev); if (idx == null) return;
     pinnedDay['trip-chart'] = idx; pinnedDay.chart = idx;
-    drawPanels(); showReadout($('#trip-chart')); showReadout($('#chart'));
+    drawPanels(); 
     renderTrip();
   });
 }
@@ -167,7 +224,7 @@ function attachPointQuery(canvasId, tooltipId, geomKey, pointsKey, detailFn) {
     const pt = hitTestSpo2Point(canvas[pointsKey],
       ev.clientX - r.left, ev.clientY - r.top, 40);
     if (pt) { pinnedDay['trip-chart'] = pt.index; pinnedDay.chart = pt.index;
-      showReadout($('#trip-chart')); showReadout($('#chart')); }
+      }
     drawPanels(); renderTrip();
   });
 }
@@ -175,16 +232,6 @@ attachPointQuery('#spo2-chart', '#spo2-tooltip', '_spo2Geom', '_spo2Points', spo
 attachPointQuery('#watch-chart', '#watch-tooltip', '_watchGeom', '_watchPoints', watchPointDetail);
 const detailHtml = d => d ? `<div class="tt-title">${esc(d.title)}</div>`
   + d.lines.map(l => `<div>${esc(l)}</div>`).join('') : '';
-function showReadout(canvas) {
-  const readout = document.querySelector(
-    `#${canvas.id === 'chart' ? 'chart' : canvas.id === 'viewer-chart' ? 'viewer' : 'trip'}-readout`);
-  const details = canvas._dayDetails || [];
-  const idx = pinnedDay[canvas.id] ?? (details.length - 1);
-  readout.innerHTML = details[idx]
-    ? detailHtml(details[idx])
-      + `<div class="mut">${pinnedDay[canvas.id] != null ? 'Pinned day — click another node to move, click empty chart to unpin.' : 'Latest day — hover/tap a node to query, click to pin.'}</div>`
-    : '';
-}
 function attachNodeQuery(canvas, tooltip) {
   const pos = ev => { const r = canvas.getBoundingClientRect();
     return { x: ev.clientX - r.left, y: ev.clientY - r.top, w: r.width }; };
@@ -218,7 +265,6 @@ function attachNodeQuery(canvas, tooltip) {
     const node = hitTestNode(canvas._dayNodes, x, y, 28);
     pinnedDay[canvas.id] = node ? node.index : null;
     if (node) showTip(node, x, y, w);
-    showReadout(canvas);
     renderTrip(); // redraw with selection ring (no-op redraw if no trips)
     if (!trips.length) render();
   });
@@ -228,8 +274,7 @@ function attachNodeQuery(canvas, tooltip) {
     ev.preventDefault();
     const cur = pinnedDay[canvas.id] ?? (details.length - 1);
     if (ev.key === 'ArrowLeft') pinnedDay[canvas.id] = Math.max(0, cur - 1);
-    if (ev.key === 'ArrowRight') pinnedDay[canvas.id] = Math.min(details.length - 1, cur + 1);
-    showReadout(canvas); renderTrip(); if (!trips.length) render();
+    if (ev.key === 'ArrowRight') pinnedDay[canvas.id] = Math.min(details.length - 1, cur + 1); renderTrip(); if (!trips.length) render();
   });
 }
 attachNodeQuery($('#chart'), $('#chart-tooltip'));
@@ -286,20 +331,21 @@ function renderTrip() {
   if (!trip) {
     $('#trip-meta').textContent = 'No planned trip selected — model runs on logged entries/actuals only.';
     $('#trip-days').innerHTML = ''; lastMerged = []; drawPanels();
-    drawChart($('#chart'), modelRows(), entries, { layers, units, checkins,
+    drawChart($('#chart'), modelRows(), entries, { layers, units, checkins, today: localDateStr(),
       selectedIndex: pinnedDay.chart });
-    showReadout($('#chart')); renderViewer(); renderBuilder(); return;
+    renderViewer(); renderBuilder(); return;
   }
   const { merged, plannedModel, warpedModel: mergedModel } = mergedForTrip(trip);
   // Display starts at trip start; pre-trip baseline remains in computation.
-  const win = displayWindow(merged);
+  const win = displayWindow(merged, { prior: trip.kind === 'prior' });
   drawTripChart($('#trip-chart'), win.merged, plannedModel, mergedModel, entries, checkins,
-    { layers, units, selectedIndex: hoverDay ?? pinnedDay['trip-chart'] });
-  drawChart($('#chart'), modelRows(), entries, { layers, units, checkins,
+    { layers, units, today: localDateStr(), displayStartIndex: win.startIndex, selectedIndex: hoverDay ?? pinnedDay['trip-chart'] });
+  drawChart($('#chart'), modelRows(), entries, { layers, units, checkins, today: localDateStr(),
     selectedIndex: pinnedDay.chart,
+    displayStartIndex: win.startIndex,
     tripOverlay: { merged: win.merged, plannedModel, warpedModel: mergedModel, name: trip.name } });
   lastMerged = win.merged; drawPanels();
-  showReadout($('#trip-chart')); showReadout($('#chart'));
+  
   const lastP = plannedModel.at(-1), lastM = mergedModel.at(-1);
   $('#trip-meta').textContent =
     `${tripDisplayName(trip)} · ${trip.startDate || 'dates unknown'} → ${trip.endDate || ''} · ` +
@@ -320,11 +366,11 @@ function renderViewer() {
   $('#viewer-trip-distinguisher').value = trip?.distinguisher || '';
   if (!trip) { $('#viewer-meta').textContent = 'No trips yet.'; $('#viewer-days').innerHTML = ''; return; }
   const { merged, plannedModel, warpedModel } = mergedForTrip(trip);
-  const win = displayWindow(merged);
+  const win = displayWindow(merged, { prior: trip.kind === 'prior' });
   if (activeTab === 'viewer')
     drawTripChart($('#viewer-chart'), win.merged, plannedModel, warpedModel, entries, checkins,
-      { layers, units, selectedIndex: pinnedDay['viewer-chart'] });
-  showReadout($('#viewer-chart'));
+      { layers, units, today: localDateStr(), displayStartIndex: win.startIndex, selectedIndex: pinnedDay['viewer-chart'] });
+  
   const last = warpedModel.at(-1);
   $('#viewer-meta').textContent = `${tripDisplayName(trip)} · ${merged.length} days · `
     + `${merged.filter(r => r.hasActual).length} actual · `
@@ -467,7 +513,7 @@ function render() {
   const rows = modelRows();
   if (!trips.length) { drawChart($('#chart'), rows, entries,
     { layers, units, checkins, selectedIndex: pinnedDay.chart });
-    showReadout($('#chart')); }
+    }
   const last = rows.at(-1);
   $('#model-summary').textContent = last
     ? `Latest logged-entry model day ${last.day}: SA can sleep at ${fmtAlt(last.saFt)} · CA can climb to ${fmtAlt(last.caFt)} · AA effective ${fmtAlt(last.aaEffectiveFt)} (${last.correctedDecay ? 'corrected' : 'legacy'} decay).`
@@ -712,7 +758,7 @@ $('#entry-form').addEventListener('submit', async ev => {
 function setNow() { const el = document.querySelector('[name=timestamp]');
   el.value = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   const d = document.querySelector('#day-form [name=date]');
-  if (d && !d.value) d.value = new Date().toISOString().slice(0, 10); }
+  if (d && !d.value) d.value = localDateStr(); } // local, not UTC
 setNow();
 $('#corrected').addEventListener('change', render);
 $('#seed').onclick = loadSeed;
@@ -770,6 +816,14 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
   await refresh();
   if (!entries.length) { try { await loadSeed(); } catch { render(); } }
   if (!trips.length) { try { await loadTripSeed(); } catch { /* offline seed unavailable */ } }
+  // SF final day seed fix: workbook sleep 0 / max 8000 was cabin altitude;
+  // home is ~50/50, cabin excluded (as Dec 11). Only the stale seed row.
+  try {
+    const sf = days.find(d => d.id === 'sa2026-planned-2027-01-24'
+      && d.sleepFt === 0 && d.maxFt === 8000);
+    if (sf) { await store.days.put({ ...sf, sleepFt: 50, maxFt: 50,
+      notes: 'Home ~50 ft; flight cabin altitude excluded.' }); await refresh(); }
+  } catch { /* best-effort */ }
   // Existing preview DBs: backfill Dec 1-15 actual seed once (idempotent).
   try {
     const toApply = seedActualsToApply(days.filter(

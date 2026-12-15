@@ -29,10 +29,8 @@ li{margin:8px 0}.legend span{margin-right:14px;font-size:.9rem}
 .node-tooltip{position:absolute;z-index:5;pointer-events:none;max-width:min(340px,90%);
  background:var(--card);color:var(--fg);border:1px solid #8888;border-radius:10px;
  padding:10px 12px;font-size:.88rem;box-shadow:0 6px 24px #0008}
-.node-tooltip .tt-title,.node-readout .tt-title{font-weight:700;margin-bottom:4px}
-.node-tooltip div,.node-readout div{margin:2px 0}
-.node-readout{border:1px solid #8886;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:.92rem}
-.node-readout:empty{display:none}
+.node-tooltip .tt-title{font-weight:700;margin-bottom:4px}
+.node-tooltip div{margin:2px 0}
 #trip-days table{border-collapse:collapse;width:100%;font-size:.88rem}
 #trip-days th,#trip-days td{border-bottom:1px solid #8885;padding:6px 8px;text-align:left;vertical-align:top}
 canvas.subplot{height:180px}
@@ -54,3 +52,12 @@ canvas.subplot{height:180px}
 .legend-swatch.area{height:9px;border-top:0;background:linear-gradient(to top,var(--sw) 55%,transparent 55%);opacity:.8}
 .legend-marker{font-size:.8rem;vertical-align:middle}
 #feeling-categories .legend-swatch{width:20px}
+
+#stacked-panels{position:relative}
+.panel-head{margin:10px 0 2px;font-size:.9rem;color:var(--mut)}
+#day-slider{position:absolute;inset:0;pointer-events:none;z-index:6}
+#day-slider-line{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff;opacity:.9;box-shadow:0 0 0 1px #0006}
+#day-slider-handle{position:absolute;top:0;transform:translateX(-50%);pointer-events:auto;cursor:ew-resize;
+ min-width:52px;min-height:30px;padding:4px 10px;border-radius:999px;background:#fff;color:#101418;
+ font-weight:700;font-size:.85rem;box-shadow:0 2px 10px #0008;touch-action:none;margin:0}
+#day-slider-handle:focus{outline:3px solid var(--acc);outline-offset:2px}

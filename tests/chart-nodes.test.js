@@ -86,13 +86,15 @@ test('day detail: sleep+highpoint, planned vs recorded, SpO2/feeling/source', ()
   assert.doesNotMatch(future.lines.join('\n'), /No SpO2/);
 });
 
-test('UI wiring: tooltip + pin readout + accessible table, no day list', () => {
+test('UI wiring: tooltip + pin slider, NO readout block, accessible table', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
   const chart = readFileSync(new URL('../chart.js', import.meta.url), 'utf8');
-  for (const id of ['chart-tooltip', 'trip-tooltip', 'chart-readout',
-                    'trip-readout', 'trip-days-details'])
+  for (const id of ['chart-tooltip', 'trip-tooltip', 'trip-days-details',
+                    'day-slider-handle'])
     assert.ok(html.includes(`id="${id}"`), id);
+  assert.ok(!html.includes('node-readout')); // Mark: no persistent text block
+  assert.ok(!app.includes('showReadout'));
   assert.match(html, /Day table \(accessible alternative to node query\)/);
   assert.match(html, /filled = recorded · hollow = planned · half = assumed/);
   assert.match(app, /hitTestNode\(canvas\._dayNodes/);

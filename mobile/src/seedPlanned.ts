@@ -502,8 +502,8 @@ export const SEED_PLANNED_DAYS: TripDay[] = [
   "date": "2027-01-24",
   "label": "SF, CA",
   "activity": "Flight",
-  "sleepFt": 0,
+  "sleepFt": 50,
   "source": "workbook-seed",
-  "maxFt": 8000
+  "maxFt": 50
  }
 ];

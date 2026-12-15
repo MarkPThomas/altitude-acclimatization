@@ -634,12 +634,12 @@
      "date": "2027-01-24",
      "label": "SF, CA",
      "activity": "Flight",
-     "sleepFt": 0,
-     "maxFt": 8000,
-     "modelLongSleepFt": 0,
-     "modelLongMaxFt": 8000,
+     "sleepFt": 50,
+     "maxFt": 50,
+     "modelLongSleepFt": 50,
+     "modelLongMaxFt": 50,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "Home ~50 ft; flight cabin altitude excluded (workbook had sleep 0 / max 8000 cabin)."
     }
    ],
    "actualDays": [

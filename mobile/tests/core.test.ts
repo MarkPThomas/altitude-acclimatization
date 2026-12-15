@@ -302,7 +302,7 @@ test('graph: prior trips overlay series + Leadville seed visible', () => {
   assert.deepEqual(PRIOR_TRIPS.map(t => t.id),
     ['denali', 'peru', 'mexico-orizaba', 'ca14ers', 'africa']);
   const denali = priorTripAaSeries(PRIOR_TRIPS[0].days);
-  assert.equal(denali.length, 26);
+  assert.equal(denali.length, 24); // smart-trimmed tail 5000x3 -> 1
   assert.ok(denali.every(p => Number.isFinite(p.aaEffectiveFt)));
   assert.ok(Math.max(...denali.map(p => p.aaEffectiveFt)) > 10000);
   assert.equal(SEED_ACTUAL_DAYS.length, 15);
@@ -585,4 +585,22 @@ test('overnight HRV/resting HR + spo2 detail, blank until data', () => {
     spo2: 91, pi: 5.2, hr: 77, suspect: false, shape: 'diamond',
     contextLabel: 'midday', context: 'awake', timestamp: '2026-12-14T13:41' });
   assert.match(d.lines.join(' '), /pulse HR 77 bpm · PI 5\.2%/);
+});
+
+import { smartTrimRange } from '../src/core/graph.ts';
+test('smart trim prior trips display, model full series', () => {
+  const expect: Record<string, [number, number]> = {
+    denali: [26, 24], peru: [50, 41], 'mexico-orizaba': [26, 16],
+    ca14ers: [48, 43], africa: [50, 41] };
+  for (const t of PRIOR_TRIPS) {
+    const trim = smartTrimRange(t.days.map(([sleepFt, maxFt]) =>
+      ({ sleepFt, maxFt })));
+    assert.equal(t.days.length, expect[t.id][0], t.id);
+    assert.equal(trim.end - trim.start, expect[t.id][1], t.id);
+    assert.equal(priorTripAaSeries(t.days).length, expect[t.id][1], t.id);
+  }
+  const lead = smartTrimRange([{ sleepFt: 0, maxFt: 0 },
+    { sleepFt: 5000, maxFt: 8000 }, { sleepFt: 0, maxFt: 0 },
+    { sleepFt: 9000, maxFt: 9000 }]);
+  assert.deepEqual([lead.start, lead.end], [1, 4]); // internal zero stays
 });

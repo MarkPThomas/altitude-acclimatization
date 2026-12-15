@@ -218,7 +218,7 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
     return { yMin: range.min, yMax: range.max };
   }, [visible, show, prior]);
 
-  const padL = 44, padR = 8, padT = 22, padB = 32; // no right axis: SpO2 own panel
+  const padL = 44, padR = 8, padT = 22, padB = 48; // today label own row below date labels // no right axis: SpO2 own panel
   const plotW = Math.max(50, width - padL - padR);
   const plotH = CH - padT - padB;
   const X = (i: number) => padL + (visible.length <= 1 ? plotW / 2
@@ -279,7 +279,7 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
     visibleIndex: visible.findIndex(p => p.index === n.index) }));
 
   // Feeling subplot geometry: same X/day axis as altitude chart, 1–5 y.
-  const FH = 162, fPadT = 20, fPadB = 32, fPlotH = FH - fPadT - fPadB;
+  const FH = 178, fPadT = 20, fPadB = 48, fPlotH = FH - fPadT - fPadB;
   const fY = (v: number) => fPadT + (1 - (v - 1) / 4) * fPlotH;
   const feeling = feelingSeries(checkins, visible.map(p => p.date),
     { mode: feelingMode, categories: feelingCats });
@@ -287,7 +287,7 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
     : (xIndex / (visible.length - 1)) * plotW);
   const todayVis = todayAxisIndex(visible.map(p => p.date), today);
   // Blood-oxygen panel geometry: same X/day axis, own 70–100 axis.
-  const OH = 150, oPadT = 20, oPadB = 32, oPlotH = OH - oPadT - oPadB;
+  const OH = 166, oPadT = 20, oPadB = 48, oPlotH = OH - oPadT - oPadB;
   const spo2Panel = spo2Series(spo2, visible.map(p => p.date));
   const watchPanel = watchSeries(checkins, [], visible.map(p => p.date));
   const wY = (v: number, r: { min: number; max: number }) =>
@@ -312,7 +312,7 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
       <View key={`${keyPrefix}${i}`} pointerEvents="none" style={{
         position: 'absolute',
         left: Math.min(Math.max(X(i) - 22, padL - 22), width - padR - 44),
-        bottom: 4, width: 44, alignItems: 'center',
+        bottom: hl ? 2 : 20, width: 44, alignItems: 'center',
         ...(hl ? { backgroundColor: colors.accent, borderRadius: 6,
           paddingVertical: 1 } : {}) }}>
         <Text style={{ color: hl ? '#14202a' : colors.muted, fontSize: 10,
@@ -476,11 +476,19 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
             selected={n.visibleIndex === selIdx} />
         ))}
         {/* selection */}
-        {selected && (
+        {selected && (<>
           <View pointerEvents="none" style={{ position: 'absolute',
-            left: X(selIdx), top: 0, bottom: padB, width: 1.5,
-            backgroundColor: '#ffffff', opacity: 0.75 }} />
-        )}
+            left: X(selIdx), top: 0, bottom: padB, width: 2,
+            backgroundColor: '#ffffff', opacity: 0.9 }} />
+          <View pointerEvents="none" style={{ position: 'absolute',
+            left: Math.min(Math.max(X(selIdx) - 28, padL - 28), width - padR - 56),
+            top: 0, width: 56, alignItems: 'center',
+            backgroundColor: '#ffffff', borderRadius: 999, paddingVertical: 3 }}>
+            <Text style={{ color: '#101418', fontSize: 11, fontWeight: '700' }}>
+              {selected.date ? selected.date.slice(5) : `Day ${selIdx + 1}`}
+            </Text>
+          </View>
+        </>)}
         {axisLabels('x')}
       </View>
 
@@ -779,22 +787,6 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
         ))}
       </View>
 
-      {selected && (() => {
-        const detail = buildDayDetail(selected, {
-          entries: spo2.map(r => ({ ...r, notes: r.note,
-            contextCategory: r.context })),
-          checkins, units });
-        return (
-          <View style={[s.card, { marginTop: 14 }]}>
-            <Text style={s.body}>{detail.title}</Text>
-            <Text style={s.muted}>{detail.lines.join('\n')}</Text>
-            {spo2Panel.points.filter(pt => pt.index === selIdx).map((pt, i) => (
-              <Text key={`spd${i}`} style={s.muted}>
-                {spo2PointDetail(pt).lines.join(' · ')}
-              </Text>))}
-          </View>
-        );
-      })()}
       <Note>
         Past SA/CA run on recorded actuals where you logged them and on
         plan where you didn’t (marked “assumed”); the projection continues

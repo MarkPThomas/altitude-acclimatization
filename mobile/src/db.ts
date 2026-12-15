@@ -61,6 +61,11 @@ export function getDb(): Promise<SQLite.SQLiteDatabase> {
         d.id, d.tripId, d.kind, d.date, d.label, d.activity ?? '',
         d.sleepFt, d.maxFt, 'workbook-seed', '');
     }
+    // SF final-day seed fix: cabin 0/8000 -> home 50/50 (stale seed only).
+    await db.runAsync(
+      `UPDATE days SET sleepFt=50, maxFt=50,
+         notes='Home ~50 ft; flight cabin altitude excluded.'
+       WHERE id='sa2026-planned-2027-01-24' AND sleepFt=0 AND maxFt=8000`);
     return db;
   })();
   return dbPromise;

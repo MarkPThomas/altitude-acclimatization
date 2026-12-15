@@ -291,17 +291,47 @@ export function spo2AxisRange(values: (number | null | undefined)[]):
   return { min, max: 100, ticks, label: `SpO₂ % (${min}–100)` };
 }
 
+/** Smart trim prior-trip DISPLAY (Mark, Dec 15; mirror PWA smartTrimRange):
+ *  trim leading/trailing sea-level/zero placeholder days (sleep+max <=300)
+ *  and repeated identical sleep==max home-base tails (keep one). Model
+ *  still simulates the full series; only display is trimmed. */
+export function smartTrimRange(
+  days: { sleepFt?: number | null; maxFt?: number | null }[],
+): { start: number; end: number; trimmedLeading: number;
+     trimmedTrailing: number } {
+  const vals = days.map(d => ({ sleep: d.sleepFt ?? null, max: d.maxFt ?? null,
+    meaningful: Math.max(d.sleepFt ?? 0, d.maxFt ?? 0) > 300 }));
+  let start = vals.findIndex(v => v.meaningful);
+  if (start < 0) return { start: 0, end: vals.length,
+    trimmedLeading: 0, trimmedTrailing: 0 };
+  let end = vals.length;
+  while (end > start && !vals[end - 1].meaningful) end--;
+  const run = (from: number, dir: number) => { let n = 0; const v = vals[from];
+    if (!v || v.sleep == null || v.sleep !== v.max) return 0;
+    for (let i = from; i >= start && i < end; i += dir) {
+      if (vals[i].sleep !== v.sleep || vals[i].max !== v.max) break; n++; }
+    return n; };
+  const lead = run(start, 1); if (lead >= 3) start += lead - 1;
+  const trail = run(end - 1, -1); if (trail >= 3) end -= trail - 1;
+  return { start, end, trimmedLeading: start,
+    trimmedTrailing: vals.length - end };
+}
+
 /** SA/CA/AA curves for a prior/selected trip, by trip-day index (overlay
- *  against the model). SA/CA are the decision curves; AA secondary. */
+ *  against the model). SA/CA are the decision curves; AA secondary.
+ *  Display smart-trimmed; simulation runs full series first. */
 export function priorTripAaSeries(
   days: [number, number, number][], params: Partial<ModelParams> = {},
 ): { index: number; sleepFt: number; maxFt: number; aaEffectiveFt: number;
   saFt: number; caFt: number }[] {
   const rows = simulate(days.map(([sleepFt, maxFt, exertion]) =>
     ({ sleepFt, maxFt, exertion: exertion ?? 1, hours: 8 })), params);
-  return rows.map((r, i) => ({ index: i, sleepFt: days[i][0],
-    maxFt: days[i][1], aaEffectiveFt: r.aaEffectiveFt,
-    saFt: r.saFt, caFt: r.caFt }));
+  const trim = smartTrimRange(days.map(([sleepFt, maxFt]) =>
+    ({ sleepFt, maxFt })));
+  return rows.slice(trim.start, trim.end).map((r, j) => {
+    const i = trim.start + j;
+    return { index: j, sleepFt: days[i][0], maxFt: days[i][1],
+      aaEffectiveFt: r.aaEffectiveFt, saFt: r.saFt, caFt: r.caFt }; });
 }
 
 /** Nice y-axis ticks (ft) between min and max, ~5 lines. */
