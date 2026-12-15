@@ -4,7 +4,9 @@
 <title>Altitude / Acclimatization</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg">
 <meta name="theme-color" content="#101418"><link rel="stylesheet" href="styles.css"></head>
-<body><header><h1>Altitude / Acclimatization</h1>
+<body><header><div class="header-row"><h1>Altitude / Acclimatization</h1>
+<button type="button" id="units-toggle" class="secondary" aria-label="Toggle units between Imperial and SI"
+ title="Swap all altitudes between ft and m (also mi/km, °F/°C)">Imperial · ft</button></div>
 <p class="mut">Offline-first log + spreadsheet model. SpO<sub>2</sub> is one signal among several — symptoms and trends override any single number. <span id="store-kind"></span></p></header>
 <main>
 <div id="due-banner" class="banner" role="status" hidden></div>
@@ -18,7 +20,7 @@ row. Under 30 seconds; partial saves count.</p>
 <button type="button" data-context="evening">Evening</button></div>
 <div class="grid">
 <div><label>Date</label><input type="date" id="checkin-date"></div>
-<div><label>Altitude ft (editable)</label><input type="number" step="1" id="checkin-altitude"></div>
+<div><label>Altitude <span class="alt-unit">ft</span> (editable)</label><input type="number" step="1" id="checkin-altitude" data-altitude-input></div>
 </div><p class="mut" id="checkin-altitude-source"></p>
 <div id="checkin-items"></div>
 <label>Note (optional)</label><input id="checkin-note" placeholder="cold fingers, big day tomorrow…">
@@ -73,8 +75,8 @@ morning/midday/evening offset within each day</span></p>
 <section class="card"><h2>Log actual day</h2><form id="day-form"><div class="grid">
 <div><label>Date</label><input type="date" name="date" required></div>
 <div><label>Label / camp</label><input name="label" placeholder="Cotopaxi Refuge"></div>
-<div><label>Sleep altitude ft</label><input type="number" step="1" name="sleepFt"></div>
-<div><label>Day max ft</label><input type="number" step="1" name="maxFt"></div>
+<div><label>Sleep altitude <span class="alt-unit">ft</span></label><input type="number" step="1" name="sleepAlt" data-altitude-input></div>
+<div><label>Day max <span class="alt-unit">ft</span></label><input type="number" step="1" name="maxAlt" data-altitude-input></div>
 <div><label>Source</label><select name="source"><option>manual</option><option>garmin</option><option>phone</option></select></div>
 <div><label>Exertion X</label><input type="number" step="0.25" name="exertion" value="1"></div>
 <div><label>Hours at altitude t</label><input type="number" step="0.5" name="hours" value="8"></div>
@@ -105,10 +107,9 @@ morning/midday/evening offset within each day</span></p>
 <div><label>SpO2 %</label><input type="number" step="0.1" min="40" max="100" name="spo2"></div>
 <div><label>PI %</label><input type="number" step="0.1" min="0" name="pi"></div>
 <div><label>HR bpm</label><input type="number" step="1" name="hr"></div>
-<div><label>Altitude ft</label><input type="number" step="1" name="altitudeFt"></div>
-<div><label>Altitude m</label><input type="number" step="1" name="altitudeM"></div>
-<div><label>Sleep altitude ft</label><input type="number" step="1" name="sleepFt"></div>
-<div><label>Day max ft</label><input type="number" step="1" name="maxFt"></div>
+<div><label>Altitude <span class="alt-unit">ft</span></label><input type="number" step="1" name="altitude" data-altitude-input></div>
+<div><label>Sleep altitude <span class="alt-unit">ft</span></label><input type="number" step="1" name="sleepAlt" data-altitude-input></div>
+<div><label>Day max <span class="alt-unit">ft</span></label><input type="number" step="1" name="maxAlt" data-altitude-input></div>
 <div><label>Sleep amount</label><input name="sleepAmount" placeholder="7h30 / 7.5"></div>
 <div><label>Sleep score</label><input type="number" step="1" name="sleepScore"></div>
 <div><label>Sleep quality</label><input name="sleepQuality" placeholder="poor / good"></div>

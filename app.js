@@ -6,6 +6,9 @@ import { normalizeTrip, normalizeDay, mergePlannedActual, modelForDays,
 import { parseActivityFile } from './importers.js';
 import { detectBarometer, readBarometerOnce, readGpsAltitude,
          pressureToAltitudeM } from './altimeter.js';
+import { normalizeUnitSystem, toggleUnitSystem, unitLabels, formatAltitudeFt,
+         formatAltitudeM, formatAltitudePairFt, ftToAltitudeInput,
+         altitudeInputToFt, convertAltitudeInput } from './units.js';
 import { CONTEXTS, CHECKIN_ITEMS, itemsForContext, scoreCheckin, normalizeCheckin,
          normalizePromptTimes, dueCheckins, suggestedContext, altitudeForDate,
          checkinsForDate, checkinsToCsv, isCheckinCsvHeader, localDateStr } from './checkins.js';
@@ -15,6 +18,24 @@ const $ = s => document.querySelector(s);
 $('#store-kind').textContent = `Storage: ${store.entries.kind}.`;
 let entries = [], trips = [], days = [], activities = [], checkins = [], currentTripId = null;
 let promptTimes = normalizePromptTimes();
+let units = normalizeUnitSystem(localStorage.getItem('altitude-units'));
+const fmtAlt = ft => formatAltitudeFt(ft, units);
+function applyUnitsUI() {
+  const l = unitLabels(units);
+  $('#units-toggle').textContent = `${l.system} · ${l.altitude}`;
+  document.querySelectorAll('.alt-unit').forEach(el => el.textContent = l.altitude);
+}
+async function setUnits(next, { convertInputs = true } = {}) {
+  const prev = units; units = normalizeUnitSystem(next);
+  if (convertInputs && prev !== units)
+    document.querySelectorAll('[data-altitude-input]').forEach(el => {
+      if (el.value !== '') el.value = convertAltitudeInput(el.value, prev, units); });
+  localStorage.setItem('altitude-units', units);
+  applyUnitsUI(); render(); renderCheckinForm();
+  try { await store.settings.put({ id: 'units', units }); } catch { /* localStorage kept */ }
+}
+$('#units-toggle').onclick = () => setUnits(toggleUnitSystem(units));
+applyUnitsUI();
 let ciContext = 'morning', ciAnswers = {}, ciEditingId = null, ciAltitudeTouched = false;
 const notifiedDue = new Set();
 const esc = s => String(s ?? '').replace(/[&<>"']/g,
@@ -44,19 +65,19 @@ function renderTrip() {
   const mergedModel = modelForDays(merged, params());
   drawTripChart($('#trip-chart'), merged, plannedModel, mergedModel, entries, checkins,
     { showAA: $('#show-aa').checked, showSpo2: $('#show-spo2').checked,
-      showSymptoms: $('#show-symptoms').checked });
+      showSymptoms: $('#show-symptoms').checked, units });
   const lastP = plannedModel.at(-1), lastM = mergedModel.at(-1);
   $('#trip-meta').textContent =
     `${trip.kind} · ${trip.startDate || 'dates unknown'} → ${trip.endDate || ''} · ` +
     `${merged.length} days, ${merged.filter(r => r.hasActual).length} actual logged · ` +
-    (lastP ? `AA planned end ${Math.round(lastP.aaEffectiveFt)} ft, SA ${Math.round(lastP.saFt)} ft` : '') +
-    (lastM && actual.length ? ` · AA actual-merged end ${Math.round(lastM.aaEffectiveFt)} ft` : '') +
+    (lastP ? `AA planned end ${fmtAlt(lastP.aaEffectiveFt)}, SA ${fmtAlt(lastP.saFt)}` : '') +
+    (lastM && actual.length ? ` · AA actual-merged end ${fmtAlt(lastM.aaEffectiveFt)}` : '') +
     ` · Source: ${trip.source} ${trip.notes || ''}`;
   $('#trip-days').innerHTML = '<ul>' + merged.map(r => {
     const linked = entriesForDate(entries, r.date);
     return `<li><strong>${esc(r.date || ('day ' + ((r.dayIndex ?? r.index) + 1)))}</strong>
-      ${esc(r.label)} — planned sleep/max ${r.plannedSleepFt ?? '–'}/${r.plannedMaxFt ?? '–'} ft
-      ${r.hasActual ? `· <strong>actual ${r.actualSleepFt ?? '–'}/${r.actualMaxFt ?? '–'} ft (${esc(r.source)})</strong>` : ''}
+      ${esc(r.label)} — planned sleep/max ${formatAltitudePairFt(r.plannedSleepFt, r.plannedMaxFt, units)}
+      ${r.hasActual ? `· <strong>actual ${formatAltitudePairFt(r.actualSleepFt, r.actualMaxFt, units)} (${esc(r.source)})</strong>` : ''}
       ${linked.length ? `· SpO2: ${linked.map(e => `${e.spo2 ?? '–'}%${piQuality(e.pi) === 'suspect' ? ' (PI suspect)' : ''}`).join(', ')}` : ''}
       ${checkinsForDate(checkins, r.date).length ? `· feel: ${checkinsForDate(checkins, r.date).map(c => `${c.context} ${c.composite?.toFixed(1) ?? '–'}`).join(' · ')}` : ''}
       ${r.actual?.notes ? '<br><span class="mut">' + esc(r.actual.notes) + '</span>' : ''}</li>`;
@@ -67,7 +88,7 @@ function ciAltitudeAutofill() {
   if (ciAltitudeTouched) return;
   const date = $('#checkin-date').value;
   const a = altitudeForDate(days, date, currentTripId);
-  $('#checkin-altitude').value = a.altitudeFt ?? '';
+  $('#checkin-altitude').value = ftToAltitudeInput(a.altitudeFt, units);
   $('#checkin-altitude-source').textContent = a.altitudeFt != null
     ? `Altitude from ${a.altitudeSource}${a.label ? ' (' + a.label + ')' : ''} — edit if wrong.`
     : 'No planned/actual day for this date — altitude optional, type it if known.';
@@ -120,7 +141,7 @@ function renderCheckins() {
     String(b.date + b.timestamp).localeCompare(String(a.date + a.timestamp))).slice(0, 14);
   $('#checkins').innerHTML = recent.map(c => `<li><strong>${esc(c.date)} ${esc(c.context)}</strong>
     composite ${c.composite?.toFixed(1) ?? '–'}/5 (${c.answered}/${c.total})
-    ${c.altitudeFt != null ? `· ${c.altitudeFt} ft` : ''}
+    ${c.altitudeFt != null ? `· ${fmtAlt(c.altitudeFt)}` : ''}
     ${Object.entries(c.answers).filter(([, v]) => v >= 4)
       .map(([k, v]) => `· ${esc(CHECKIN_ITEMS.find(i => i.key === k)?.label || k)} ${v}`).join('')}
     ${c.note ? '<br><span class="mut">' + esc(c.note) + '</span>' : ''}
@@ -133,7 +154,7 @@ function renderCheckins() {
     const c = checkins.find(x => x.id === b.dataset.ciEdit); if (!c) return;
     ciContext = c.context; ciAnswers = { ...c.answers }; ciEditingId = c.id;
     ciAltitudeTouched = true;
-    $('#checkin-date').value = c.date; $('#checkin-altitude').value = c.altitudeFt ?? '';
+    $('#checkin-date').value = c.date; $('#checkin-altitude').value = ftToAltitudeInput(c.altitudeFt, units);
     $('#checkin-note').value = c.note || '';
     $('#checkin-status').textContent = `Editing ${c.date} ${c.context} — save overwrites it.`;
     renderCheckinForm();
@@ -141,24 +162,24 @@ function renderCheckins() {
 }
 function render() {
   const rows = modelRows();
-  drawChart($('#chart'), rows, entries);
+  drawChart($('#chart'), rows, entries, { units });
   const last = rows.at(-1);
   $('#model-summary').textContent = last
-    ? `Latest logged-entry model day ${last.day}: AA effective ${Math.round(last.aaEffectiveFt)} ft, SA ${Math.round(last.saFt)} ft, CA ${Math.round(last.caFt)} ft, AD_sleep ${Math.round(last.adSleep_ft)} ft (${last.correctedDecay ? 'corrected' : 'legacy'} decay).`
+    ? `Latest logged-entry model day ${last.day}: AA effective ${fmtAlt(last.aaEffectiveFt)}, SA ${fmtAlt(last.saFt)}, CA ${fmtAlt(last.caFt)}, AD_sleep ${fmtAlt(last.adSleep_ft)} (${last.correctedDecay ? 'corrected' : 'legacy'} decay).`
     : 'No altitude entries yet.';
   $('#entries').innerHTML = entries.map(e => `<li><strong>${esc(e.timestamp || e.datetimeLabel || '')}</strong>
     ${esc(e.location || '')} ${esc(e.contextCategory || '')} — SpO2 ${e.spo2 ?? '–'}%
     PI ${e.pi ?? '–'}% ${piQuality(e.pi) === 'suspect' ? '<span class="suspect">PI suspect (&lt;3%)</span>' : ''}
-    HR ${e.hr ?? '–'} · ${e.altitudeFt ?? '–'} ft ${e.symptoms ? '· ' + esc(e.symptoms) : ''}
+    HR ${e.hr ?? '–'} · ${fmtAlt(e.altitudeFt)} ${e.symptoms ? '· ' + esc(e.symptoms) : ''}
     ${e.notes ? '<br><span class="mut">' + esc(e.notes) + '</span>' : ''}
     <button class="secondary" data-del="${esc(e.id)}">Delete</button></li>`).join('')
     || '<li class="mut">None yet.</li>';
   document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
     await store.entries.remove(b.dataset.del); await refresh(); });
   $('#activities').innerHTML = activities.map(a => `<li><strong>${esc(a.date || '')}</strong>
-    ${esc(a.name)} (${esc(a.format)}) — max ${a.maxFt != null ? Math.round(a.maxFt) + ' ft' : '–'},
+    ${esc(a.name)} (${esc(a.format)}) — max ${fmtAlt(a.maxFt)},
     ${a.durationMin != null ? Math.round(a.durationMin) + ' min' : '–'},
-    gain ~${a.gainM ?? '–'} m (approx), ${a.pointCount} pts</li>`).join('');
+    gain ~${formatAltitudeM(a.gainM, units)} (approx), ${a.pointCount} pts</li>`).join('');
   renderCheckins();
   renderTrip();
 }
@@ -205,7 +226,7 @@ $('#checkin-save').onclick = async () => {
   const alt = $('#checkin-altitude').value;
   const rec = normalizeCheckin({ id: existing?.id || newId(), date, context: ciContext,
     timestamp: existing?.timestamp || new Date().toISOString(), answers: ciAnswers,
-    altitudeFt: alt === '' ? null : Number(alt),
+    altitudeFt: altitudeInputToFt(alt, units),
     altitudeSource: ciAltitudeTouched ? 'manual' : altitudeForDate(days, date, currentTripId).altitudeSource,
     tripId: currentTripId, note: $('#checkin-note').value.trim(),
     createdAt: existing?.createdAt, updatedAt: new Date().toISOString() });
@@ -241,6 +262,8 @@ $('#day-form').addEventListener('submit', async ev => {
   const f = Object.fromEntries(new FormData(ev.target));
   const existing = days.find(d => d.tripId === currentTripId && d.kind === 'actual' && d.date === f.date);
   await store.days.put(normalizeDay({ ...existing, ...f, id: existing?.id || newId(),
+    sleepFt: altitudeInputToFt(f.sleepAlt, units),
+    maxFt: altitudeInputToFt(f.maxAlt, units),
     tripId: currentTripId, kind: 'actual' }));
   await refresh();
 });
@@ -250,7 +273,7 @@ $('#activity-import').addEventListener('change', async ev => {
     const activity = await parseActivityFile(file);
     await store.activities.put(activity);
     let msg = `Imported ${activity.format}: ${activity.date}, max ` +
-      `${activity.maxFt != null ? Math.round(activity.maxFt) + ' ft' : 'unknown'}, ` +
+      `${activity.maxFt != null ? fmtAlt(activity.maxFt) : 'unknown'}, ` +
       `${activity.durationMin != null ? Math.round(activity.durationMin) + ' min' : ''}.`;
     if (currentTripId && activity.date) {
       const existing = days.find(d => d.tripId === currentTripId && d.kind === 'actual' && d.date === activity.date);
@@ -258,7 +281,7 @@ $('#activity-import').addEventListener('change', async ev => {
       const base = existing || { id: newId(), tripId: currentTripId, date: activity.date,
         label: planned?.label || '', sleepFt: planned?.sleepFt ?? null };
       await store.days.put(applyActivityToDay(base, activity));
-      msg += ` Applied to actual day ${activity.date} (max only; sleep left as ${base.sleepFt ?? 'blank — log it'}).`;
+      msg += ` Applied to actual day ${activity.date} (max only; sleep left as ${base.sleepFt != null ? fmtAlt(base.sleepFt) : 'blank — log it'}).`;
     }
     $('#activity-status').textContent = msg;
   } catch (err) { $('#activity-status').textContent = `Import failed: ${err.message}`; }
@@ -271,17 +294,16 @@ $('#altimeter-status').textContent = baro.available
   : 'Barometer: not exposed by this browser (expected in Chrome on the S24). GPS + manual available.';
 function fillAltitude(m, note) {
   const form = $('#entry-form');
-  form.elements.altitudeM.value = Math.round(m);
-  form.elements.altitudeFt.value = Math.round(m / 0.3048);
+  form.elements.altitude.value = ftToAltitudeInput(m / 0.3048, units);
   $('#altimeter-status').textContent = note;
 }
 $('#gps-alt').onclick = async () => {
   try {
     const r = await readGpsAltitude();
     if (r.altitudeM == null) { $('#altimeter-status').textContent =
-      `GPS fix but no altitude (horizontal ±${Math.round(r.horizontalAccuracyM)} m). Enter manually.`; return; }
-    fillAltitude(r.altitudeM, `GPS altitude ${Math.round(r.altitudeM)} m ` +
-      `(±${r.altitudeAccuracyM != null ? Math.round(r.altitudeAccuracyM) + ' m vertical' : 'accuracy unknown'}, ` +
+      `GPS fix but no altitude (horizontal ±${formatAltitudeM(r.horizontalAccuracyM, units)}). Enter manually.`; return; }
+    fillAltitude(r.altitudeM, `GPS altitude ${formatAltitudeM(r.altitudeM, units)} ` +
+      `(±${r.altitudeAccuracyM != null ? formatAltitudeM(r.altitudeAccuracyM, units) + ' vertical' : 'accuracy unknown'}, ` +
       `WGS84 ellipsoid — approximate). Filled into log form; check before saving.`);
   } catch (err) { $('#altimeter-status').textContent = `${err.message}. Enter altitude manually.`; }
 };
@@ -290,14 +312,17 @@ $('#baro-alt').onclick = async () => {
     const { pressureHpa } = await readBarometerOnce();
     const qnh = Number($('#qnh').value) || 1013.25;
     const m = pressureToAltitudeM(pressureHpa, qnh);
-    fillAltitude(m, `Barometer ${pressureHpa.toFixed(1)} hPa, QNH ${qnh} → ${Math.round(m)} m. ` +
+    fillAltitude(m, `Barometer ${pressureHpa.toFixed(1)} hPa, QNH ${qnh} → ${formatAltitudeM(m, units)}. ` +
       'Weather moves QNH — calibrate against a known altitude that day.');
   } catch (err) { $('#altimeter-status').textContent = `${err.message} Use GPS or manual.`; }
 };
 $('#entry-form').addEventListener('submit', async ev => {
   ev.preventDefault(); const f = Object.fromEntries(new FormData(ev.target));
   const now = new Date().toISOString();
-  await store.entries.put(normalizeEntry({ ...f, id: newId(), createdAt: now, updatedAt: now }));
+  await store.entries.put(normalizeEntry({ ...f, id: newId(), createdAt: now, updatedAt: now,
+    altitudeFt: altitudeInputToFt(f.altitude, units), altitudeM: null,
+    sleepFt: altitudeInputToFt(f.sleepAlt, units),
+    maxFt: altitudeInputToFt(f.maxAlt, units) }));
   ev.target.reset(); setNow(); await refresh();
 });
 function setNow() { const el = document.querySelector('[name=timestamp]');
@@ -342,10 +367,13 @@ function syncPromptInputs() {
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 (async () => {
   try {
-    const saved = (await store.settings.all()).find(s => s.id === 'prompt-times');
+    const settings = await store.settings.all();
+    const saved = settings.find(s => s.id === 'prompt-times');
     if (saved) promptTimes = normalizePromptTimes(saved.promptTimes);
+    const savedUnits = settings.find(s => s.id === 'units');
+    if (savedUnits) units = normalizeUnitSystem(savedUnits.units);
   } catch { /* defaults */ }
-  syncPromptInputs();
+  syncPromptInputs(); applyUnitsUI();
   $('#checkin-date').value = localDateStr();
   await refresh();
   if (!entries.length) { try { await loadSeed(); } catch { render(); } }

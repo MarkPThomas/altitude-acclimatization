@@ -3,13 +3,13 @@
 Offline-first PWA for Mark's Samsung Android: log SpO2/PI/HR at altitude, track
 trips planned-vs-actual against his spreadsheet acclimatization model, import
 Garmin activity files, and use phone GPS altitude. Vanilla JS, **no build step,
-no CDN** — every asset is local and cached by the service worker (cache v3).
+no CDN** — every asset is local and cached by the service worker (cache v4).
 Repo: https://github.com/MarkPThomas/altitude-acclimatization
 
 ## Run / test
 - Serve: `npm run serve` (or any static server), open on phone, "Install app".
   Service workers + IndexedDB need http(s) or localhost; `file://` degrades to in-memory.
-- Test: `npm test` — `node:test`, no dependencies (29 tests).
+- Test: `npm test` — `node:test`, no dependencies (34 tests).
 
 ## Architecture
 | File | Role |
@@ -21,12 +21,24 @@ Repo: https://github.com/MarkPThomas/altitude-acclimatization
 | `altimeter.js` | Barometer feature-detect (absent in Chrome — see GARMIN.md), GPS altitude w/ accuracy, pressure↔altitude QNH math |
 | `checkins.js` | Feeling check-ins: items/scales, composite, prompt due logic, altitude-by-date, CSV, overlay join |
 | `store.js` | IndexedDB v3 collections (entries/trips/days/activities/checkins/settings), memory fallback, CSV helpers |
+| `units.js` | Pure SI/Imperial conversions + formatting (altitude ft↔m, distance mi↔km, temp °F↔°C), form-input conversion |
 | `chart.js` | Canvas: entry model chart + planned-vs-actual trip overlay (AA planned vs AA merged, SpO2 crosses, feeling-composite diamonds; AA/SpO2/symptoms toggleable) |
 | `seed-data.json` | 12 Leadville SpO2 readings |
 | `trips-seed.json` | Planned South America trip (45 days, Itinerary tab) + prior profiles (Denali/Peru/Mexico/CA14ers/Africa workbook tabs), source-labelled, no invented dates |
 | `MODEL.md` / `GARMIN.md` | Model extraction + chart→source map + article alignment; Garmin/barometer realities |
 | `NATIVE.md` | Optional React Native / Jetpack Compose path: portable pure core, platform adapters (barometer, BLE oximeter, notifications), decision matrix, migration triggers |
 | `tests/` | Model, parsers (GPX/TCX/FIT fixtures), merge, altimeter, store |
+
+## Units — Imperial ⇄ SI
+One tap on the header toggle (**Imperial · ft** / **SI · m**) swaps every
+altitude/elevation/gain display, both chart axes, and all altitude form
+inputs between ft and m; the preference persists (localStorage + settings
+store). Toggling re-expresses values already typed in forms instead of
+reinterpreting them. Display/input only: canonical storage is unchanged —
+altitudes in feet (`*Ft` fields), Garmin gain/profile in metres
+(`gainM`/`eleM`) — so seed data, exports, and the model never change with
+the toggle. `units.js` also carries mi↔km and °F↔°C conversion/formatting
+for distance/temperature displays (none shown yet).
 
 Data stays on-device (IndexedDB). Export = one JSON bundle v3 (entries+trips+
 days+activities+check-ins+prompt times) or entries/check-ins CSV; import accepts

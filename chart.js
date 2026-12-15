@@ -1,6 +1,7 @@
+import { formatAltitudeAxisFt } from './units.js';
 // Canvas chart: model curves (AA_effective, SA, sleep altitude) vs logged points.
 // Logged altitude = dots on altitude axis; SpO2 = crosses on right axis (70-100%).
-export function drawChart(canvas, modelRows, entries) {
+export function drawChart(canvas, modelRows, entries, opts = {}) {
   const dpr = globalThis.devicePixelRatio || 1;
   const W = canvas.clientWidth || 640, H = canvas.clientHeight || 320;
   canvas.width = W * dpr; canvas.height = H * dpr;
@@ -16,7 +17,7 @@ export function drawChart(canvas, modelRows, entries) {
   ctx.font = '11px system-ui'; ctx.strokeStyle = '#8886'; ctx.fillStyle = '#888';
   for (let i = 0; i <= 4; i++) { const v = lo + (hi - lo) * i / 4, yy = y(v);
     ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(W - pad.r, yy); ctx.stroke();
-    ctx.fillText(Math.round(v / 1000) + 'k ft', 6, yy + 3);
+    ctx.fillText(formatAltitudeAxisFt(v, opts.units), 6, yy + 3);
     ctx.fillText(String(Math.round(70 + 30 * i / 4)) + '%', W - pad.r + 6, yy + 3); }
   const line = (vals, color, dash = []) => { ctx.strokeStyle = color; ctx.lineWidth = 2;
     ctx.setLineDash(dash); ctx.beginPath();
@@ -61,7 +62,7 @@ export function drawTripChart(canvas, merged, plannedModel, mergedModel, entries
   ctx.font = '11px system-ui'; ctx.strokeStyle = '#8886'; ctx.fillStyle = '#888';
   for (let i = 0; i <= 4; i++) { const v = lo + (hi - lo) * i / 4, yy = y(v);
     ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(W - pad.r, yy); ctx.stroke();
-    ctx.fillText(Math.round(v / 1000) + 'k ft', 6, yy + 3);
+    ctx.fillText(formatAltitudeAxisFt(v, opts.units), 6, yy + 3);
     if (show.showSpo2) { ctx.fillStyle = '#2a7';
       ctx.fillText(String(Math.round(70 + 30 * i / 4)) + '%', W - pad.r + 6, yy + 3); }
     if (show.showSymptoms) { ctx.fillStyle = '#c33';
