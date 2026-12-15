@@ -1,0 +1,355 @@
+import { simulate, piQuality } from './model.js';
+import { createAppStore, newId, entriesToCsv, parseCsv, normalizeEntry } from './store.js';
+import { drawChart, drawTripChart } from './chart.js';
+import { normalizeTrip, normalizeDay, mergePlannedActual, modelForDays,
+         entriesForDate, applyActivityToDay, exportBundle, parseBundle } from './trips.js';
+import { parseActivityFile } from './importers.js';
+import { detectBarometer, readBarometerOnce, readGpsAltitude,
+         pressureToAltitudeM } from './altimeter.js';
+import { CONTEXTS, CHECKIN_ITEMS, itemsForContext, scoreCheckin, normalizeCheckin,
+         normalizePromptTimes, dueCheckins, suggestedContext, altitudeForDate,
+         checkinsForDate, checkinsToCsv, isCheckinCsvHeader, localDateStr } from './checkins.js';
+
+const store = createAppStore();
+const $ = s => document.querySelector(s);
+$('#store-kind').textContent = `Storage: ${store.entries.kind}.`;
+let entries = [], trips = [], days = [], activities = [], checkins = [], currentTripId = null;
+let promptTimes = normalizePromptTimes();
+let ciContext = 'morning', ciAnswers = {}, ciEditingId = null, ciAltitudeTouched = false;
+const notifiedDue = new Set();
+const esc = s => String(s ?? '').replace(/[&<>"']/g,
+  c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const params = () => ({ correctedDecay: $('#corrected').checked });
+
+function modelRows() {
+  const d = entries.filter(e => (e.sleepFt ?? e.altitudeFt) != null)
+    .map(e => ({ sleepFt: e.sleepFt ?? e.altitudeFt, maxFt: e.maxFt ?? e.altitudeFt }));
+  return simulate(d, params());
+}
+function tripDays(tripId, kind) {
+  return days.filter(d => d.tripId === tripId && d.kind === kind);
+}
+function renderTrip() {
+  const sel = $('#trip-select');
+  sel.innerHTML = trips.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')
+    || '<option value="">No trips yet — load seeded trips</option>';
+  if (!trips.some(t => t.id === currentTripId)) currentTripId = trips[0]?.id || null;
+  sel.value = currentTripId || '';
+  const trip = trips.find(t => t.id === currentTripId);
+  if (!trip) { $('#trip-meta').textContent = ''; $('#trip-days').innerHTML = ''; return; }
+  const planned = tripDays(trip.id, trip.kind === 'prior' ? 'prior' : 'planned');
+  const actual = tripDays(trip.id, 'actual');
+  const merged = mergePlannedActual(planned, actual);
+  const plannedModel = modelForDays(mergePlannedActual(planned, []), params());
+  const mergedModel = modelForDays(merged, params());
+  drawTripChart($('#trip-chart'), merged, plannedModel, mergedModel, entries, checkins,
+    { showAA: $('#show-aa').checked, showSpo2: $('#show-spo2').checked,
+      showSymptoms: $('#show-symptoms').checked });
+  const lastP = plannedModel.at(-1), lastM = mergedModel.at(-1);
+  $('#trip-meta').textContent =
+    `${trip.kind} · ${trip.startDate || 'dates unknown'} → ${trip.endDate || ''} · ` +
+    `${merged.length} days, ${merged.filter(r => r.hasActual).length} actual logged · ` +
+    (lastP ? `AA planned end ${Math.round(lastP.aaEffectiveFt)} ft, SA ${Math.round(lastP.saFt)} ft` : '') +
+    (lastM && actual.length ? ` · AA actual-merged end ${Math.round(lastM.aaEffectiveFt)} ft` : '') +
+    ` · Source: ${trip.source} ${trip.notes || ''}`;
+  $('#trip-days').innerHTML = '<ul>' + merged.map(r => {
+    const linked = entriesForDate(entries, r.date);
+    return `<li><strong>${esc(r.date || ('day ' + ((r.dayIndex ?? r.index) + 1)))}</strong>
+      ${esc(r.label)} — planned sleep/max ${r.plannedSleepFt ?? '–'}/${r.plannedMaxFt ?? '–'} ft
+      ${r.hasActual ? `· <strong>actual ${r.actualSleepFt ?? '–'}/${r.actualMaxFt ?? '–'} ft (${esc(r.source)})</strong>` : ''}
+      ${linked.length ? `· SpO2: ${linked.map(e => `${e.spo2 ?? '–'}%${piQuality(e.pi) === 'suspect' ? ' (PI suspect)' : ''}`).join(', ')}` : ''}
+      ${checkinsForDate(checkins, r.date).length ? `· feel: ${checkinsForDate(checkins, r.date).map(c => `${c.context} ${c.composite?.toFixed(1) ?? '–'}`).join(' · ')}` : ''}
+      ${r.actual?.notes ? '<br><span class="mut">' + esc(r.actual.notes) + '</span>' : ''}</li>`;
+  }).join('') + '</ul>';
+}
+// --- Feeling check-ins ---
+function ciAltitudeAutofill() {
+  if (ciAltitudeTouched) return;
+  const date = $('#checkin-date').value;
+  const a = altitudeForDate(days, date, currentTripId);
+  $('#checkin-altitude').value = a.altitudeFt ?? '';
+  $('#checkin-altitude-source').textContent = a.altitudeFt != null
+    ? `Altitude from ${a.altitudeSource}${a.label ? ' (' + a.label + ')' : ''} — edit if wrong.`
+    : 'No planned/actual day for this date — altitude optional, type it if known.';
+}
+function renderCheckinForm() {
+  document.querySelectorAll('#checkin-context button').forEach(b =>
+    b.setAttribute('aria-pressed', String(b.dataset.context === ciContext)));
+  $('#checkin-items').innerHTML = itemsForContext(ciContext).map(item => `
+    <div class="checkin-row"><span class="row-label">${esc(item.label)}</span>
+    <span class="row-scale">1 ${esc(item.scale[0])} → 5 ${esc(item.scale[4])}${
+      ciAnswers[item.key] ? ` · <strong>${ciAnswers[item.key]}: ${esc(item.scale[ciAnswers[item.key] - 1])}</strong>` : ''}</span>
+    <div class="scale-btns">${[1, 2, 3, 4, 5].map(v =>
+      `<button type="button" data-item="${item.key}" data-value="${v}"
+        aria-pressed="${ciAnswers[item.key] === v}"
+        aria-label="${esc(item.label)} ${v}: ${esc(item.scale[v - 1])}">${v}</button>`).join('')}
+    </div></div>`).join('');
+  document.querySelectorAll('#checkin-items button').forEach(b => b.onclick = () => {
+    ciAnswers[b.dataset.item] = Number(b.dataset.value); renderCheckinForm(); });
+  const s = scoreCheckin(ciAnswers, ciContext);
+  $('#checkin-progress').textContent =
+    `${s.answered}/${s.total} answered${s.composite != null ? ` · composite ${s.composite.toFixed(1)} / 5` : ''}`;
+  $('#checkin-save').disabled = s.answered === 0;
+  ciAltitudeAutofill();
+}
+function renderDueBanner() {
+  const rows = dueCheckins({ checkins, promptTimes });
+  const pending = rows.filter(r => r.status === 'due' || r.status === 'missed');
+  const banner = $('#due-banner');
+  banner.hidden = !pending.length;
+  banner.innerHTML = pending.map(r =>
+    `${r.status === 'missed' ? 'Missed' : 'Due'}: ${r.context} check-in (${r.promptTime})
+     <button type="button" data-due="${r.context}">Do it now</button>`).join(' ');
+  banner.querySelectorAll('[data-due]').forEach(b => b.onclick = () => {
+    ciContext = b.dataset.due; ciAnswers = {}; ciEditingId = null; ciAltitudeTouched = false;
+    $('#checkin-date').value = localDateStr(); $('#checkin-note').value = '';
+    renderCheckinForm();
+    $('#checkin-card').scrollIntoView({ behavior: 'smooth' }); });
+  // Optional Notification API: only fires while the app is open (see UI note).
+  if ('Notification' in window && Notification.permission === 'granted')
+    for (const r of pending) {
+      const key = `${r.date}-${r.context}`;
+      if (!notifiedDue.has(key)) { notifiedDue.add(key);
+        try { new Notification(`Feeling check-in ${r.status}`,
+          { body: `${r.context} check-in (${r.promptTime}) — tap 1–5, under 30s.` }); } catch { /* unsupported */ } }
+    }
+}
+function renderCheckins() {
+  renderDueBanner();
+  const recent = [...checkins].sort((a, b) =>
+    String(b.date + b.timestamp).localeCompare(String(a.date + a.timestamp))).slice(0, 14);
+  $('#checkins').innerHTML = recent.map(c => `<li><strong>${esc(c.date)} ${esc(c.context)}</strong>
+    composite ${c.composite?.toFixed(1) ?? '–'}/5 (${c.answered}/${c.total})
+    ${c.altitudeFt != null ? `· ${c.altitudeFt} ft` : ''}
+    ${Object.entries(c.answers).filter(([, v]) => v >= 4)
+      .map(([k, v]) => `· ${esc(CHECKIN_ITEMS.find(i => i.key === k)?.label || k)} ${v}`).join('')}
+    ${c.note ? '<br><span class="mut">' + esc(c.note) + '</span>' : ''}
+    <button class="secondary" data-ci-edit="${esc(c.id)}">Edit</button>
+    <button class="secondary" data-ci-del="${esc(c.id)}">Delete</button></li>`).join('')
+    || '<li class="mut">None yet.</li>';
+  document.querySelectorAll('[data-ci-del]').forEach(b => b.onclick = async () => {
+    await store.checkins.remove(b.dataset.ciDel); await refresh(); });
+  document.querySelectorAll('[data-ci-edit]').forEach(b => b.onclick = () => {
+    const c = checkins.find(x => x.id === b.dataset.ciEdit); if (!c) return;
+    ciContext = c.context; ciAnswers = { ...c.answers }; ciEditingId = c.id;
+    ciAltitudeTouched = true;
+    $('#checkin-date').value = c.date; $('#checkin-altitude').value = c.altitudeFt ?? '';
+    $('#checkin-note').value = c.note || '';
+    $('#checkin-status').textContent = `Editing ${c.date} ${c.context} — save overwrites it.`;
+    renderCheckinForm();
+    $('#checkin-card').scrollIntoView({ behavior: 'smooth' }); });
+}
+function render() {
+  const rows = modelRows();
+  drawChart($('#chart'), rows, entries);
+  const last = rows.at(-1);
+  $('#model-summary').textContent = last
+    ? `Latest logged-entry model day ${last.day}: AA effective ${Math.round(last.aaEffectiveFt)} ft, SA ${Math.round(last.saFt)} ft, CA ${Math.round(last.caFt)} ft, AD_sleep ${Math.round(last.adSleep_ft)} ft (${last.correctedDecay ? 'corrected' : 'legacy'} decay).`
+    : 'No altitude entries yet.';
+  $('#entries').innerHTML = entries.map(e => `<li><strong>${esc(e.timestamp || e.datetimeLabel || '')}</strong>
+    ${esc(e.location || '')} ${esc(e.contextCategory || '')} — SpO2 ${e.spo2 ?? '–'}%
+    PI ${e.pi ?? '–'}% ${piQuality(e.pi) === 'suspect' ? '<span class="suspect">PI suspect (&lt;3%)</span>' : ''}
+    HR ${e.hr ?? '–'} · ${e.altitudeFt ?? '–'} ft ${e.symptoms ? '· ' + esc(e.symptoms) : ''}
+    ${e.notes ? '<br><span class="mut">' + esc(e.notes) + '</span>' : ''}
+    <button class="secondary" data-del="${esc(e.id)}">Delete</button></li>`).join('')
+    || '<li class="mut">None yet.</li>';
+  document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+    await store.entries.remove(b.dataset.del); await refresh(); });
+  $('#activities').innerHTML = activities.map(a => `<li><strong>${esc(a.date || '')}</strong>
+    ${esc(a.name)} (${esc(a.format)}) — max ${a.maxFt != null ? Math.round(a.maxFt) + ' ft' : '–'},
+    ${a.durationMin != null ? Math.round(a.durationMin) + ' min' : '–'},
+    gain ~${a.gainM ?? '–'} m (approx), ${a.pointCount} pts</li>`).join('');
+  renderCheckins();
+  renderTrip();
+}
+async function refresh() {
+  [entries, trips, days, activities, checkins] = await Promise.all(
+    [store.entries.all(), store.trips.all(), store.days.all(),
+     store.activities.all(), store.checkins.all()]);
+  render();
+}
+async function loadSeed() {
+  const seed = await (await fetch('seed-data.json')).json();
+  for (const e of seed) await store.entries.put(normalizeEntry(e));
+  await refresh();
+}
+async function loadTripSeed() {
+  const seed = await (await fetch('trips-seed.json')).json();
+  for (const t of seed.trips) {
+    const { plannedDays, actualDays, ...trip } = t;
+    await store.trips.put(normalizeTrip(trip));
+    for (const d of plannedDays || []) await store.days.put(normalizeDay(d));
+    for (const d of actualDays || []) await store.days.put(normalizeDay(d));
+  }
+  currentTripId = 'south-america-2026-27';
+  await refresh();
+}
+$('#trip-select').addEventListener('change', e => {
+  currentTripId = e.target.value; ciAltitudeAutofill(); renderTrip(); });
+for (const id of ['#show-aa', '#show-spo2', '#show-symptoms'])
+  $(id).addEventListener('change', renderTrip);
+// Check-in form events
+$('#checkin-scales').innerHTML = CHECKIN_ITEMS.map(i =>
+  `<p><strong>${esc(i.label)}</strong>${i.contexts ? ` (${i.contexts.join('/')} only)` : ''}: ` +
+  i.scale.map((s, v) => `${v + 1} ${esc(s)}`).join(' · ') + '</p>').join('');
+document.querySelectorAll('#checkin-context button').forEach(b => b.onclick = () => {
+  ciContext = b.dataset.context; ciEditingId = null;
+  ciAnswers = Object.fromEntries(Object.entries(ciAnswers)
+    .filter(([k]) => itemsForContext(ciContext).some(i => i.key === k)));
+  renderCheckinForm(); });
+$('#checkin-date').addEventListener('change', () => { ciAltitudeTouched = false; ciAltitudeAutofill(); });
+$('#checkin-altitude').addEventListener('input', () => { ciAltitudeTouched = true; });
+$('#checkin-save').onclick = async () => {
+  const date = $('#checkin-date').value || localDateStr();
+  const existing = ciEditingId ? checkins.find(c => c.id === ciEditingId) : null;
+  const alt = $('#checkin-altitude').value;
+  const rec = normalizeCheckin({ id: existing?.id || newId(), date, context: ciContext,
+    timestamp: existing?.timestamp || new Date().toISOString(), answers: ciAnswers,
+    altitudeFt: alt === '' ? null : Number(alt),
+    altitudeSource: ciAltitudeTouched ? 'manual' : altitudeForDate(days, date, currentTripId).altitudeSource,
+    tripId: currentTripId, note: $('#checkin-note').value.trim(),
+    createdAt: existing?.createdAt, updatedAt: new Date().toISOString() });
+  await store.checkins.put(rec);
+  $('#checkin-status').textContent =
+    `Saved ${rec.date} ${rec.context}: composite ${rec.composite?.toFixed(1)}/5 (${rec.answered}/${rec.total}).`;
+  ciAnswers = {}; ciEditingId = null; ciAltitudeTouched = false; $('#checkin-note').value = '';
+  ciContext = suggestedContext({ checkins: [...checkins, rec], promptTimes });
+  await refresh(); renderCheckinForm();
+};
+for (const c of CONTEXTS) $(`#prompt-${c}`).addEventListener('change', async e => {
+  promptTimes = normalizePromptTimes({ ...promptTimes, [c]: e.target.value });
+  e.target.value = promptTimes[c];
+  await store.settings.put({ id: 'prompt-times', promptTimes });
+  renderDueBanner();
+});
+$('#notify-permission').onclick = async () => {
+  if (!('Notification' in window)) {
+    $('#notify-status').textContent = 'Notifications not supported in this browser. In-app banner + phone alarms are the reliable prompts.';
+    return; }
+  const p = await Notification.requestPermission();
+  $('#notify-status').textContent = p === 'granted'
+    ? 'Notifications allowed — they fire only while the app is open when a check-in comes due. No reliable background/offline push from a PWA; keep phone alarms for guaranteed prompts.'
+    : `Notification permission: ${p}. In-app banner still works; phone alarms recommended.`;
+  renderDueBanner();
+};
+setInterval(renderDueBanner, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) renderDueBanner(); });
+$('#seed-trips').onclick = loadTripSeed;
+$('#day-form').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  if (!currentTripId) { alert('Load/select a trip first'); return; }
+  const f = Object.fromEntries(new FormData(ev.target));
+  const existing = days.find(d => d.tripId === currentTripId && d.kind === 'actual' && d.date === f.date);
+  await store.days.put(normalizeDay({ ...existing, ...f, id: existing?.id || newId(),
+    tripId: currentTripId, kind: 'actual' }));
+  await refresh();
+});
+$('#activity-import').addEventListener('change', async ev => {
+  const file = ev.target.files[0]; if (!file) return;
+  try {
+    const activity = await parseActivityFile(file);
+    await store.activities.put(activity);
+    let msg = `Imported ${activity.format}: ${activity.date}, max ` +
+      `${activity.maxFt != null ? Math.round(activity.maxFt) + ' ft' : 'unknown'}, ` +
+      `${activity.durationMin != null ? Math.round(activity.durationMin) + ' min' : ''}.`;
+    if (currentTripId && activity.date) {
+      const existing = days.find(d => d.tripId === currentTripId && d.kind === 'actual' && d.date === activity.date);
+      const planned = days.find(d => d.tripId === currentTripId && d.kind !== 'actual' && d.date === activity.date);
+      const base = existing || { id: newId(), tripId: currentTripId, date: activity.date,
+        label: planned?.label || '', sleepFt: planned?.sleepFt ?? null };
+      await store.days.put(applyActivityToDay(base, activity));
+      msg += ` Applied to actual day ${activity.date} (max only; sleep left as ${base.sleepFt ?? 'blank — log it'}).`;
+    }
+    $('#activity-status').textContent = msg;
+  } catch (err) { $('#activity-status').textContent = `Import failed: ${err.message}`; }
+  ev.target.value = ''; await refresh();
+});
+// Phone altimeter
+const baro = detectBarometer();
+$('#altimeter-status').textContent = baro.available
+  ? 'Barometer interface present in this browser.'
+  : 'Barometer: not exposed by this browser (expected in Chrome on the S24). GPS + manual available.';
+function fillAltitude(m, note) {
+  const form = $('#entry-form');
+  form.elements.altitudeM.value = Math.round(m);
+  form.elements.altitudeFt.value = Math.round(m / 0.3048);
+  $('#altimeter-status').textContent = note;
+}
+$('#gps-alt').onclick = async () => {
+  try {
+    const r = await readGpsAltitude();
+    if (r.altitudeM == null) { $('#altimeter-status').textContent =
+      `GPS fix but no altitude (horizontal ±${Math.round(r.horizontalAccuracyM)} m). Enter manually.`; return; }
+    fillAltitude(r.altitudeM, `GPS altitude ${Math.round(r.altitudeM)} m ` +
+      `(±${r.altitudeAccuracyM != null ? Math.round(r.altitudeAccuracyM) + ' m vertical' : 'accuracy unknown'}, ` +
+      `WGS84 ellipsoid — approximate). Filled into log form; check before saving.`);
+  } catch (err) { $('#altimeter-status').textContent = `${err.message}. Enter altitude manually.`; }
+};
+$('#baro-alt').onclick = async () => {
+  try {
+    const { pressureHpa } = await readBarometerOnce();
+    const qnh = Number($('#qnh').value) || 1013.25;
+    const m = pressureToAltitudeM(pressureHpa, qnh);
+    fillAltitude(m, `Barometer ${pressureHpa.toFixed(1)} hPa, QNH ${qnh} → ${Math.round(m)} m. ` +
+      'Weather moves QNH — calibrate against a known altitude that day.');
+  } catch (err) { $('#altimeter-status').textContent = `${err.message} Use GPS or manual.`; }
+};
+$('#entry-form').addEventListener('submit', async ev => {
+  ev.preventDefault(); const f = Object.fromEntries(new FormData(ev.target));
+  const now = new Date().toISOString();
+  await store.entries.put(normalizeEntry({ ...f, id: newId(), createdAt: now, updatedAt: now }));
+  ev.target.reset(); setNow(); await refresh();
+});
+function setNow() { const el = document.querySelector('[name=timestamp]');
+  el.value = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  const d = document.querySelector('#day-form [name=date]');
+  if (d && !d.value) d.value = new Date().toISOString().slice(0, 10); }
+setNow();
+$('#corrected').addEventListener('change', render);
+$('#seed').onclick = loadSeed;
+const download = (name, text, type) => { const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
+  URL.revokeObjectURL(a.href); };
+$('#export-json').onclick = () => download('altitude-export.json',
+  JSON.stringify(exportBundle({ entries, trips, days, activities, checkins, promptTimes }),
+    null, 2), 'application/json');
+$('#export-csv').onclick = () => download('altitude-entries.csv', entriesToCsv(entries), 'text/csv');
+$('#export-checkins-csv').onclick = () =>
+  download('altitude-checkins.csv', checkinsToCsv(checkins), 'text/csv');
+$('#import').addEventListener('change', async ev => {
+  const file = ev.target.files[0]; if (!file) return; const text = await file.text();
+  if (file.name.endsWith('.csv')) {
+    const rows = parseCsv(text);
+    if (rows.length && isCheckinCsvHeader(Object.keys(rows[0])))
+      for (const c of rows) await store.checkins.put(normalizeCheckin(c));
+    else for (const e of rows) await store.entries.put(normalizeEntry(e));
+  } else {
+    const b = parseBundle(text); // v3, v2 (no check-ins), or bare entries array
+    for (const e of b.entries) await store.entries.put(normalizeEntry(e));
+    for (const t of b.trips) await store.trips.put(normalizeTrip(t));
+    for (const d of b.days) await store.days.put(normalizeDay(d));
+    for (const a of b.activities) await store.activities.put(a);
+    for (const c of b.checkins) await store.checkins.put(normalizeCheckin(c));
+    if (b.promptTimes) { promptTimes = normalizePromptTimes(b.promptTimes);
+      await store.settings.put({ id: 'prompt-times', promptTimes }); syncPromptInputs(); }
+  }
+  await refresh();
+});
+addEventListener('resize', render);
+function syncPromptInputs() {
+  for (const c of CONTEXTS) $(`#prompt-${c}`).value = promptTimes[c];
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+(async () => {
+  try {
+    const saved = (await store.settings.all()).find(s => s.id === 'prompt-times');
+    if (saved) promptTimes = normalizePromptTimes(saved.promptTimes);
+  } catch { /* defaults */ }
+  syncPromptInputs();
+  $('#checkin-date').value = localDateStr();
+  await refresh();
+  if (!entries.length) { try { await loadSeed(); } catch { render(); } }
+  if (!trips.length) { try { await loadTripSeed(); } catch { /* offline seed unavailable */ } }
+  ciContext = suggestedContext({ checkins, promptTimes });
+  renderCheckinForm(); renderDueBanner();
+})();

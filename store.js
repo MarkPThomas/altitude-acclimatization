@@ -1,0 +1,93 @@
+// IndexedDB wrapper with in-memory fallback (tests / no-IDB browsers). Offline-first:
+// all data lives on-device; sync-when-online is a later layer (see README).
+export const ENTRY_FIELDS = ['id','timestamp','datetimeLabel','location','context','contextCategory',
+ 'spo2','pi','hr','altitudeFt','altitudeM','sleepFt','maxFt','symptoms','sleepAmount','sleepScore',
+ 'sleepQuality','timeToGoodSignal','notes','createdAt','updatedAt'];
+export function memoryStore() {
+  const map = new Map();
+  return { kind: 'memory',
+    async all() { return [...map.values()].sort((a,b)=>String(a.timestamp||a.datetimeLabel).localeCompare(String(b.timestamp||b.datetimeLabel))); },
+    async put(e) { map.set(e.id, structuredClone(e)); return e; },
+    async remove(id) { map.delete(id); },
+    async clear() { map.clear(); } };
+}
+export function indexedDbStore(dbName = 'altitude-app', storeName = 'entries') {
+  const open = () => new Promise((res, rej) => {
+    const r = indexedDB.open(dbName, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore(storeName, { keyPath: 'id' });
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+  const tx = async (mode, fn) => { const db = await open();
+    return new Promise((res, rej) => { const t = db.transaction(storeName, mode);
+      const req = fn(t.objectStore(storeName));
+      t.oncomplete = () => res(req?.result); t.onerror = () => rej(t.error); }); };
+  return { kind: 'indexeddb',
+    async all() { const v = await tx('readonly', s => s.getAll());
+      return (v||[]).sort((a,b)=>String(a.timestamp||a.datetimeLabel).localeCompare(String(b.timestamp||b.datetimeLabel))); },
+    async put(e) { await tx('readwrite', s => s.put(e)); return e; },
+    async remove(id) { await tx('readwrite', s => s.delete(id)); },
+    async clear() { await tx('readwrite', s => s.clear()); } };
+}
+export function createStore() {
+  return (typeof indexedDB !== 'undefined') ? indexedDbStore() : memoryStore();
+}
+export const newId = () => (globalThis.crypto?.randomUUID?.() ??
+  'e-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 9));
+// --- CSV (RFC4180-ish) ---
+const esc = v => { const s = v == null ? '' : String(v);
+  return /[",\n]/.test(s) ? '"' + s.replaceAll('"','""') + '"' : s; };
+export function toCsv(rows, fields) {
+  return [fields.join(','), ...rows.map(e => fields.map(f => esc(e[f])).join(','))].join('\n') + '\n';
+}
+export function entriesToCsv(entries) { return toCsv(entries, ENTRY_FIELDS); }
+export function parseCsv(text) {
+  const rows = []; let row = [], cur = '', q = false;
+  for (let i = 0; i < text.length; i++) { const c = text[i];
+    if (q) { if (c === '"' && text[i+1] === '"') { cur += '"'; i++; } else if (c === '"') q = false; else cur += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(cur); cur = ''; }
+    else if (c === '\n') { row.push(cur.replace(/\r$/,'')); rows.push(row); row = []; cur = ''; }
+    else cur += c; }
+  if (cur || row.length) { row.push(cur); rows.push(row); }
+  const [head, ...body] = rows.filter(r => r.some(c => c !== ''));
+  return body.map(r => Object.fromEntries(head.map((h, i) => [h.trim(), r[i] ?? ''])));
+}
+export function normalizeEntry(raw) {
+  const num = v => (v === '' || v == null ? null : Number(v));
+  const e = { ...raw, id: raw.id || newId(),
+    spo2: num(raw.spo2), pi: num(raw.pi), hr: num(raw.hr),
+    altitudeFt: num(raw.altitudeFt), altitudeM: num(raw.altitudeM),
+    sleepFt: num(raw.sleepFt), maxFt: num(raw.maxFt), sleepScore: num(raw.sleepScore) };
+  if (e.altitudeFt == null && e.altitudeM != null) e.altitudeFt = Math.round(e.altitudeM / 0.3048);
+  if (e.altitudeM == null && e.altitudeFt != null) e.altitudeM = Math.round(e.altitudeFt * 0.3048);
+  return e;
+}
+
+// --- Multi-collection store, DB v3 ---
+// v2 added trips/days/activities; v3 adds checkins + settings (prompt times).
+// Upgrading keeps existing stores and adds the missing ones.
+export const COLLECTIONS = ['entries', 'trips', 'days', 'activities', 'checkins', 'settings'];
+function idbCollection(dbName, storeName) {
+  const open = () => new Promise((res, rej) => {
+    const r = indexedDB.open(dbName, 3);
+    r.onupgradeneeded = () => { for (const c of COLLECTIONS)
+      if (!r.result.objectStoreNames.contains(c)) r.result.createObjectStore(c, { keyPath: 'id' }); };
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+  const tx = async (mode, fn) => { const db = await open();
+    return new Promise((res, rej) => { const t = db.transaction(storeName, mode);
+      const req = fn(t.objectStore(storeName));
+      t.oncomplete = () => res(req?.result); t.onerror = () => rej(t.error); }); };
+  const sortKey = e => `${e.date || e.timestamp || e.datetimeLabel || e.name || e.id} ${e.timestamp || ''}`;
+  return { kind: 'indexeddb',
+    async all() { const v = await tx('readonly', s => s.getAll());
+      return (v || []).sort((a, b) => sortKey(a).localeCompare(sortKey(b))); },
+    async put(e) { await tx('readwrite', s => s.put(e)); return e; },
+    async remove(id) { await tx('readwrite', s => s.delete(id)); },
+    async clear() { await tx('readwrite', s => s.clear()); } };
+}
+export function createAppStore(dbName = 'altitude-app') {
+  const make = name => (typeof indexedDB !== 'undefined')
+    ? idbCollection(dbName, name) : memoryStore();
+  return Object.fromEntries(COLLECTIONS.map(c => [c, make(c)]));
+}

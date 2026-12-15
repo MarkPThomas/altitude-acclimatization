@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Altitude / Acclimatization</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg">
+<meta name="theme-color" content="#101418"><link rel="stylesheet" href="styles.css"></head>
+<body><header><h1>Altitude / Acclimatization</h1>
+<p class="mut">Offline-first log + spreadsheet model. SpO<sub>2</sub> is one signal among several — symptoms and trends override any single number. <span id="store-kind"></span></p></header>
+<main>
+<div id="due-banner" class="banner" role="status" hidden></div>
+
+<section class="card" id="checkin-card"><h2>Feeling check-in</h2>
+<p class="mut">Tap 1–5 per row — <strong>1 = none / best, 5 = worst</strong> on every
+row. Under 30 seconds; partial saves count.</p>
+<div class="segmented" id="checkin-context" role="group" aria-label="Check-in time of day">
+<button type="button" data-context="morning">Morning</button>
+<button type="button" data-context="midday">Midday</button>
+<button type="button" data-context="evening">Evening</button></div>
+<div class="grid">
+<div><label>Date</label><input type="date" id="checkin-date"></div>
+<div><label>Altitude ft (editable)</label><input type="number" step="1" id="checkin-altitude"></div>
+</div><p class="mut" id="checkin-altitude-source"></p>
+<div id="checkin-items"></div>
+<label>Note (optional)</label><input id="checkin-note" placeholder="cold fingers, big day tomorrow…">
+<button id="checkin-save">Save check-in</button>
+<span class="mut" id="checkin-progress"></span>
+<p class="mut" id="checkin-status"></p>
+<details><summary>What the numbers mean</summary><div id="checkin-scales" class="mut"></div>
+<p class="mut">Composite = mean of answered rows except exertion (a load, not a
+symptom): 1.0 feeling fine → 5.0 worst on everything. Sleep quality is
+morning-only; exertion evening-only.</p></details>
+<h3>Prompt times</h3>
+<div class="grid">
+<div><label>Morning</label><input type="time" id="prompt-morning"></div>
+<div><label>Midday</label><input type="time" id="prompt-midday"></div>
+<div><label>Evening</label><input type="time" id="prompt-evening"></div>
+</div>
+<button id="notify-permission" class="secondary">Enable notifications (while app open)</button>
+<p class="mut" id="notify-status">Prompts show as a banner in the app when a check-in
+is due or missed today. Honest limit: an offline PWA cannot reliably wake itself
+at a set time — no background push without a server, and browser periodic-sync is
+not dependable. Notifications here only fire while the app is open (or recently
+open) with permission granted. For a guaranteed nudge, set phone alarms at the
+same times.</p>
+<h3>Recent check-ins</h3><ul id="checkins"></ul></section>
+
+<section class="card"><h2>Model vs logged</h2>
+<canvas id="chart" aria-label="Model curve chart"></canvas>
+<p class="legend"><span style="color:#27c">— AA effective</span><span style="color:#2a7">— SA (sleeping allowance)</span>
+<span>– – sleep altitude</span><span style="color:#e80">● logged altitude</span>
+<span style="color:#a3c">✕ SpO<sub>2</sub> (right axis)</span><span class="suspect">✕ PI &lt; 3% suspect</span></p>
+<label><input type="checkbox" id="corrected" checked style="width:auto">
+ Corrected decay EXP(-1/τ) per day (default). Uncheck for legacy sheet EXP(-B/τ) — see MODEL.md.</label>
+<p class="mut" id="model-summary"></p></section>
+
+<section class="card"><h2>Trips — planned vs actual</h2>
+<label>Trip</label><select id="trip-select"></select>
+<p class="mut" id="trip-meta"></p>
+<canvas id="trip-chart" aria-label="Planned versus actual trip chart"></canvas>
+<p class="legend"><span>– – planned sleep</span><span>···· planned max</span>
+<span style="color:#e80">— actual sleep/max</span><span style="color:#27c">— AA planned</span>
+<span style="color:#a3c">— AA predicted (planned/actual merged)</span>
+<span style="color:#2a7">✕ SpO2 % (right axis, green)</span>
+<span class="suspect">✕ PI &lt; 3% suspect</span>
+<span style="color:#c33">◆ feeling composite 1=best (bottom) → 5=worst (top), right axis red;
+morning/midday/evening offset within each day</span></p>
+<label><input type="checkbox" id="show-aa" checked style="width:auto"> AA predicted (merged)</label>
+<label><input type="checkbox" id="show-spo2" checked style="width:auto"> SpO2</label>
+<label><input type="checkbox" id="show-symptoms" checked style="width:auto"> Feeling composite</label>
+<div id="trip-days"></div>
+<button id="seed-trips" class="secondary">Load seeded trips (planned SA + prior profiles)</button></section>
+
+<section class="card"><h2>Log actual day</h2><form id="day-form"><div class="grid">
+<div><label>Date</label><input type="date" name="date" required></div>
+<div><label>Label / camp</label><input name="label" placeholder="Cotopaxi Refuge"></div>
+<div><label>Sleep altitude ft</label><input type="number" step="1" name="sleepFt"></div>
+<div><label>Day max ft</label><input type="number" step="1" name="maxFt"></div>
+<div><label>Source</label><select name="source"><option>manual</option><option>garmin</option><option>phone</option></select></div>
+<div><label>Exertion X</label><input type="number" step="0.25" name="exertion" value="1"></div>
+<div><label>Hours at altitude t</label><input type="number" step="0.5" name="hours" value="8"></div>
+</div><label>Notes</label><input name="notes" placeholder="weather, symptoms, turnaround…">
+<button type="submit">Save actual day (on-device)</button></form>
+<p class="mut">Actual overrides planned for that date in the merged model; planned stays untouched. SpO2 entries on the same date link automatically.</p></section>
+
+<section class="card"><h2>Garmin activity import (offline)</h2>
+<p class="mut">Import a .fit / .gpx / .tcx exported from Garmin Connect (web gear menu → Export Original/TCX/GPX; unzip first) or copied off the watch. Parses on-device; sets that date's actual max. See GARMIN.md.</p>
+<label>Activity file <input type="file" id="activity-import" accept=".fit,.gpx,.tcx"></label>
+<p class="mut" id="activity-status"></p><ul id="activities"></ul></section>
+
+<section class="card"><h2>Phone altimeter</h2>
+<p class="mut" id="altimeter-status"></p>
+<button id="gps-alt" class="secondary">Use GPS altitude</button>
+<button id="baro-alt" class="secondary">Try barometer</button>
+<div class="grid"><div><label>Sea-level pressure QNH (hPa, for barometer calibration)</label>
+<input type="number" step="0.1" id="qnh" value="1013.25"></div></div>
+<p class="mut">GPS altitude is WGS84 ellipsoid height (not exactly sea level) with the accuracy shown. Chrome does not expose the S24 barometer to web pages — the button feature-detects and falls back. Manual entry always works.</p></section>
+
+<section class="card"><h2>Log entry</h2><form id="entry-form"><div class="grid">
+<div><label>Timestamp</label><input type="datetime-local" name="timestamp" required></div>
+<div><label>Location / camp</label><input name="location" placeholder="Leadville"></div>
+<div><label>Context</label><select name="contextCategory">
+<option>morning</option><option>evening</option><option>post-exertion</option>
+<option>sleep</option><option selected>awake</option></select></div>
+<div><label>Context detail</label><input name="context" placeholder="just woke, lying in bed"></div>
+<div><label>SpO2 %</label><input type="number" step="0.1" min="40" max="100" name="spo2"></div>
+<div><label>PI %</label><input type="number" step="0.1" min="0" name="pi"></div>
+<div><label>HR bpm</label><input type="number" step="1" name="hr"></div>
+<div><label>Altitude ft</label><input type="number" step="1" name="altitudeFt"></div>
+<div><label>Altitude m</label><input type="number" step="1" name="altitudeM"></div>
+<div><label>Sleep altitude ft</label><input type="number" step="1" name="sleepFt"></div>
+<div><label>Day max ft</label><input type="number" step="1" name="maxFt"></div>
+<div><label>Sleep amount</label><input name="sleepAmount" placeholder="7h30 / 7.5"></div>
+<div><label>Sleep score</label><input type="number" step="1" name="sleepScore"></div>
+<div><label>Sleep quality</label><input name="sleepQuality" placeholder="poor / good"></div>
+<div><label>Time to good signal</label><input name="timeToGoodSignal" placeholder="~2 min, PI slow"></div>
+</div>
+<label>Symptoms</label><input name="symptoms" placeholder="headache, nausea, cough, drainage…">
+<label>Notes</label><textarea name="notes" rows="2"></textarea>
+<button type="submit">Save entry (on-device)</button></form></section>
+
+<section class="card"><h2>Entries</h2><ul id="entries"></ul>
+<button id="export-json" class="secondary">Export all JSON (entries+trips+days+activities+check-ins)</button>
+<button id="export-csv" class="secondary">Export entries CSV</button>
+<button id="export-checkins-csv" class="secondary">Export check-ins CSV</button>
+<label>Import bundle JSON / entries JSON / entries or check-ins CSV <input type="file" id="import" accept=".json,.csv"></label>
+<button id="seed" class="secondary">Load Leadville seed data</button></section>
+</main><script type="module" src="app.js"></script></body></html>

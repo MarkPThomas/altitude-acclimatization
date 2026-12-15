@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TrainingCenterDatabase><Activities><Activity Sport="Other"><Id>2026-12-15T16:00:00Z</Id><Lap><Track>
+<Trackpoint><Time>2026-12-15T16:00:00Z</Time><AltitudeMeters>3094.0</AltitudeMeters><HeartRateBpm><Value>110</Value></HeartRateBpm></Trackpoint>
+<Trackpoint><Time>2026-12-15T17:00:00Z</Time><AltitudeMeters>3400.0</AltitudeMeters><HeartRateBpm><Value>125</Value></HeartRateBpm></Trackpoint>
+<Trackpoint><Time>2026-12-15T18:30:00Z</Time><AltitudeMeters>3718.6</AltitudeMeters></Trackpoint>
+</Track></Lap></Activity></Activities></TrainingCenterDatabase>
