@@ -69,15 +69,12 @@ same times.</p>
 <label><input type="checkbox" data-layer="highpoint" checked style="width:auto"> <span class="legend-swatch dotted" data-swatch="highpoint" style="--sw:#e80;--sww:1.5px;opacity:.7" aria-hidden="true"></span><span class="legend-marker" style="color:#e80" aria-hidden="true">▲</span> Recorded highpoint</label>
 <label><input type="checkbox" data-layer="planned" checked style="width:auto"> <span class="legend-swatch dashed" data-swatch="planned" style="--sw:#888;--sww:2px" aria-hidden="true"></span><span class="legend-marker" style="color:#888" aria-hidden="true">○</span> Planned (incl. original SA/CA faint)</label>
 <label><input type="checkbox" id="show-aa" data-layer="aa" checked style="width:auto"> <span class="legend-swatch" data-swatch="aa" style="--sw:#5b8db8;--sww:1.25px;opacity:.45" aria-hidden="true"></span> AA effective (secondary)</label>
-<label><input type="checkbox" data-layer="spo2" checked style="width:auto"> <span class="legend-swatch" data-swatch="spo2" style="--sw:#2a7;--sww:2px" aria-hidden="true"></span><span class="legend-marker" style="color:#2a7" aria-hidden="true">●</span> Blood oxygen (SpO2 panel)</label>
+<label><input type="checkbox" data-layer="spo2" checked style="width:auto"> <span class="legend-swatch" data-swatch="spo2" style="--sw:#2a7;--sww:2px" aria-hidden="true"></span><span class="legend-marker" style="color:#2a7" aria-hidden="true">●</span> SpO2 % (left axis)</label>
 <label><input type="checkbox" data-layer="symptoms" checked style="width:auto"> <span class="legend-swatch area" data-swatch="symptoms" style="--sw:#ff6b6b;--sww:2px" aria-hidden="true"></span> Feeling panel</label>
-<label><input type="checkbox" data-layer="watch" checked style="width:auto"> <span class="legend-swatch" data-swatch="watch" style="--sw:#e8b13a;--sww:2px" aria-hidden="true"></span><span class="legend-marker" style="color:#e8b13a" aria-hidden="true">●</span> Overnight HRV / resting HR panel</label>
+<label><input type="checkbox" data-layer="watch" checked style="width:auto"> <span class="legend-swatch" data-swatch="watch" style="--sw:#e8b13a;--sww:2px" aria-hidden="true"></span><span class="legend-marker" style="color:#e8b13a" aria-hidden="true">●</span> HR bpm + HRV ms (right axes)</label>
 </div>
 <label><input type="checkbox" id="corrected" checked style="width:auto">
  Corrected decay EXP(-1/τ) per day (default). Uncheck for legacy sheet EXP(-B/τ) — see MODEL.md.</label>
-</section>
-
-<section class="card" data-tab-panel="current">
 <div id="stacked-panels">
 <div id="day-slider" hidden><div id="day-slider-line"></div>
 <button type="button" id="day-slider-handle" role="slider" aria-label="Day slider — drag to scrub days across all panels" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-valuetext=""></button></div>
@@ -90,17 +87,11 @@ same times.</p>
 <div class="node-tooltip" id="feeling-tooltip" role="tooltip" hidden></div></div>
 </div>
 <div id="spo2-subplot">
-<p class="panel-head"><strong>3 · Blood oxygen</strong> — same day axis, SpO2 % (70–100) · ● morning ◆ midday ■ evening ▲ post-hike ✕ other · hollow red = PI &lt; 3% suspect</p>
+<p class="panel-head"><strong>3 · Blood oxygen / HR / HRV</strong> — same day axis · <span style="color:#2a7">SpO2 % left (70–100), filled = PI ≥ 3%, red ✕ = PI &lt; 3% suspect</span> · <span style="color:#e80">● pulse HR / ■ resting HR bpm (right)</span> · <span style="color:#e8b13a">◆ HRV ms (far right)</span> · hover any node</p>
 <div class="chart-wrap"><canvas id="spo2-chart" class="subplot" tabindex="0" aria-label="Blood oxygen panel, aligned day axis, SpO2 percent. Hover, tap or drag the day slider."></canvas>
 <div class="node-tooltip" id="spo2-tooltip" role="tooltip" hidden></div></div>
 </div>
-<div id="watch-subplot">
-<p class="panel-head"><strong>4 · Overnight watch</strong> — same day axis · <span style="color:#e80">● resting HR bpm (left)</span> · <span style="color:#e8b13a">● HRV ms (right)</span></p>
-<div class="chart-wrap"><canvas id="watch-chart" class="subplot" tabindex="0" aria-label="Overnight HRV and resting heart rate panel, aligned day axis."></canvas>
-<div class="node-tooltip" id="watch-tooltip" role="tooltip" hidden></div></div>
 </div>
-</div>
-<div class="layer-toggles-clone" role="group" aria-label="Chart layers (same control)"></div>
 <div role="group" aria-label="Feeling display mode">
 <label><input type="radio" name="feeling-mode" value="stacked" checked style="width:auto"> Stacked areas</label>
 <label><input type="radio" name="feeling-mode" value="individual" style="width:auto"> Individual lines</label>

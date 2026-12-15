@@ -5,9 +5,9 @@ const syncEngine = new SyncEngine({ outbox: new Outbox(indexedDbStorage('altitud
 const renderSyncStatus = () => { const el = document.querySelector('#sync-status');
   if (el) el.textContent = 'Sync: ' + syncEngine.status().label; };
 syncEngine.init().then(renderSyncStatus).catch(() => {});
-import { drawChart, drawTripChart, drawFeelingChart, drawSpo2Chart, drawWatchChart,
+import { drawChart, drawTripChart, drawFeelingChart, drawSpo2Chart,
          normalizeLayers, hitTestNode, hitTestSpo2Point, spo2PointDetail,
-         watchPointDetail, FEELING_CATEGORIES, displayWindow, daySliderX,
+         bloodPointDetail, FEELING_CATEGORIES, displayWindow, daySliderX,
          indexAtSliderX } from './chart.js';
 import { normalizeTrip, normalizeDay, mergePlannedActual, modelForDays,
          entriesForDate, applyActivityToDay, exportBundle, parseBundle, warpedTripModel,
@@ -91,18 +91,16 @@ function drawPanels() {
     drawFeelingChart($('#feeling-chart'), lastMerged, checkins,
       { feelingMode, feelingCategories: feelingCats, selectedIndex, today: localDateStr() });
   const oWrap = $('#spo2-subplot');
-  oWrap.hidden = !layers.spo2 || !lastMerged.length;
+  oWrap.hidden = !(layers.spo2 || layers.watch) || !lastMerged.length;
   if (!oWrap.hidden)
-    drawSpo2Chart($('#spo2-chart'), lastMerged, entries, { selectedIndex, today: localDateStr() });
-  const wWrap = $('#watch-subplot');
-  wWrap.hidden = !layers.watch || !lastMerged.length;
-  if (!wWrap.hidden)
-    drawWatchChart($('#watch-chart'), lastMerged, checkins, entries, { selectedIndex, today: localDateStr() });
+    drawSpo2Chart($('#spo2-chart'), lastMerged, entries,
+      { checkins, showSpo2: layers.spo2, showWatch: layers.watch,
+        selectedIndex, today: localDateStr() });
   updateDaySlider();
 }
 const drawFeeling = drawPanels;
 // Vertical day slider (Mark, Dec 15): one draggable scrub line + day-label
-// handle spanning ALL stacked panels (altitude/feeling/SpO2/watch), synced
+// handle spanning ALL stacked panels (altitude/feeling/blood), synced
 // with hover/pin on any panel. Tooltip/pin only — no readout text block.
 function updateDaySlider() {
   const wrap = $('#stacked-panels'), slider = $('#day-slider');
@@ -200,7 +198,7 @@ function attachPanelQuery(canvasId, tooltipId, geomKey) {
   });
 }
 attachPanelQuery('#feeling-chart', '#feeling-tooltip', '_feelingGeom');
-// Blood-oxygen + watch panels: hover the POINT for its own tooltip
+// Combined blood panel: hover ANY node (SpO2/HR/HRV) for its own tooltip
 // (SpO2 + pulse + PI + time/context/symptoms), day sync as before.
 function attachPointQuery(canvasId, tooltipId, geomKey, pointsKey, detailFn) {
   const canvas = $(canvasId), tooltip = $(tooltipId);
@@ -228,8 +226,7 @@ function attachPointQuery(canvasId, tooltipId, geomKey, pointsKey, detailFn) {
     drawPanels(); renderTrip();
   });
 }
-attachPointQuery('#spo2-chart', '#spo2-tooltip', '_spo2Geom', '_spo2Points', spo2PointDetail);
-attachPointQuery('#watch-chart', '#watch-tooltip', '_watchGeom', '_watchPoints', watchPointDetail);
+attachPointQuery('#spo2-chart', '#spo2-tooltip', '_spo2Geom', '_spo2Points', bloodPointDetail);
 const detailHtml = d => d ? `<div class="tt-title">${esc(d.title)}</div>`
   + d.lines.map(l => `<div>${esc(l)}</div>`).join('') : '';
 function attachNodeQuery(canvas, tooltip) {

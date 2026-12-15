@@ -571,7 +571,7 @@ test('stacked panels: altitude min 0, SpO2 70-100 extend, swatches, spo2 series'
     { timestamp: '2026-12-13T07:24:00', spo2: 81, pi: 7.4, context: 'morning' },
     { timestamp: '2026-12-14T01:44:00', spo2: 85, pi: 2.1, context: 'evening' },
   ], ['2026-12-13', '2026-12-14']);
-  assert.deepEqual(points.map(p => p.shape), ['circle', 'square']);
+  assert.deepEqual(points.map(p => p.shape), ['circle', 'cross']); // PI<3 red X
   assert.equal(points[1].suspect, true);
   assert.equal(range.min, 70);
 });
@@ -585,7 +585,8 @@ test('overnight HRV/resting HR + spo2 detail, blank until data', () => {
   assert.equal(c.overnightRestingHrBpm, 68);
   const s = watchSeries([c], [], ['2026-12-15']);
   assert.match(watchPointDetail(s.points[0]).lines[0], /HRV 42 ms/);
-  const d = spo2PointDetail({ index: 0, date: '2026-12-14', xIndex: 0,
+  const d = spo2PointDetail({ kind: 'spo2', piQuality: 'good',
+    index: 0, date: '2026-12-14', xIndex: 0,
     spo2: 91, pi: 5.2, hr: 77, suspect: false, shape: 'diamond',
     contextLabel: 'midday', context: 'awake', timestamp: '2026-12-14T13:41' });
   assert.match(d.lines.join(' '), /pulse HR 77 bpm · PI 5\.2%/);
@@ -607,4 +608,28 @@ test('smart trim prior trips display, model full series', () => {
     { sleepFt: 5000, maxFt: 8000 }, { sleepFt: 0, maxFt: 0 },
     { sleepFt: 9000, maxFt: 9000 }]);
   assert.deepEqual([lead.start, lead.end], [1, 4]); // internal zero stays
+});
+
+import { combinedBloodSeries, bloodPointDetail } from '../src/core/graph.ts';
+test('combined blood panel: seeded coordinates Dec11-start', () => {
+  const dates: string[] = [];
+  for (let d = new Date(2026, 11, 11); d <= new Date(2027, 0, 24);
+    d.setDate(d.getDate() + 1))
+    dates.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+  const c = combinedBloodSeries(SEED_SPO2,
+    [{ date: '2026-12-15', context: 'morning', overnightHrvMs: 42,
+       overnightRestingHrBpm: 68 }], dates);
+  assert.equal(c.spo2Points.length, 9); // Dec9-10 pre-trip excluded
+  assert.deepEqual(c.spo2Points.map(p => [p.date, p.spo2, p.hr]),
+    [['2026-12-12', 95, 70], ['2026-12-12', 90, 80],
+     ['2026-12-13', 93, 63], ['2026-12-13', 86, 84],
+     ['2026-12-13', 85, 77], ['2026-12-14', 85, 71],
+     ['2026-12-14', 81, 69], ['2026-12-14', 90, 72],
+     ['2026-12-14', 91, 77]]);
+  assert.equal(c.spo2Points[0].xIndex, 1);
+  assert.deepEqual(c.spo2Points.filter(p => p.suspect).map(p => p.pi), [2.1]);
+  assert.equal(c.spo2Points.find(p => p.suspect)?.shape, 'cross');
+  assert.ok(c.hrRange.min <= 63 && c.hrRange.max >= 84);
+  assert.match(bloodPointDetail({ ...c.watchPoints[0], kind: 'hrv' }).lines[0],
+    /HRV 42 ms/);
 });

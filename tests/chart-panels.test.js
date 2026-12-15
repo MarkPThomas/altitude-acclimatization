@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { altitudeAxisRange, spo2AxisRange, spo2Series, spo2MarkerFor,
-  LAYERS, LAYER_SWATCHES, dayDivides } from '../chart.js';
+  LAYERS, LAYER_SWATCHES, dayDivides, combinedBloodSeries, bloodPointDetail } from '../chart.js';
 
 test('altitude axis min always 0 unless negative data', () => {
   assert.equal(altitudeAxisRange([5280, 10152, 22841]).min, 0);
@@ -36,7 +36,7 @@ test('legend swatches: every layer, color/thickness/pattern/marker', () => {
   for (const l of LAYERS)
     assert.ok(html.includes(`data-swatch="${l.key}"`), `swatch in legend: ${l.key}`);
   assert.ok(html.includes('id="spo2-chart"'));
-  assert.ok(!html.includes('right axis'));
+  assert.ok(html.includes('HR bpm + HRV ms (right axes)')); assert.ok(!html.includes('watch-chart'));
 });
 
 test('day line x === tick x for every day', () => {
@@ -55,7 +55,7 @@ test('SpO2 panel series: context markers, PI suspect hollow flag, offsets', () =
     { timestamp: '2026-12-20T12:00:00', spo2: 90, pi: 5 },
   ], dates);
   assert.equal(points.length, 3); // out-of-range excluded
-  assert.deepEqual(points.map(p => p.shape), ['circle', 'triangle', 'square']);
+  assert.deepEqual(points.map(p => p.shape), ['circle', 'triangle', 'cross']); // PI<3 red X
   assert.equal(points[2].suspect, true); // PI 2.1 < 3 -> hollow
   assert.equal(points[0].suspect, false);
   assert.ok(points[0].xIndex < 1 && points[1].xIndex > 1);
@@ -65,4 +65,41 @@ test('SpO2 panel series: context markers, PI suspect hollow flag, offsets', () =
   const chart = readFileSync(new URL('../chart.js', import.meta.url), 'utf8');
   assert.ok(chart.includes('export function drawSpo2Chart'));
   assert.ok(!chart.includes('ySpo2')); // no SpO2 on altitude axis
+});
+
+test('combined panel: seeded Dec9-14 map to Dec11-start dates/values', () => {
+  const seed = JSON.parse(readFileSync(new URL('../seed-data.json', import.meta.url), 'utf8'));
+  const dates = [];
+  for (let d = new Date(2026, 11, 11); d <= new Date(2027, 0, 24); d.setDate(d.getDate() + 1))
+    dates.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+  const c = combinedBloodSeries(seed,
+    [{ date: '2026-12-15', context: 'morning', overnightHrvMs: 42, overnightRestingHrBpm: 68 }],
+    dates);
+  // Dec 9-10 home readings are pre-trip (display starts Dec 11): excluded.
+  assert.equal(c.spo2Points.length, 9);
+  assert.deepEqual(c.spo2Points.map(p => [p.date, p.spo2, p.hr]),
+    [['2026-12-12', 95, 70], ['2026-12-12', 90, 80],
+     ['2026-12-13', 93, 63], ['2026-12-13', 86, 84],
+     ['2026-12-13', 85, 77], ['2026-12-14', 85, 71],
+     ['2026-12-14', 81, 69], ['2026-12-14', 90, 72],
+     ['2026-12-14', 91, 77]]);
+  // xIndex: Dec12=day1, Dec13=day2, Dec14=day3 (+ time-of-day offset)
+  assert.equal(c.spo2Points[0].xIndex, 1); // noon
+  assert.ok(c.spo2Points[2].xIndex > 1.7 && c.spo2Points[2].xIndex < 2);
+  assert.ok(Math.abs(c.spo2Points[8].xIndex - 3.07) < 0.01);
+  // PI encoding: only Dec14 11:51 PI2.1 suspect/cross, rest good/filled
+  assert.deepEqual(c.spo2Points.filter(p => p.suspect).map(p => p.pi), [2.1]);
+  assert.equal(c.spo2Points.find(p => p.suspect).shape, 'cross');
+  assert.ok(c.spo2Points.filter(p => !p.suspect).every(p => p.piQuality === 'good'));
+  assert.deepEqual([c.range.min, c.range.max], [70, 100]);
+  assert.ok(c.hrRange.min <= 63 && c.hrRange.max >= 84);
+  assert.ok(c.hrvRange.min <= 42 && c.hrvRange.max >= 42);
+  assert.match(bloodPointDetail({ ...c.spo2Points[8], kind: 'pulse-hr' }).lines[0],
+    /Pulse HR 77 bpm · SpO2 91% · PI 5\.2%/);
+  assert.match(bloodPointDetail({ ...c.watchPoints[0], kind: 'hrv' }).lines[0],
+    /HRV 42 ms/);
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.equal((html.match(/<h2>Current Trip<\/h2>/g) || []).length, 1);
+  assert.ok(!html.includes('recorded panels'));
+  assert.ok(!html.includes('watch-subplot'));
 });

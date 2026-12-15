@@ -44,7 +44,7 @@ export const LAYERS = [
   { key: 'aa', label: 'AA effective (secondary)', defaultOn: true },
   { key: 'spo2', label: 'SpO2', defaultOn: true },
   { key: 'symptoms', label: 'Feeling composite', defaultOn: true },
-  { key: 'watch', label: 'Overnight HRV / resting HR', defaultOn: true },
+  { key: 'watch', label: 'HR / HRV (right axes)', defaultOn: true },
 ];
 /** Legend swatches (Mark, Dec 15): each checkbox legend carries a sample
  *  of its line — color, thickness, dash pattern, opacity, node marker —
@@ -609,7 +609,7 @@ export function drawFeelingChart(canvas, merged, checkins, opts = {}) {
   const W = canvas.clientWidth || 640, H = canvas.clientHeight || 180;
   canvas.width = W * dpr; canvas.height = H * dpr;
   const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
-  const pad = { l: 52, r: 44, t: 26, b: 54 }, iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+  const pad = { l: 52, r: 92, t: 26, b: 54 }, iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
   const n = Math.max(merged.length, 2);
   const x = i => pad.l + iw * (n === 1 ? 0.5 : i / (n - 1));
   const y = v => pad.t + ih * (1 - (v - 1) / 4); // 1 bottom … 5 top
@@ -737,9 +737,11 @@ export function spo2Series(entries, dates) {
       const offset = hm
         ? Math.max(-0.45, Math.min(0.45, ((+hm[1] + +hm[2] / 60) - 12) / 24))
         : (FEELING_CONTEXT_OFFSET[marker.label] ?? 0);
-      return { index, date, xIndex: index + offset, spo2: e.spo2,
-        pi: e.pi ?? null, hr: e.hr ?? null, suspect: e.pi != null && e.pi < 3,
-        shape: marker.shape, contextLabel: marker.label,
+      const suspect = e.pi != null && e.pi < 3;
+      return { kind: 'spo2', index, date, xIndex: index + offset, spo2: e.spo2,
+        pi: e.pi ?? null, hr: e.hr ?? null, suspect,
+        piQuality: e.pi == null ? 'unknown' : suspect ? 'suspect' : 'good',
+        shape: suspect ? 'cross' : marker.shape, contextLabel: marker.label,
         context: e.contextCategory || e.context || '', entry: e };
     })
     .sort((a, b) => a.xIndex - b.xIndex);
@@ -814,120 +816,177 @@ export function watchPointDetail(pt) {
     lines: [`HRV ${pt.overnightHrvMs ?? '–'} ms · resting HR ${pt.overnightRestingHrBpm ?? '–'} bpm`,
       `Source: ${pt.source || 'manual'}`] };
 }
-/** Aligned overnight-watch panel: resting HR left axis (bpm, orange),
- *  HRV right axis (ms, gold) — own axes, same day axis as other panels. */
-export function drawWatchChart(canvas, merged, checkins, entries, opts = {}) {
-  const dpr = globalThis.devicePixelRatio || 1;
-  const W = canvas.clientWidth || 640, H = canvas.clientHeight || 160;
-  canvas.width = W * dpr; canvas.height = H * dpr;
-  const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
-  const pad = { l: 52, r: 44, t: 26, b: 54 }, iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
-  const n = Math.max(merged.length, 2);
-  const x = i => pad.l + iw * (n === 1 ? 0.5 : i / (n - 1));
-  const { points, hrvRange, rhrRange } = watchSeries(checkins, entries,
-    merged.map(r => r.date ?? null));
-  const yR = v => pad.t + ih * (1 - (v - rhrRange.min) / (rhrRange.max - rhrRange.min));
-  const yH = v => pad.t + ih * (1 - (v - hrvRange.min) / (hrvRange.max - hrvRange.min));
-  ctx.font = '11px system-ui';
-  for (let i = 0; i <= 4; i++) {
-    const rv = rhrRange.min + (rhrRange.max - rhrRange.min) * i / 4;
-    const hv = hrvRange.min + (hrvRange.max - hrvRange.min) * i / 4;
-    ctx.strokeStyle = '#8886'; ctx.beginPath();
-    ctx.moveTo(pad.l, yR(rv)); ctx.lineTo(W - pad.r, yR(rv)); ctx.stroke();
-    ctx.fillStyle = '#e80'; ctx.fillText(String(Math.round(rv)), pad.l - 30, yR(rv) + 3);
-    ctx.fillStyle = '#e8b13a'; ctx.fillText(String(Math.round(hv)), W - pad.r + 8, yH(hv) + 3);
-  }
-  drawAxisLegends(ctx, pad, W, { leftLabel: 'Resting HR bpm', leftColor: '#e80',
-    rightLabel: 'HRV ms', rightColor: '#e8b13a' });
-  drawDayDivides(ctx, merged.map(r => r.date ?? null), x, pad, iw, ih, opts);
-  drawTodayLine(ctx, merged.map(r => r.date ?? null), x, pad, ih, { ...opts, plotWidth: iw });
-  canvas._watchPoints = points.map(pt => ({ ...pt, x: x(pt.index),
-    y: pt.overnightRestingHrBpm != null ? yR(pt.overnightRestingHrBpm)
-      : yH(pt.overnightHrvMs) }));
-  canvas._watchGeom = { pad, iw, n, dates: merged.map(r => r.date ?? null) };
-  if (!points.length) {
-    ctx.fillStyle = '#888';
-    ctx.fillText('No overnight HRV / resting HR yet — add on morning check-in or log entry (Garmin values).',
-      pad.l + 8, pad.t + ih / 2);
-  }
-  const series = [
-    { key: 'overnightRestingHrBpm', y: yR, color: '#e80' },
-    { key: 'overnightHrvMs', y: yH, color: '#e8b13a' },
-  ];
-  for (const s2 of series) {
-    ctx.strokeStyle = s2.color; ctx.fillStyle = s2.color; ctx.lineWidth = 2;
-    ctx.beginPath(); let started = false, prev = null;
-    for (const pt of points) {
-      const v = pt[s2.key]; if (v == null) { started = false; continue; }
-      if (!started || pt.index - prev > 3) ctx.moveTo(x(pt.index), s2.y(v));
-      else ctx.lineTo(x(pt.index), s2.y(v));
-      started = true; prev = pt.index;
-    }
-    ctx.stroke();
-    for (const pt of points) if (pt[s2.key] != null) {
-      ctx.beginPath(); ctx.arc(x(pt.index), s2.y(pt[s2.key]), 4, 0, 7); ctx.fill(); }
-  }
-  drawSelectionLine(ctx, x, pad, ih, opts.selectedIndex, merged.length, merged.map(r => r.date ?? null));
-}
 
+/** Combined blood panel (Mark, Dec 15): SpO2 % LEFT axis; pulse/resting
+ *  HR bpm and HRV ms as two labeled RIGHT axes side by side. One panel,
+ *  no separate watch panel. HR range spans pulse + resting HR. */
+export function combinedBloodSeries(entries, checkins, dates) {
+  const spo2 = spo2Series(entries, dates);
+  const watch = watchSeries(checkins, entries, dates);
+  const hrVals = [...spo2.points.map(p => p.hr),
+    ...watch.points.map(p => p.overnightRestingHrBpm)]
+    .filter(v => v != null && Number.isFinite(v));
+  const rangeFor = (vals, fb) => {
+    if (!vals.length) return fb;
+    const pad = Math.max(5, (Math.max(...vals) - Math.min(...vals)) * 0.25);
+    const lo = Math.max(0, Math.floor((Math.min(...vals) - pad) / 5) * 5);
+    let hi = Math.ceil((Math.max(...vals) + pad) / 5) * 5;
+    if (hi - lo < 10) hi = lo + 10;
+    return { min: lo, max: hi };
+  };
+  return { spo2Points: spo2.points, range: spo2.range,
+    watchPoints: watch.points,
+    hrRange: rangeFor(hrVals, { min: 40, max: 100 }),
+    hrvRange: watch.hrvRange };
+}
+/** Hover detail for ANY node in combined panel, precise values. */
+export function bloodPointDetail(pt) {
+  if (!pt || pt.kind === 'spo2') return spo2PointDetail(pt);
+  if (pt.kind === 'pulse-hr') return { title: `${pt.date} · pulse HR`,
+    lines: [`Pulse HR ${pt.hr} bpm · SpO2 ${pt.spo2}% · PI ${pt.pi ?? '–'}%${pt.suspect ? ' (suspect, PI < 3%)' : ''}`,
+      `${String(pt.entry?.timestamp || '').slice(11, 16)} · ${pt.context || pt.contextLabel || ''}`] };
+  if (pt.kind === 'resting-hr') return { title: `${pt.date} · resting HR`,
+    lines: [`Overnight resting HR ${pt.overnightRestingHrBpm} bpm`,
+      `HRV ${pt.overnightHrvMs ?? '–'} ms · Source: ${pt.source || 'manual'}`] };
+  return { title: `${pt.date} · HRV`,
+    lines: [`Overnight HRV ${pt.overnightHrvMs} ms`,
+      `Resting HR ${pt.overnightRestingHrBpm ?? '–'} bpm · Source: ${pt.source || 'manual'}`] };
+}
 function drawSpo2Marker(ctx, pt, cx, cy) {
+  // Color+shape = PI quality (Mark, Dec 15): PI >= 3% filled green
+  // context shape; PI < 3% hollow red X (suspect, underreads).
   const r = 5, color = pt.suspect ? '#c33' : '#2a7';
   ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2;
   ctx.beginPath();
+  if (pt.suspect || pt.shape === 'cross') {
+    ctx.moveTo(cx - 5, cy - 5); ctx.lineTo(cx + 5, cy + 5);
+    ctx.moveTo(cx + 5, cy - 5); ctx.lineTo(cx - 5, cy + 5);
+    ctx.stroke(); return;
+  }
   if (pt.shape === 'circle') ctx.arc(cx, cy, r, 0, 7);
   else if (pt.shape === 'diamond') { ctx.moveTo(cx, cy - r - 1);
     ctx.lineTo(cx + r + 1, cy); ctx.lineTo(cx, cy + r + 1);
     ctx.lineTo(cx - r - 1, cy); ctx.closePath(); }
   else if (pt.shape === 'square') ctx.rect(cx - r, cy - r, 2 * r, 2 * r);
-  else if (pt.shape === 'triangle') { ctx.moveTo(cx, cy - r - 1);
+  else { ctx.moveTo(cx, cy - r - 1);
     ctx.lineTo(cx + r + 1, cy + r); ctx.lineTo(cx - r - 1, cy + r);
     ctx.closePath(); }
-  else { ctx.moveTo(cx - 4, cy - 4); ctx.lineTo(cx + 4, cy + 4);
-    ctx.moveTo(cx + 4, cy - 4); ctx.lineTo(cx - 4, cy + 4); }
-  if (pt.suspect || pt.shape === 'cross') ctx.stroke(); // hollow = suspect
-  else { ctx.fill(); ctx.strokeStyle = '#101418'; ctx.lineWidth = 1; ctx.stroke(); }
+  ctx.fill(); ctx.strokeStyle = '#101418'; ctx.lineWidth = 1; ctx.stroke();
 }
-/** Aligned blood-oxygen panel. Same pads as altitude/feeling so the day
- *  axis lines up vertically across all three stacked graphs.
- *  @param {HTMLCanvasElement} canvas @param {MergedDay[]} merged
- *  @param {Spo2Entry[]} entries @param {TripChartOpts} [opts] */
+/** Combined blood panel (Mark, Dec 15): SpO2 % left axis (70-100);
+ *  HR bpm + HRV ms two right axes side by side, labeled at top.
+ *  Pulse HR (orange ●, from SpO2 entries) + overnight resting HR
+ *  (orange ■ dashed) share the HR axis; HRV gold ◆ own axis.
+ *  Same pads/day axis as altitude+feeling panels. Hover any node.
+ *  opts: {checkins, showSpo2=true, showWatch=true, selectedIndex, today} */
 export function drawSpo2Chart(canvas, merged, entries, opts = {}) {
   const dpr = globalThis.devicePixelRatio || 1;
-  const W = canvas.clientWidth || 640, H = canvas.clientHeight || 160;
+  const W = canvas.clientWidth || 640, H = canvas.clientHeight || 210;
   canvas.width = W * dpr; canvas.height = H * dpr;
   const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
-  const pad = { l: 52, r: 44, t: 26, b: 54 }, iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+  const pad = { l: 52, r: 92, t: 26, b: 54 }, iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
   const n = Math.max(merged.length, 2);
   const x = i => pad.l + iw * (n === 1 ? 0.5 : i / (n - 1));
-  const { points, range } = spo2Series(entries, merged.map(r => r.date ?? null));
+  const dates = merged.map(r => r.date ?? null);
+  const { spo2Points, range, watchPoints, hrRange, hrvRange } =
+    combinedBloodSeries(entries, opts.checkins || [], dates);
+  const showSpo2 = opts.showSpo2 !== false, showWatch = opts.showWatch !== false;
   const y = v => pad.t + ih * (1 - (v - range.min) / (range.max - range.min));
+  const yHr = v => pad.t + ih * (1 - (v - hrRange.min) / (hrRange.max - hrRange.min));
+  const yHrv = v => pad.t + ih * (1 - (v - hrvRange.min) / (hrvRange.max - hrvRange.min));
   ctx.font = '11px system-ui';
   for (const v of range.ticks) {
     ctx.strokeStyle = '#8886'; ctx.beginPath();
     ctx.moveTo(pad.l, y(v)); ctx.lineTo(W - pad.r, y(v)); ctx.stroke();
-    ctx.fillStyle = '#2a7'; ctx.fillText(`${v}%`, pad.l - 34, y(v) + 3);
+    if (showSpo2) { ctx.fillStyle = '#2a7'; ctx.fillText(`${v}%`, pad.l - 34, y(v) + 3); }
   }
-  drawAxisLegends(ctx, pad, W, { leftLabel: `Blood oxygen ${range.label}`,
-    rightLabel: 'hollow red = PI < 3% suspect', rightColor: '#c33' });
-  drawDayDivides(ctx, merged.map(r => r.date ?? null), x, pad, iw, ih, opts);
-  drawTodayLine(ctx, merged.map(r => r.date ?? null), x, pad, ih, { ...opts, plotWidth: iw });
-  canvas._spo2Points = points.map(pt => ({ ...pt, x: x(pt.xIndex), y: y(pt.spo2) }));
-  canvas._spo2Geom = { pad, iw, n, range, dates: merged.map(r => r.date ?? null) };
-  if (!points.length) {
+  if (showWatch) for (let i = 0; i <= 4; i++) {
+    const hv = hrRange.min + (hrRange.max - hrRange.min) * i / 4;
+    const vv = hrvRange.min + (hrvRange.max - hrvRange.min) * i / 4;
+    ctx.fillStyle = '#e80'; ctx.fillText(String(Math.round(hv)), W - pad.r + 8, yHr(hv) + 3);
+    ctx.fillStyle = '#e8b13a'; ctx.fillText(String(Math.round(vv)), W - pad.r + 48, yHrv(vv) + 3);
+  }
+  // Axis legends at top: left SpO2, right HR then HRV side by side.
+  ctx.font = 'bold 11px system-ui';
+  if (showSpo2) { ctx.fillStyle = '#2a7';
+    ctx.fillText(`SpO2 % (${range.min}–100) · filled PI≥3% · red ✕ PI<3%`, pad.l, 14); }
+  if (showWatch) {
+    ctx.fillStyle = '#e80'; ctx.fillText('HR bpm', W - pad.r + 4, 14);
+    ctx.fillStyle = '#e8b13a'; ctx.fillText('HRV ms', W - pad.r + 44, 14);
+  }
+  ctx.font = '11px system-ui';
+  drawDayDivides(ctx, dates, x, pad, iw, ih, opts);
+  drawTodayLine(ctx, dates, x, pad, ih, { ...opts, plotWidth: iw });
+  const geom = [];
+  if (showSpo2) {
+    ctx.strokeStyle = '#2a7'; ctx.lineWidth = 2; ctx.globalAlpha = 0.75;
+    ctx.beginPath(); let started = false, prev = null;
+    for (const pt of spo2Points) {
+      if (!started || pt.xIndex - prev > 3) ctx.moveTo(x(pt.xIndex), y(pt.spo2));
+      else ctx.lineTo(x(pt.xIndex), y(pt.spo2));
+      started = true; prev = pt.xIndex;
+    }
+    ctx.stroke(); ctx.globalAlpha = 1;
+    for (const pt of spo2Points) {
+      drawSpo2Marker(ctx, pt, x(pt.xIndex), y(pt.spo2));
+      geom.push({ ...pt, x: x(pt.xIndex), y: y(pt.spo2) });
+    }
+  }
+  if (showWatch) {
+    // Pulse HR line + nodes (same timestamps as SpO2 entries).
+    const pulse = spo2Points.filter(pt => pt.hr != null);
+    ctx.strokeStyle = '#e80'; ctx.lineWidth = 2; ctx.globalAlpha = 0.85;
+    ctx.beginPath(); let started = false, prev = null;
+    for (const pt of pulse) {
+      if (!started || pt.xIndex - prev > 3) ctx.moveTo(x(pt.xIndex), yHr(pt.hr));
+      else ctx.lineTo(x(pt.xIndex), yHr(pt.hr));
+      started = true; prev = pt.xIndex;
+    }
+    ctx.stroke(); ctx.globalAlpha = 1;
+    for (const pt of pulse) {
+      ctx.fillStyle = '#e80'; ctx.beginPath();
+      ctx.arc(x(pt.xIndex), yHr(pt.hr), 4, 0, 7); ctx.fill();
+      geom.push({ ...pt, kind: 'pulse-hr', x: x(pt.xIndex), y: yHr(pt.hr) });
+    }
+    // Overnight resting HR (dashed, square) + HRV (gold diamond).
+    const line = (key, yFn, color, dash) => {
+      ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.setLineDash(dash);
+      ctx.beginPath(); let st = false, pv = null;
+      for (const pt of watchPoints) {
+        const v = pt[key]; if (v == null) { st = false; continue; }
+        if (!st || pt.index - pv > 3) ctx.moveTo(x(pt.index), yFn(v));
+        else ctx.lineTo(x(pt.index), yFn(v));
+        st = true; pv = pt.index;
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+    };
+    line('overnightRestingHrBpm', yHr, '#e80', [5, 4]);
+    line('overnightHrvMs', yHrv, '#e8b13a', []);
+    for (const pt of watchPoints) {
+      if (pt.overnightRestingHrBpm != null) {
+        ctx.fillStyle = '#e80';
+        ctx.fillRect(x(pt.index) - 4, yHr(pt.overnightRestingHrBpm) - 4, 8, 8);
+        geom.push({ ...pt, kind: 'resting-hr', x: x(pt.index),
+          y: yHr(pt.overnightRestingHrBpm) });
+      }
+      if (pt.overnightHrvMs != null) {
+        ctx.fillStyle = '#e8b13a'; ctx.beginPath();
+        ctx.moveTo(x(pt.index), yHrv(pt.overnightHrvMs) - 6);
+        ctx.lineTo(x(pt.index) + 6, yHrv(pt.overnightHrvMs));
+        ctx.lineTo(x(pt.index), yHrv(pt.overnightHrvMs) + 6);
+        ctx.lineTo(x(pt.index) - 6, yHrv(pt.overnightHrvMs));
+        ctx.closePath(); ctx.fill();
+        geom.push({ ...pt, kind: 'hrv', x: x(pt.index), y: yHrv(pt.overnightHrvMs) });
+      }
+    }
+  }
+  if (!geom.length) {
     ctx.fillStyle = '#888';
-    ctx.fillText('No SpO2 readings in this trip range yet.', pad.l + 8, pad.t + ih / 2);
+    ctx.fillText('No SpO2 / HR / HRV readings in this trip range yet.', pad.l + 8, pad.t + ih / 2);
   }
-  // Connecting line, gaps > 3 days break.
-  ctx.strokeStyle = '#2a7'; ctx.lineWidth = 2; ctx.globalAlpha = 0.75;
-  ctx.beginPath(); let started = false, prev = null;
-  for (const pt of points) {
-    if (!started || pt.xIndex - prev > 3) ctx.moveTo(x(pt.xIndex), y(pt.spo2));
-    else ctx.lineTo(x(pt.xIndex), y(pt.spo2));
-    started = true; prev = pt.xIndex;
-  }
-  ctx.stroke(); ctx.globalAlpha = 1;
-  for (const pt of points) drawSpo2Marker(ctx, pt, x(pt.xIndex), y(pt.spo2));
-  drawSelectionLine(ctx, x, pad, ih, opts.selectedIndex, merged.length, merged.map(r => r.date ?? null));
+  canvas._spo2Points = geom;
+  canvas._spo2Geom = { pad, iw, n, range, hrRange, hrvRange, dates };
+  drawSelectionLine(ctx, x, pad, ih, opts.selectedIndex, merged.length, dates);
 }
 
 // Canvas chart: SA/CA allowance curves (prominent) + sleep altitude vs logged
@@ -943,7 +1002,7 @@ export function drawChart(canvas, modelRows, entries, opts = {}) {
   const W = canvas.clientWidth || 640, H = canvas.clientHeight || 320;
   canvas.width = W * dpr; canvas.height = H * dpr;
   const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
-  const pad = { l: 52, r: 44, t: 30, b: 54 }, iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+  const pad = { l: 52, r: 92, t: 30, b: 54 }, iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
   const merged = overlay?.merged || [];
   const n = Math.max(overlay ? merged.length : modelRows.length,
     overlay ? 0 : entries.length, 2);
@@ -1065,7 +1124,7 @@ export function drawTripChart(canvas, merged, plannedModel, mergedModel, entries
   const W = canvas.clientWidth || 640, H = canvas.clientHeight || 320;
   canvas.width = W * dpr; canvas.height = H * dpr;
   const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
-  const pad = { l: 52, r: 44, t: 30, b: 54 }, iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+  const pad = { l: 52, r: 92, t: 30, b: 54 }, iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
   const n = Math.max(merged.length, 2);
   const alts = [...merged.flatMap(r => [layers.planned ? r.plannedSleepFt : null,
       layers.planned ? r.plannedMaxFt : null, layers.sleep ? r.actualSleepFt : null,

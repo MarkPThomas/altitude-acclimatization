@@ -240,7 +240,7 @@ export const LAYERS = [
   { key: 'aa', label: 'AA effective (secondary)', defaultOn: true },
   { key: 'spo2', label: 'SpO2', defaultOn: true },
   { key: 'symptoms', label: 'Feeling composite', defaultOn: true },
-  { key: 'watch', label: 'Overnight HRV / resting HR', defaultOn: true },
+  { key: 'watch', label: 'HR / HRV (right axes)', defaultOn: true },
 ] as const;
 export type LayerKey = typeof LAYERS[number]['key'];
 export type Layers = Record<LayerKey, boolean>;
@@ -504,8 +504,9 @@ export function spo2MarkerFor(entry: { context?: string | null;
   return m ? { shape: m.shape, label: m.label } : { shape: 'cross', label: 'other' };
 }
 export interface Spo2Point {
-  index: number; date: string; xIndex: number; spo2: number;
+  kind: 'spo2'; index: number; date: string; xIndex: number; spo2: number;
   pi: number | null; hr: number | null; suspect: boolean;
+  piQuality: 'good' | 'suspect' | 'unknown';
   shape: Spo2Shape; contextLabel: string; context: string;
 }
 export function spo2Series(
@@ -525,9 +526,14 @@ export function spo2Series(
       const offset = hm
         ? Math.max(-0.45, Math.min(0.45, ((+hm[1] + +hm[2] / 60) - 12) / 24))
         : (FEELING_CONTEXT_OFFSET[marker.label] ?? 0);
-      return { index, date, xIndex: index + offset, spo2: e.spo2 as number,
-        pi: e.pi ?? null, hr: e.hr ?? null, suspect: e.pi != null && e.pi < 3,
-        shape: marker.shape, contextLabel: marker.label,
+      const suspect = e.pi != null && e.pi < 3;
+      return { kind: 'spo2' as const, index, date, xIndex: index + offset,
+        spo2: e.spo2 as number,
+        pi: e.pi ?? null, hr: e.hr ?? null, suspect,
+        piQuality: e.pi == null ? 'unknown' as const
+          : suspect ? 'suspect' as const : 'good' as const,
+        shape: suspect ? 'cross' as const : marker.shape,
+        contextLabel: marker.label,
         context: e.contextCategory || e.context || '' };
     })
     .sort((a, b) => a.xIndex - b.xIndex);
@@ -590,6 +596,48 @@ export function watchPointDetail(pt: WatchPoint): { title: string; lines: string
   return { title: `${pt.date} · overnight watch`,
     lines: [`HRV ${pt.overnightHrvMs ?? '–'} ms · resting HR ${pt.overnightRestingHrBpm ?? '–'} bpm`,
       `Source: ${pt.source || 'manual'}`] };
+}
+
+/** Combined blood panel mirror PWA: SpO2 left, HR+HRV right axes. */
+export function combinedBloodSeries(
+  entries: Parameters<typeof spo2Series>[0],
+  checkins: Parameters<typeof watchSeries>[0],
+  dates: (string | null)[],
+) {
+  const spo2 = spo2Series(entries, dates);
+  const watch = watchSeries(checkins,
+    entries as Parameters<typeof watchSeries>[1], dates);
+  const hrVals = [...spo2.points.map(p => p.hr),
+    ...watch.points.map(p => p.overnightRestingHrBpm)]
+    .filter((v): v is number => v != null && Number.isFinite(v));
+  const rangeFor = (vals: number[], fb: { min: number; max: number }) => {
+    if (!vals.length) return fb;
+    const pad = Math.max(5, (Math.max(...vals) - Math.min(...vals)) * 0.25);
+    const lo = Math.max(0, Math.floor((Math.min(...vals) - pad) / 5) * 5);
+    let hi = Math.ceil((Math.max(...vals) + pad) / 5) * 5;
+    if (hi - lo < 10) hi = lo + 10;
+    return { min: lo, max: hi };
+  };
+  return { spo2Points: spo2.points, range: spo2.range,
+    watchPoints: watch.points,
+    hrRange: rangeFor(hrVals, { min: 40, max: 100 }),
+    hrvRange: watch.hrvRange };
+}
+export type BloodPoint =
+  | Spo2Point
+  | (Spo2Point & { kind: 'pulse-hr' })
+  | (WatchPoint & { kind: 'resting-hr' | 'hrv' });
+export function bloodPointDetail(pt: BloodPoint):
+  { title: string; lines: string[] } {
+  if (pt.kind === 'spo2') return spo2PointDetail(pt);
+  if (pt.kind === 'pulse-hr') return { title: `${pt.date} · pulse HR`,
+    lines: [`Pulse HR ${pt.hr} bpm · SpO₂ ${pt.spo2}% · PI ${pt.pi ?? '–'}%${pt.suspect ? ' (suspect, PI < 3%)' : ''}`] };
+  if (pt.kind === 'resting-hr') return { title: `${pt.date} · resting HR`,
+    lines: [`Overnight resting HR ${pt.overnightRestingHrBpm} bpm`,
+      `HRV ${pt.overnightHrvMs ?? '–'} ms · Source: ${pt.source || 'manual'}`] };
+  return { title: `${pt.date} · HRV`,
+    lines: [`Overnight HRV ${pt.overnightHrvMs} ms`,
+      `Resting HR ${pt.overnightRestingHrBpm ?? '–'} bpm · Source: ${pt.source || 'manual'}`] };
 }
 
 /** Chart formatting (Mark, Dec 15 layout):

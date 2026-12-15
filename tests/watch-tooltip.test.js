@@ -11,7 +11,8 @@ test('headings renamed, same layer control repeated, no day bullet list', () => 
   assert.doesNotMatch(html, /Model vs|model vs logged|Trips - planned/);
   assert.match(html, /<h2>Current Trip<\/h2>/);
   assert.match(html, /<h2>Trip Viewer<\/h2>/);
-  assert.equal((html.match(/layer-toggles-clone/g) || []).length, 2);
+  assert.equal((html.match(/layer-toggles-clone/g) || []).length, 1); // Viewer only; Current has the one control
+  assert.equal((html.match(/<h2>Current Trip<\/h2>/g) || []).length, 1);
   assert.doesNotMatch(html, /<details id="viewer-days-details">/); assert.doesNotMatch(html, /<details id="trip-days-details">/); assert.doesNotMatch(html, /recorded panels/); assert.doesNotMatch(html, /id="chart"/);
   assert.doesNotMatch(html, /trip-days-details/);
   assert.ok(LAYERS.some(l => l.key === 'watch'));

@@ -14,8 +14,8 @@ import {
   dayDivides, dayNodes, displayPoints,
   FEELING_CATEGORIES, feelingSeries, FUTURE_GRAY, hitTestNode,
   LAYERS, LAYER_SWATCHES, nearestIndex, nodeFill, normalizeLayers,
-  phaseLineStyle, priorTripAaSeries, spo2PointDetail, spo2Series,
-  todayAxisIndex, watchPointDetail, watchSeries, yTicks,
+  phaseLineStyle, priorTripAaSeries, bloodPointDetail, combinedBloodSeries,
+  spo2PointDetail, todayAxisIndex, yTicks,
   type DayNode, type Spo2Point,
   type GraphPoint, type LayerKey, type FeelingMode, type Layers,
 } from '../core/graph.ts';
@@ -40,7 +40,7 @@ const SERIES = {
   aa: { label: 'AA effective (secondary)', color: '#ff9a8a' },
   spo2: { label: 'SpO2', color: '#2ad4a7' },
   symptoms: { label: 'Feeling composite', color: '#ff6b6b' },
-  watch: { label: 'Overnight HRV / resting HR', color: '#e8b13a' },
+  watch: { label: 'HR / HRV (right axes)', color: '#e8b13a' },
   prior: { label: 'Selected trip SA/CA', color: '#e8f1f6' },
 } as const;
 type SeriesKey = keyof typeof SERIES;
@@ -218,7 +218,7 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
     return { yMin: range.min, yMax: range.max };
   }, [visible, show, prior]);
 
-  const padL = 44, padR = 8, padT = 22, padB = 48; // today label own row below date labels // no right axis: SpO2 own panel
+  const padL = 44, padR = 76, padT = 22, padB = 48; // today label own row below date labels // no right axis: SpO2 own panel
   const plotW = Math.max(50, width - padL - padR);
   const plotH = CH - padT - padB;
   const X = (i: number) => padL + (visible.length <= 1 ? plotW / 2
@@ -288,12 +288,16 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
   const todayVis = todayAxisIndex(visible.map(p => p.date), today);
   // Blood-oxygen panel geometry: same X/day axis, own 70–100 axis.
   const OH = 166, oPadT = 20, oPadB = 48, oPlotH = OH - oPadT - oPadB;
-  const spo2Panel = spo2Series(spo2, visible.map(p => p.date));
-  const watchPanel = watchSeries(checkins, [], visible.map(p => p.date));
+  const blood = combinedBloodSeries(spo2, checkins, visible.map(p => p.date));
+  const spo2Panel = { points: blood.spo2Points, range: blood.range };
+  const watchPanel = { points: blood.watchPoints,
+    hrvRange: blood.hrvRange, rhrRange: blood.hrRange };
   const wY = (v: number, r: { min: number; max: number }) =>
     oPadT + (1 - (v - r.min) / (r.max - r.min)) * oPlotH;
   const oY = (v: number) => oPadT + (1 - (v - spo2Panel.range.min)
     / (spo2Panel.range.max - spo2Panel.range.min)) * oPlotH;
+  const hrY = (v: number) => wY(v, blood.hrRange);
+  const hrvY = (v: number) => wY(v, blood.hrvRange);
   const legends = axisLegends(units, false);
   const MONTH_ABBR = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug',
     'Sep','Oct','Nov','Dec'];
@@ -614,12 +618,13 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
       )}
 
 
-      {show.spo2 && (
+      {(show.spo2 || show.watch) && (
         <>
-          <Text style={s.h2}>Blood oxygen — same day axis, {spo2Panel.range.label}</Text>
+          <Text style={s.h2}>Blood oxygen / HR / HRV — same day axis</Text>
           <Text style={s.muted}>
-            ● morning · ◆ midday · ■ evening · ▲ post-hike/highpoint · ✕ other ·
-            hollow red = PI &lt; 3% suspect
+            SpO2 % left ({spo2Panel.range.label}), filled = PI ≥ 3%,
+            red ✕ = PI &lt; 3% suspect · ● pulse HR / ■ resting HR bpm
+            (right) · ◆ HRV ms (far right). Tap a day to query.
           </Text>
           <View
             onStartShouldSetResponder={() => true}
@@ -629,10 +634,17 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
             style={{ height: OH, marginTop: 8, backgroundColor: '#0e2436',
               borderRadius: 12, borderColor: colors.line, borderWidth: 1,
               overflow: 'hidden' }}>
-            <Text style={{ position: 'absolute', left: 6, top: 4,
-              color: SERIES.spo2.color, fontSize: 10, fontWeight: '700' }}>
-              Blood oxygen {spo2Panel.range.label}
-            </Text>
+            {show.spo2 && (
+              <Text style={{ position: 'absolute', left: 6, top: 4,
+                color: SERIES.spo2.color, fontSize: 10, fontWeight: '700' }}>
+                SpO2 % ({spo2Panel.range.min}–100)
+              </Text>)}
+            {show.watch && (<>
+              <Text style={{ position: 'absolute', left: width - padR + 4, top: 4,
+                color: '#e80', fontSize: 10, fontWeight: '700' }}>HR bpm</Text>
+              <Text style={{ position: 'absolute', left: width - padR + 40, top: 4,
+                color: SERIES.watch.color, fontSize: 10, fontWeight: '700' }}>HRV ms</Text>
+            </>)}
             {todayVis >= 0 && (
               <View pointerEvents="none" style={{ position: 'absolute',
                 left: X(todayVis), top: 0, bottom: oPadB, width: 2,
@@ -643,11 +655,27 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
                 <View pointerEvents="none" style={{ position: 'absolute',
                   left: padL, right: padR, top: oY(v), height: 1,
                   backgroundColor: colors.line, opacity: 0.55 }} />
-                <Text style={{ position: 'absolute', left: 2, top: oY(v) - 7,
-                  width: padL - 6, textAlign: 'right',
-                  color: SERIES.spo2.color, fontSize: 10 }}>{v}%</Text>
+                {show.spo2 && (
+                  <Text style={{ position: 'absolute', left: 2, top: oY(v) - 7,
+                    width: padL - 6, textAlign: 'right',
+                    color: SERIES.spo2.color, fontSize: 10 }}>{v}%</Text>)}
               </React.Fragment>
             ))}
+            {show.watch && [0, 1, 2, 3, 4].map(i => {
+              const hv = blood.hrRange.min
+                + (blood.hrRange.max - blood.hrRange.min) * i / 4;
+              const vv = blood.hrvRange.min
+                + (blood.hrvRange.max - blood.hrvRange.min) * i / 4;
+              return (
+                <React.Fragment key={`rax${i}`}>
+                  <Text style={{ position: 'absolute', left: width - padR + 6,
+                    top: hrY(hv) - 7, color: '#e80', fontSize: 10 }}>
+                    {Math.round(hv)}</Text>
+                  <Text style={{ position: 'absolute', left: width - padR + 42,
+                    top: hrvY(vv) - 7, color: SERIES.watch.color, fontSize: 10 }}>
+                    {Math.round(vv)}</Text>
+                </React.Fragment>);
+            })}
             {divides.map(d => (
               <View key={`odiv${d.index}`} pointerEvents="none" style={{
                 position: 'absolute', left: X(d.lineIndex), top: oPadT,
@@ -664,18 +692,63 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
                 width: 1, height: d.major ? 8 : 4,
                 backgroundColor: colors.muted, opacity: d.major ? 0.9 : 0.5 }} />
             ))}
-            {spo2Panel.points.map((pt, i, a) => i === 0
+            {show.spo2 && spo2Panel.points.map((pt, i, a) => i === 0
               || pt.xIndex - a[i - 1].xIndex > 3 ? null : (
                 <Segment key={`oline${i}`} x1={fX(a[i - 1].xIndex)}
                   y1={oY(a[i - 1].spo2)} x2={fX(pt.xIndex)} y2={oY(pt.spo2)}
                   color={SERIES.spo2.color} width={2} opacity={0.75} />))}
-            {spo2Panel.points.map((pt, i) => (
+            {show.spo2 && spo2Panel.points.map((pt, i) => (
               <Spo2Mark key={`opt${i}`} pt={pt} x={fX(pt.xIndex)} y={oY(pt.spo2)} />
             ))}
-            {spo2Panel.points.length === 0 && (
+            {show.watch && spo2Panel.points.filter(pt => pt.hr != null)
+              .map((pt, i, a) => i === 0
+                || pt.xIndex - a[i - 1].xIndex > 3 ? null : (
+                  <Segment key={`hrline${i}`} x1={fX(a[i - 1].xIndex)}
+                    y1={hrY(a[i - 1].hr as number)} x2={fX(pt.xIndex)}
+                    y2={hrY(pt.hr as number)}
+                    color="#e80" width={2} opacity={0.85} />))}
+            {show.watch && spo2Panel.points.filter(pt => pt.hr != null)
+              .map((pt, i) => (
+                <View key={`hrpt${i}`} pointerEvents="none" style={{
+                  position: 'absolute', left: fX(pt.xIndex) - 4,
+                  top: hrY(pt.hr as number) - 4, width: 8, height: 8,
+                  borderRadius: 4, backgroundColor: '#e80' }} />))}
+            {show.watch && watchPanel.points.map((pt, i, a) => i === 0
+              || pt.overnightRestingHrBpm == null
+              || a[i - 1].overnightRestingHrBpm == null
+              || pt.index - a[i - 1].index > 3 ? null : (
+                <Segment key={`wrline${i}`} x1={X(a[i - 1].index)}
+                  y1={hrY(a[i - 1].overnightRestingHrBpm as number)}
+                  x2={X(pt.index)}
+                  y2={hrY(pt.overnightRestingHrBpm)}
+                  color="#e80" width={2} opacity={0.6} />))}
+            {show.watch && watchPanel.points.map((pt, i, a) => i === 0
+              || pt.overnightHrvMs == null || a[i - 1].overnightHrvMs == null
+              || pt.index - a[i - 1].index > 3 ? null : (
+                <Segment key={`whline${i}`} x1={X(a[i - 1].index)}
+                  y1={hrvY(a[i - 1].overnightHrvMs as number)}
+                  x2={X(pt.index)} y2={hrvY(pt.overnightHrvMs)}
+                  color={SERIES.watch.color} width={2} opacity={0.85} />))}
+            {show.watch && watchPanel.points.map((pt, i) => (
+              <React.Fragment key={`wpt${i}`}>
+                {pt.overnightRestingHrBpm != null && (
+                  <View pointerEvents="none" style={{ position: 'absolute',
+                    left: X(pt.index) - 4,
+                    top: hrY(pt.overnightRestingHrBpm) - 4,
+                    width: 8, height: 8, backgroundColor: '#e80' }} />)}
+                {pt.overnightHrvMs != null && (
+                  <View pointerEvents="none" style={{ position: 'absolute',
+                    left: X(pt.index) - 5,
+                    top: hrvY(pt.overnightHrvMs) - 5,
+                    width: 10, height: 10,
+                    backgroundColor: SERIES.watch.color,
+                    transform: [{ rotate: '45deg' }] }} />)}
+              </React.Fragment>
+            ))}
+            {spo2Panel.points.length === 0 && watchPanel.points.length === 0 && (
               <Text style={{ position: 'absolute', left: padL + 8,
                 top: oPadT + oPlotH / 2 - 8, color: colors.muted, fontSize: 12 }}>
-                No SpO2 readings in this range yet.
+                No SpO2 / HR / HRV readings in this range yet.
               </Text>
             )}
             {selected && (
@@ -685,83 +758,24 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
             )}
             {axisLabels('ox')}
           </View>
-        </>
-      )}
-
-
-      {show.watch && (
-        <>
-          <Text style={s.h2}>Overnight watch — same day axis</Text>
-          <Text style={s.muted}>
-            ● resting HR bpm (left, orange) · ● HRV ms (right, gold).
-            Resting HR rises at altitude, then declines as you acclimatize.
-            Blank until entered on Today (morning).
-          </Text>
-          <View
-            onStartShouldSetResponder={() => true}
-            onMoveShouldSetResponder={() => true}
-            onResponderGrant={scrubFeeling}
-            onResponderMove={scrubFeeling}
-            style={{ height: OH, marginTop: 8, backgroundColor: '#0e2436',
-              borderRadius: 12, borderColor: colors.line, borderWidth: 1,
-              overflow: 'hidden' }}>
-            <Text style={{ position: 'absolute', left: 6, top: 4,
-              color: '#e80', fontSize: 10, fontWeight: '700' }}>Resting HR bpm</Text>
-            <Text style={{ position: 'absolute', right: 6, top: 4,
-              color: SERIES.watch.color, fontSize: 10, fontWeight: '700' }}>HRV ms</Text>
-            {divides.map(d => (
-              <View key={`wdiv${d.index}`} pointerEvents="none" style={{
-                position: 'absolute', left: X(d.lineIndex), top: oPadT,
-                height: oPlotH, width: d.kind === 'day' ? 1 : 1.5,
-                backgroundColor: d.kind === 'today' ? colors.accent : '#ffffff',
-                opacity: d.kind === 'today' ? 0.7 : d.kind === 'week' ? 0.28 : 0.1 }} />
-            ))}
-            {watchPanel.points.map((pt, i, a) => i === 0
-              || pt.overnightRestingHrBpm == null
-              || a[i - 1].overnightRestingHrBpm == null
-              || pt.index - a[i - 1].index > 3 ? null : (
-                <Segment key={`wrline${i}`} x1={X(a[i - 1].index)}
-                  y1={wY(a[i - 1].overnightRestingHrBpm as number, watchPanel.rhrRange)}
-                  x2={X(pt.index)}
-                  y2={wY(pt.overnightRestingHrBpm, watchPanel.rhrRange)}
-                  color="#e80" width={2} opacity={0.85} />))}
-            {watchPanel.points.map((pt, i, a) => i === 0
-              || pt.overnightHrvMs == null || a[i - 1].overnightHrvMs == null
-              || pt.index - a[i - 1].index > 3 ? null : (
-                <Segment key={`whline${i}`} x1={X(a[i - 1].index)}
-                  y1={wY(a[i - 1].overnightHrvMs as number, watchPanel.hrvRange)}
-                  x2={X(pt.index)} y2={wY(pt.overnightHrvMs, watchPanel.hrvRange)}
-                  color={SERIES.watch.color} width={2} opacity={0.85} />))}
-            {watchPanel.points.map((pt, i) => (
-              <React.Fragment key={`wpt${i}`}>
-                {pt.overnightRestingHrBpm != null && (
-                  <View pointerEvents="none" style={{ position: 'absolute',
-                    left: X(pt.index) - 4,
-                    top: wY(pt.overnightRestingHrBpm, watchPanel.rhrRange) - 4,
-                    width: 8, height: 8, borderRadius: 4, backgroundColor: '#e80' }} />)}
-                {pt.overnightHrvMs != null && (
-                  <View pointerEvents="none" style={{ position: 'absolute',
-                    left: X(pt.index) - 4,
-                    top: wY(pt.overnightHrvMs, watchPanel.hrvRange) - 4,
-                    width: 8, height: 8, borderRadius: 4,
-                    backgroundColor: SERIES.watch.color }} />)}
-              </React.Fragment>
-            ))}
-            {watchPanel.points.length === 0 && (
-              <Text style={{ position: 'absolute', left: padL + 8,
-                top: oPadT + oPlotH / 2 - 8, color: colors.muted, fontSize: 12 }}>
-                No overnight HRV / resting HR yet.
-              </Text>
-            )}
-            {selected && (
-              <View pointerEvents="none" style={{ position: 'absolute',
-                left: X(selIdx), top: 0, bottom: oPadB, width: 1.5,
-                backgroundColor: '#ffffff', opacity: 0.75 }} />
-            )}
-            {axisLabels('wx')}
-          </View>
-          {(() => { const pt = watchPanel.points.find(p2 => p2.index === selIdx);
-            return pt ? <Text style={s.muted}>{watchPointDetail(pt).title}: {watchPointDetail(pt).lines.join(' · ')}</Text> : null; })()}
+          {(() => {
+            const dayPts = [
+              ...(show.spo2 ? spo2Panel.points.filter(p2 => p2.index === selIdx) : []),
+              ...(show.watch ? spo2Panel.points.filter(p2 => p2.index === selIdx && p2.hr != null)
+                .map(p2 => ({ ...p2, kind: 'pulse-hr' as const })) : []),
+              ...(show.watch ? watchPanel.points.filter(p2 => p2.index === selIdx)
+                .flatMap(p2 => [
+                  ...(p2.overnightRestingHrBpm != null
+                    ? [{ ...p2, kind: 'resting-hr' as const }] : []),
+                  ...(p2.overnightHrvMs != null
+                    ? [{ ...p2, kind: 'hrv' as const }] : []),
+                ]) : []),
+            ];
+            return dayPts.length ? (
+              <Text style={s.muted}>
+                {dayPts.map(pt => bloodPointDetail(pt).lines.join(' · ')).join('\n')}
+              </Text>) : null;
+          })()}
         </>
       )}
 
