@@ -261,7 +261,7 @@ test('day max from snapshots alone; session/manual max still wins when higher', 
   assert.equal(s.sleepMethod, 'evening-checkin');
 });
 
-import { buildGraphSeries, nearestIndex, priorTripAaSeries, yTicks, SERIES_EMPHASIS } from '../src/core/graph.ts';
+import { buildGraphSeries, dayDivides, nearestIndex, priorTripAaSeries, yTicks, SERIES_EMPHASIS } from '../src/core/graph.ts';
 import { PRIOR_TRIPS } from '../src/seedPriorTrips.ts';
 import { SEED_ACTUAL_DAYS, SEED_SPO2, seedActualsToApply } from '../src/core/seedLeadvilleData.ts';
 
@@ -349,4 +349,33 @@ test('SF->now seed: values, labels, idempotent apply, SA/CA from baseline', () =
   const last = g.points[g.points.length - 1];
   assert.ok((last.saFt as number) > (g.points[9].saFt as number));
   assert.equal((last.caFt as number) - (last.saFt as number), 4000);
+});
+
+test('graph day divides: daily divides/ticks, week+today stronger, adaptive labels', () => {
+  // Dec 1 2026 (Tue) -> Jan 24 2027, 55 days; Mondays Dec 7/14/21/28, Jan 4/11/18.
+  const trip = Array.from({ length: 55 }, (_, i) =>
+    new Date(Date.UTC(2026, 11, 1 + i)).toISOString().slice(0, 10));
+  const labels = (ds: ReturnType<typeof dayDivides>) =>
+    ds.filter(d => d.label).map(d => d.label);
+  const wide = dayDivides(trip, { plotWidth: 900, today: '2026-12-15' });
+  assert.equal(wide.length, 55);
+  assert.ok(wide.every(d => d.minorTick));
+  assert.equal(wide[0].boundaryIndex, null);
+  assert.equal(wide[1].boundaryIndex, 0.5);
+  const byDate = Object.fromEntries(wide.map(d => [d.date, d]));
+  assert.equal(byDate['2026-12-07'].kind, 'week');
+  assert.equal(byDate['2026-12-15'].kind, 'today');
+  assert.equal(byDate['2026-12-16'].kind, 'day');
+  assert.equal(wide[0].step, 7);
+  assert.deepEqual(labels(wide),
+    ['Dec 1', 'Dec 7', 'Dec 14', 'Dec 21', 'Dec 28', 'Jan 4', 'Jan 11', 'Jan 18']);
+  const zoom = dayDivides(trip.slice(0, 15), { plotWidth: 720, today: '2026-12-15' });
+  assert.equal(zoom[0].step, 1);
+  assert.equal(labels(zoom).length, 15);
+  assert.equal(zoom[0].label, 'Dec 1');
+  assert.equal(zoom[1].label, '2');
+  const phone = dayDivides(trip, { plotWidth: 320, today: '2026-12-15' });
+  assert.equal(phone[0].step, 14);
+  assert.ok(labels(phone).length <= 7);
+  assert.deepEqual(dayDivides([]), []);
 });

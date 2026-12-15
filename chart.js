@@ -3,11 +3,14 @@
  * @typedef {import('./units.js').UnitSystem} UnitSystem
  * @typedef {{units?: UnitSystem|string}} ChartOpts
  * @typedef {ChartOpts & {showSA?: boolean, showCA?: boolean, showAA?: boolean,
- *   showSpo2?: boolean, showSymptoms?: boolean}} TripChartOpts
+ *   showSpo2?: boolean, showSymptoms?: boolean, today?: string}} TripChartOpts
  * @typedef {import('./model.js').ModelRow} ModelRow
  * @typedef {import('./trips.js').MergedDay} MergedDay
  * @typedef {import('./store.js').Spo2Entry} Spo2Entry
  * @typedef {import('./checkins.js').Checkin} Checkin
+ * @typedef {{index: number, date: string|null, boundaryIndex: number|null,
+ *   kind: 'day'|'week'|'today', major: boolean, minorTick: boolean,
+ *   label: string|null, step: number}} DayDivide
  */
 import { formatAltitudeAxisFt } from './units.js';
 /** Emphasis (Mark, Dec 15): SA/CA are the decision curves — thick, default
@@ -18,6 +21,97 @@ export const SERIES_STYLE = {
   ca: { label: 'CA — can climb to', color: '#8b3dff', width: 3.5, alpha: 1, defaultOn: true },
   aa: { label: 'AA effective (secondary)', color: '#5b8db8', width: 1.25, alpha: 0.45, defaultOn: false },
 };
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** Day divides (Mark, Dec 15 — like the spreadsheet axis): one entry per
+ *  day. `boundaryIndex` is where the vertical divide before that day sits,
+ *  in point-index coordinates (i - 0.5; null for the first day). Every day
+ *  gets a light divide + minor axis tick; Mondays ('week') and today get a
+ *  stronger divide + major tick. Date labels adapt to plot width: daily
+ *  when zoomed (e.g. past+14 on a wide preview), every 2–3 days mid-range,
+ *  weekly/fortnightly Mondays across the whole trip on a phone.
+ *  @param {(string|null)[]} dates YYYY-MM-DD per point (null = undated)
+ *  @param {{plotWidth?: number, labelWidth?: number, today?: string}} [opts]
+ *  @returns {DayDivide[]} */
+export function dayDivides(dates, opts = {}) {
+  const n = dates.length;
+  if (!n) return [];
+  const plotWidth = opts.plotWidth ?? 640;
+  const maxLabels = Math.max(2, Math.floor(plotWidth / (opts.labelWidth ?? 48)));
+  const rawStep = Math.ceil(n / maxLabels);
+  const step = [1, 2, 3, 7, 14, 28].find(s => s >= rawStep) ?? 28;
+  const parsed = dates.map(d => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || '');
+    if (!m) return null;
+    const [, y, mo, da] = m.map(Number);
+    return { month: mo - 1, day: da,
+      weekday: new Date(Date.UTC(y, mo - 1, da)).getUTCDay() };
+  });
+  const isWeek = parsed.map((p, i) => p ? p.weekday === 1 : (i > 0 && i % 7 === 0));
+  const firstWeek = isWeek.indexOf(true);
+  let mondayOrdinal = -1;
+  return dates.map((date, i) => {
+    const p = parsed[i];
+    if (isWeek[i]) mondayOrdinal++;
+    const isToday = !!date && !!opts.today && date === opts.today;
+    let labeled;
+    if (step >= 7) {
+      labeled = (isWeek[i] && mondayOrdinal % (step / 7) === 0)
+        || (i === 0 && (firstWeek < 0 || firstWeek >= step * 0.7));
+    } else {
+      labeled = i % step === 0;
+    }
+    const label = !labeled ? null
+      : !p ? `Day ${i + 1}`
+      : (step === 1 && i > 0 && p.day !== 1) ? String(p.day)
+      : `${MONTHS[p.month]} ${p.day}`;
+    return { index: i, date: date ?? null,
+      boundaryIndex: i === 0 ? null : i - 0.5,
+      kind: isToday ? 'today' : isWeek[i] ? 'week' : 'day',
+      major: labeled || isWeek[i] || isToday,
+      minorTick: true, label, step };
+  });
+}
+
+const localToday = () => { const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+    + `-${String(d.getDate()).padStart(2, '0')}`; };
+
+/** Draw vertical day divides + axis ticks/labels under the series.
+ *  @param {CanvasRenderingContext2D} ctx @param {(string|null)[]} dates
+ *  @param {(i: number) => number} x @param {{l: number, t: number}} pad
+ *  @param {number} iw @param {number} ih
+ *  @param {{today?: string}} [opts] @returns {void} */
+function drawDayDivides(ctx, dates, x, pad, iw, ih, opts = {}) {
+  const divides = dayDivides(dates, { plotWidth: iw, today: opts.today || localToday() });
+  const baseY = pad.t + ih;
+  ctx.font = '11px system-ui';
+  for (const d of divides) {
+    if (d.boundaryIndex != null) {
+      ctx.strokeStyle = d.kind === 'today' ? '#e80' : '#888';
+      ctx.globalAlpha = d.kind === 'today' ? 0.65 : d.kind === 'week' ? 0.45 : 0.16;
+      ctx.lineWidth = d.kind === 'day' ? 1 : 1.5;
+      ctx.beginPath(); ctx.moveTo(x(d.boundaryIndex), pad.t);
+      ctx.lineTo(x(d.boundaryIndex), baseY); ctx.stroke();
+    }
+    // Axis tick at the day point: minor every day, major at label/week/today.
+    ctx.strokeStyle = '#888'; ctx.globalAlpha = d.major ? 0.9 : 0.5;
+    ctx.lineWidth = 1; ctx.beginPath();
+    ctx.moveTo(x(d.index), baseY);
+    ctx.lineTo(x(d.index), baseY + (d.major ? 8 : 4)); ctx.stroke();
+    if (d.label) {
+      ctx.globalAlpha = 1; ctx.fillStyle = '#888';
+      const tw = ctx.measureText(d.label).width;
+      const lx = Math.min(Math.max(x(d.index) - tw / 2, pad.l), pad.l + iw - tw);
+      ctx.fillText(d.label, lx, baseY + 22);
+    }
+  }
+  ctx.globalAlpha = 0.6; ctx.strokeStyle = '#888'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(pad.l, baseY); ctx.lineTo(pad.l + iw, baseY); ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+
 // Canvas chart: SA/CA allowance curves (prominent) + sleep altitude vs logged
 // points; AA_effective only when opts.showAA.
 // Logged altitude = dots on altitude axis; SpO2 = crosses on right axis (70-100%).
@@ -29,7 +123,7 @@ export function drawChart(canvas, modelRows, entries, opts = {}) {
   const W = canvas.clientWidth || 640, H = canvas.clientHeight || 320;
   canvas.width = W * dpr; canvas.height = H * dpr;
   const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
-  const pad = { l: 52, r: 40, t: 14, b: 28 }, iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+  const pad = { l: 52, r: 40, t: 14, b: 36 }, iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
   const n = Math.max(modelRows.length, entries.length, 2);
   const alts = [...modelRows.flatMap(r => [r.saFt, r.caFt, r.sleepFt,
                   ...(opts.showAA ? [r.aaEffectiveFt] : [])]),
@@ -43,6 +137,7 @@ export function drawChart(canvas, modelRows, entries, opts = {}) {
     ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(W - pad.r, yy); ctx.stroke();
     ctx.fillText(formatAltitudeAxisFt(v, opts.units), 6, yy + 3);
     ctx.fillText(String(Math.round(70 + 30 * i / 4)) + '%', W - pad.r + 6, yy + 3); }
+  drawDayDivides(ctx, Array.from({ length: n }, () => null), x, pad, iw, ih);
   const line = (vals, color, dash = [], width = 2, alpha = 1) => {
     ctx.strokeStyle = color; ctx.lineWidth = width; ctx.globalAlpha = alpha;
     ctx.setLineDash(dash); ctx.beginPath();
@@ -60,7 +155,6 @@ export function drawChart(canvas, modelRows, entries, opts = {}) {
       ctx.lineWidth = 2; const cx = x(i), cy = ySpo2(e.spo2);
       ctx.beginPath(); ctx.moveTo(cx-4,cy-4); ctx.lineTo(cx+4,cy+4);
       ctx.moveTo(cx+4,cy-4); ctx.lineTo(cx-4,cy+4); ctx.stroke(); } });
-  ctx.fillStyle = '#888'; ctx.fillText('entry / day →', pad.l, H - 8);
 }
 
 /** Planned vs actual overlay: SA (can sleep at) + CA (can climb to) from the
@@ -84,7 +178,7 @@ export function drawTripChart(canvas, merged, plannedModel, mergedModel, entries
   const W = canvas.clientWidth || 640, H = canvas.clientHeight || 320;
   canvas.width = W * dpr; canvas.height = H * dpr;
   const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
-  const pad = { l: 52, r: 58, t: 14, b: 28 }, iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+  const pad = { l: 52, r: 58, t: 14, b: 36 }, iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
   const n = Math.max(merged.length, 2);
   const alts = [...merged.flatMap(r => [r.plannedSleepFt, r.plannedMaxFt, r.actualSleepFt, r.actualMaxFt]),
     ...(show.showSA ? mergedModel.map(r => r.saFt) : []),
@@ -106,6 +200,7 @@ export function drawTripChart(canvas, merged, plannedModel, mergedModel, entries
     if (show.showSymptoms) { ctx.fillStyle = '#c33';
       ctx.fillText(String(1 + i), W - pad.r + 38, yy + 3); }
     ctx.fillStyle = '#888'; }
+  drawDayDivides(ctx, merged.map(r => r.date ?? null), x, pad, iw, ih, opts);
   const line = (vals, color, dash = [], width = 2, alpha = 1) => {
     ctx.strokeStyle = color; ctx.lineWidth = width; ctx.globalAlpha = alpha;
     ctx.setLineDash(dash); ctx.beginPath(); let started = false;
@@ -152,8 +247,4 @@ export function drawTripChart(canvas, merged, plannedModel, mergedModel, entries
     for (const [px, py] of pts) { ctx.beginPath();
       ctx.moveTo(px, py - 5); ctx.lineTo(px + 5, py); ctx.lineTo(px, py + 5);
       ctx.lineTo(px - 5, py); ctx.closePath(); ctx.fill(); } }
-  ctx.fillStyle = '#888';
-  ctx.fillText(merged[0]?.date || 'day 1', pad.l, H - 8);
-  const lastLabel = merged.at(-1)?.date || `day ${merged.length}`;
-  ctx.fillText(lastLabel, W - pad.r - ctx.measureText(lastLabel).width, H - 8);
 }

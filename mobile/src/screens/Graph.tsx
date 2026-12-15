@@ -10,7 +10,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollView, Text, View, type GestureResponderEvent } from 'react-native';
 import { localDateStr } from '../core/checkins.ts';
 import {
-  buildGraphSeries, nearestIndex, priorTripAaSeries, yTicks, type GraphPoint,
+  buildGraphSeries, dayDivides, nearestIndex, priorTripAaSeries, yTicks, type GraphPoint,
 } from '../core/graph.ts';
 import { mergePlannedActual } from '../core/trips.ts';
 import { formatAltitudeAxisFt, formatAltitudeFt, type UnitSystem } from '../core/units.ts';
@@ -115,12 +115,16 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
       yMax: Math.ceil((hi + pad) / 1000) * 1000 };
   }, [visible, show, prior]);
 
-  const padL = 44, padR = 8, padT = 10, padB = 22;
+  const padL = 44, padR = 8, padT = 10, padB = 32;
   const plotW = Math.max(50, width - padL - padR);
   const plotH = CH - padT - padB;
   const X = (i: number) => padL + (visible.length <= 1 ? plotW / 2
     : (i / (visible.length - 1)) * plotW);
   const Y = (ft: number) => padT + (1 - (ft - yMin) / Math.max(1, yMax - yMin)) * plotH;
+  // Spreadsheet-style day divides: light line at every day boundary,
+  // stronger Mondays + today, minor tick per day, adaptive date labels.
+  const divides = dayDivides(visible.map(p => p.date),
+    { plotWidth: plotW, today });
 
   const line = (get: (p: GraphPoint) => number | null, color: string,
     w = 2, opacity = 1, dots = false) => {
@@ -187,6 +191,22 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
             </Text>
           </React.Fragment>
         ))}
+        {divides.map(d => d.boundaryIndex != null && (
+          <View key={`div${d.index}`} pointerEvents="none" style={{
+            position: 'absolute', left: X(d.boundaryIndex), top: padT,
+            height: plotH, width: d.kind === 'day' ? 1 : 1.5,
+            backgroundColor: d.kind === 'today' ? colors.accent : '#ffffff',
+            opacity: d.kind === 'today' ? 0.7 : d.kind === 'week' ? 0.28 : 0.1 }} />
+        ))}
+        <View pointerEvents="none" style={{ position: 'absolute', left: padL,
+          right: padR, top: padT + plotH, height: 1,
+          backgroundColor: colors.line, opacity: 0.8 }} />
+        {divides.map(d => (
+          <View key={`tick${d.index}`} pointerEvents="none" style={{
+            position: 'absolute', left: X(d.index), top: padT + plotH,
+            width: 1, height: d.major ? 8 : 4,
+            backgroundColor: colors.muted, opacity: d.major ? 0.9 : 0.5 }} />
+        ))}
         {/* future shading + today line */}
         {todayIdx >= 0 && todayIdx < visible.length && (
           <>
@@ -223,11 +243,12 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
             left: X(selIdx), top: 0, bottom: padB, width: 1.5,
             backgroundColor: '#ffffff', opacity: 0.75 }} />
         )}
-        {visible.map((p, i) => (i % Math.ceil(visible.length / 6 || 1) === 0
-          || i === visible.length - 1) && (
-          <Text key={`x${i}`} style={{ position: 'absolute',
-            left: X(i) - 22, bottom: 4, width: 44, textAlign: 'center',
-            color: colors.muted, fontSize: 10 }}>{fmtDate(p.date)}</Text>
+        {divides.map(d => d.label && (
+          <Text key={`x${d.index}`} style={{ position: 'absolute',
+            left: Math.min(Math.max(X(d.index) - 22, padL - 22),
+              width - padR - 44),
+            bottom: 6, width: 44, textAlign: 'center',
+            color: colors.muted, fontSize: 10 }}>{d.label}</Text>
         ))}
       </View>
 

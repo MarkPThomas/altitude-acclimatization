@@ -119,3 +119,61 @@ export const SERIES_EMPHASIS = [
   { key: 'plannedMax', label: 'Planned max', width: 1.5, opacity: 0.8, defaultOn: true },
   { key: 'aa', label: 'AA effective (secondary)', width: 1.25, opacity: 0.45, defaultOn: false },
 ] as const;
+
+/** Day divides (Mark, Dec 15 — like the spreadsheet axis): one entry per
+ *  day. `boundaryIndex` is where the vertical divide before that day sits,
+ *  in point-index coordinates (i - 0.5; null for the first day). Every day
+ *  gets a light divide + minor axis tick; Mondays ('week') and today get a
+ *  stronger divide + major tick. Date labels adapt to plot width: daily
+ *  when zoomed (past+14 on a wide screen), every 2–3 days mid-range,
+ *  weekly/fortnightly Mondays across the whole trip on a phone.
+ *  Mirror of dayDivides in the PWA chart.js — keep in sync. */
+export interface DayDivide {
+  index: number; date: string | null; boundaryIndex: number | null;
+  kind: 'day' | 'week' | 'today'; major: boolean; minorTick: boolean;
+  label: string | null; step: number;
+}
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export function dayDivides(
+  dates: (string | null)[],
+  opts: { plotWidth?: number; labelWidth?: number; today?: string } = {},
+): DayDivide[] {
+  const n = dates.length;
+  if (!n) return [];
+  const plotWidth = opts.plotWidth ?? 640;
+  const maxLabels = Math.max(2, Math.floor(plotWidth / (opts.labelWidth ?? 48)));
+  const rawStep = Math.ceil(n / maxLabels);
+  const step = [1, 2, 3, 7, 14, 28].find(s => s >= rawStep) ?? 28;
+  const parsed = dates.map(d => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || '');
+    if (!m) return null;
+    const [, y, mo, da] = m.map(Number);
+    return { month: mo - 1, day: da,
+      weekday: new Date(Date.UTC(y, mo - 1, da)).getUTCDay() };
+  });
+  const isWeek = parsed.map((p, i) => (p ? p.weekday === 1 : i > 0 && i % 7 === 0));
+  const firstWeek = isWeek.indexOf(true);
+  let mondayOrdinal = -1;
+  return dates.map((date, i) => {
+    const p = parsed[i];
+    if (isWeek[i]) mondayOrdinal++;
+    const isToday = !!date && !!opts.today && date === opts.today;
+    let labeled: boolean;
+    if (step >= 7) {
+      labeled = (isWeek[i] && mondayOrdinal % (step / 7) === 0)
+        || (i === 0 && (firstWeek < 0 || firstWeek >= step * 0.7));
+    } else {
+      labeled = i % step === 0;
+    }
+    const label = !labeled ? null
+      : !p ? `Day ${i + 1}`
+      : step === 1 && i > 0 && p.day !== 1 ? String(p.day)
+      : `${MONTHS[p.month]} ${p.day}`;
+    return { index: i, date: date ?? null,
+      boundaryIndex: i === 0 ? null : i - 0.5,
+      kind: isToday ? 'today' as const : isWeek[i] ? 'week' as const : 'day' as const,
+      major: labeled || isWeek[i] || isToday,
+      minorTick: true, label, step };
+  });
+}
