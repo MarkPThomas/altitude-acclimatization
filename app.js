@@ -322,16 +322,13 @@ function renderTrip() {
   if (currentTripId && !trips.some(t => t.id === currentTripId)) currentTripId = null;
   if (!currentTripId && trips.length && !localStorage.getItem('altitude-trip-none'))
     currentTripId = trips[0].id;
-  for (const id of ['#trip-select', '#model-trip-select']) {
+  for (const id of ['#model-trip-select']) {
     $(id).innerHTML = tripOptions(currentTripId, { optional: true });
     $(id).value = currentTripId || ''; }
   const trip = trips.find(t => t.id === currentTripId);
   if ($('#current-trip-edit-row').hidden) $('#current-trip-title').value = trip?.name || '';
   if (!trip) {
-    $('#trip-meta').textContent = 'No planned trip selected — model runs on logged entries/actuals only.';
-    $('#trip-days').innerHTML = ''; lastMerged = []; drawPanels();
-    drawChart($('#chart'), modelRows(), entries, { layers, units, checkins, today: localDateStr(),
-      selectedIndex: pinnedDay.chart });
+    lastMerged = []; drawPanels();
     renderViewer(); renderBuilder(); return;
   }
   const { merged, plannedModel, warpedModel: mergedModel } = mergedForTrip(trip);
@@ -339,20 +336,8 @@ function renderTrip() {
   const win = displayWindow(merged, { prior: trip.kind === 'prior' });
   drawTripChart($('#trip-chart'), win.merged, plannedModel, mergedModel, entries, checkins,
     { layers, units, today: localDateStr(), displayStartIndex: win.startIndex, selectedIndex: hoverDay ?? pinnedDay['trip-chart'] });
-  drawChart($('#chart'), modelRows(), entries, { layers, units, checkins, today: localDateStr(),
-    selectedIndex: pinnedDay.chart,
-    displayStartIndex: win.startIndex,
-    tripOverlay: { merged: win.merged, plannedModel, warpedModel: mergedModel, name: trip.name } });
   lastMerged = win.merged; drawPanels();
   
-  const lastP = plannedModel.at(-1), lastM = mergedModel.at(-1);
-  $('#trip-meta').textContent =
-    `${tripDisplayName(trip)} · ${trip.startDate || 'dates unknown'} → ${trip.endDate || ''} · ` +
-    `${merged.length} days (${win.startIndex} pre-trip baseline hidden), ${merged.filter(r => r.hasActual).length} actual logged · ` +
-    (lastM ? `SA can sleep at ${fmtAlt(lastM.saFt)} · CA can climb to ${fmtAlt(lastM.caFt)}` : '') +
-    (lastP ? ` · planned end SA ${fmtAlt(lastP.saFt)}, CA ${fmtAlt(lastP.caFt)}` : '') +
-    ` · Source: ${trip.source} ${trip.notes || ''}`;
-  $('#trip-days').innerHTML = dayTableHtml(merged);
   renderViewer(); renderBuilder();
 }
 // --- Trip Viewer: browse any trip, editable title, same display window ---
@@ -362,18 +347,13 @@ function renderViewer() {
   $('#viewer-trip-select').value = viewerTripId || '';
   const trip = trips.find(t => t.id === viewerTripId);
   if ($('#viewer-trip-edit-row').hidden) $('#viewer-trip-title').value = trip?.name || '';
-  if (!trip) { $('#viewer-meta').textContent = 'No trips yet.'; $('#viewer-days').innerHTML = ''; return; }
+  if (!trip) return;
   const { merged, plannedModel, warpedModel } = mergedForTrip(trip);
   const win = displayWindow(merged, { prior: trip.kind === 'prior' });
   if (activeTab === 'viewer')
     drawTripChart($('#viewer-chart'), win.merged, plannedModel, warpedModel, entries, checkins,
       { layers, units, today: localDateStr(), displayStartIndex: win.startIndex, selectedIndex: pinnedDay['viewer-chart'] });
   
-  const last = warpedModel.at(-1);
-  $('#viewer-meta').textContent = `${tripDisplayName(trip)} · ${merged.length} days · `
-    + `${merged.filter(r => r.hasActual).length} actual · `
-    + (last ? `end SA ${fmtAlt(last.saFt)} · CA ${fmtAlt(last.caFt)}` : '');
-  $('#viewer-days').innerHTML = dayTableHtml(merged);
 }
 // --- Trip Builder: new trips + edit sleep/max on existing days ---
 let builderRows = [{ date: '', label: '', sleepFt: '', maxFt: '' }];
@@ -509,13 +489,6 @@ function renderCheckins() {
 }
 function render() {
   const rows = modelRows();
-  if (!trips.length) { drawChart($('#chart'), rows, entries,
-    { layers, units, checkins, selectedIndex: pinnedDay.chart });
-    }
-  const last = rows.at(-1);
-  $('#model-summary').textContent = last
-    ? `Latest logged-entry model day ${last.day}: SA can sleep at ${fmtAlt(last.saFt)} · CA can climb to ${fmtAlt(last.caFt)} · AA effective ${fmtAlt(last.aaEffectiveFt)} (${last.correctedDecay ? 'corrected' : 'legacy'} decay).`
-    : 'No altitude entries yet.';
   $('#entries').innerHTML = entries.map(e => `<li><strong>${esc(e.timestamp || e.datetimeLabel || '')}</strong>
     ${esc(e.location || '')} ${esc(e.contextCategory || '')} — SpO2 ${e.spo2 ?? '–'}%
     PI ${e.pi ?? '–'}% ${piQuality(e.pi) === 'suspect' ? '<span class="suspect">PI suspect (&lt;3%)</span>' : ''}
@@ -558,7 +531,7 @@ async function loadTripSeed() {
   currentTripId = 'south-america-2026-27';
   await refresh();
 }
-for (const id of ['#trip-select', '#model-trip-select'])
+for (const id of ['#model-trip-select'])
   $(id).addEventListener('change', e => {
     currentTripId = e.target.value || null;
     if (currentTripId) localStorage.removeItem('altitude-trip-none');

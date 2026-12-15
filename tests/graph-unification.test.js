@@ -19,7 +19,7 @@ test('one toggle set in HTML drives both charts; trip remembered', () => {
   assert.match(html, /id="model-trip-select"/);
   const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
   assert.match(app, /altitude-layers/); assert.match(app, /altitude-trip-id/);
-  assert.match(app, /graph-prefs/); assert.match(app, /tripOverlay/);
+  assert.match(app, /graph-prefs/); assert.doesNotMatch(app, /tripOverlay/); assert.doesNotMatch(html, /id="chart"/);
   assert.match(app, /warpedTripModel\(merged, localDateStr\(\)/);
 });
 test('warped model: actuals replace plan past, warp future SA/CA', () => {

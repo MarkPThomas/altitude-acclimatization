@@ -62,11 +62,6 @@ same times.</p>
 <div id="current-trip-edit-row" hidden><label>Trip title</label><input id="current-trip-title">
 <button type="button" id="current-trip-rename" class="secondary">Save title</button>
 <button type="button" id="current-trip-edit-cancel" class="secondary">Cancel</button></div>
-<p class="mut">Thick SA/CA = actual-warped: each day logged actuals replace the
-plan and bend the whole future curve. Faint dashed = original planned SA/CA.
-Layer toggles below drive every chart (Current Trip and Trip Viewer alike) — the same control is repeated under each chart.</p>
-<div class="chart-wrap"><canvas id="chart" tabindex="0" aria-label="Model curve chart. Hover or tap a day node to query it; click to pin; arrow keys move between days."></canvas>
-<div class="node-tooltip" id="chart-tooltip" role="tooltip" hidden></div></div>
 <div id="layer-toggles" role="group" aria-label="Chart layers (both charts)">
 <label><input type="checkbox" id="show-sa" data-layer="sa" checked style="width:auto"> <span class="legend-swatch" data-swatch="sa" style="--sw:#1fae6b;--sww:3.5px" aria-hidden="true"></span> SA — can sleep at</label>
 <label><input type="checkbox" id="show-ca" data-layer="ca" checked style="width:auto"> <span class="legend-swatch" data-swatch="ca" style="--sw:#8b3dff;--sww:3.5px" aria-hidden="true"></span> CA — can climb to</label>
@@ -78,17 +73,11 @@ Layer toggles below drive every chart (Current Trip and Trip Viewer alike) — t
 <label><input type="checkbox" data-layer="symptoms" checked style="width:auto"> <span class="legend-swatch area" data-swatch="symptoms" style="--sw:#ff6b6b;--sww:2px" aria-hidden="true"></span> Feeling panel</label>
 <label><input type="checkbox" data-layer="watch" checked style="width:auto"> <span class="legend-swatch" data-swatch="watch" style="--sw:#e8b13a;--sww:2px" aria-hidden="true"></span><span class="legend-marker" style="color:#e8b13a" aria-hidden="true">●</span> Overnight HRV / resting HR panel</label>
 </div>
-<p class="legend"><span style="color:#1fae6b"><strong>— SA — altitude you can sleep at</strong></span>
-<span style="color:#8b3dff"><strong>— CA — altitude you can climb to</strong></span>
-<span style="color:#1fae6b">● sleep node</span><span style="color:#e80">▲ highpoint node</span><span>filled = recorded · hollow = planned · half = assumed — hover/tap a node, click to pin</span>
-<span style="color:#2a7">● SpO<sub>2</sub> in blood-oxygen panel below</span><span class="suspect">hollow red = PI &lt; 3% suspect</span></p>
 <label><input type="checkbox" id="corrected" checked style="width:auto">
  Corrected decay EXP(-1/τ) per day (default). Uncheck for legacy sheet EXP(-B/τ) — see MODEL.md.</label>
-<p class="mut" id="model-summary"></p></section>
+</section>
 
-<section class="card" data-tab-panel="current"><h2>Current Trip — recorded panels</h2>
-<label>Trip</label><select id="trip-select"></select>
-<p class="mut" id="trip-meta"></p>
+<section class="card" data-tab-panel="current">
 <div id="stacked-panels">
 <div id="day-slider" hidden><div id="day-slider-line"></div>
 <button type="button" id="day-slider-handle" role="slider" aria-label="Day slider — drag to scrub days across all panels" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-valuetext=""></button></div>
@@ -117,17 +106,6 @@ Layer toggles below drive every chart (Current Trip and Trip Viewer alike) — t
 <label><input type="radio" name="feeling-mode" value="individual" style="width:auto"> Individual lines</label>
 </div>
 <div id="feeling-categories" role="group" aria-label="Feeling categories"></div>
-<p class="legend"><span style="color:#1fae6b"><strong>— SA — altitude you can sleep at</strong></span>
-<span style="color:#8b3dff"><strong>— CA — altitude you can climb to</strong></span>
-<span>– – planned sleep</span><span>···· planned max / highpoint</span>
-<span style="color:#1fae6b">● sleep node</span><span style="color:#e80">▲ highpoint node</span><span>filled = recorded · hollow = planned · half = assumed — hover/tap a node, click to pin; SA/CA/AA smooth, no nodes</span>
-<span style="color:#5b8db8">— AA effective (secondary, thin/faded)</span>
-<span style="color:#2a7">● SpO2 % in blood-oxygen panel (70–100)</span>
-<span class="suspect">✕ PI &lt; 3% suspect</span>
-<span>feeling categories in aligned subplot below (stacked or individual, 1–5)</span></p>
-<p class="mut"></p>
-<details id="trip-days-details"><summary>Day table (accessible alternative to node query)</summary>
-<div id="trip-days"></div></details>
 <button id="seed-trips" class="secondary">Load seeded trips (planned SA + prior profiles)</button></section>
 
 <section class="card" data-tab-panel="current"><h2>Edit day altitudes</h2><p class="mut">Correct a past actual, or adjust a future planned day (choose kind). Saving warps SA/CA from that day on.</p><form id="day-form"><div class="grid">
@@ -150,11 +128,10 @@ Layer toggles below drive every chart (Current Trip and Trip Viewer alike) — t
 <button type="button" id="viewer-trip-rename" class="secondary">Save title</button>
 <button type="button" id="viewer-trip-edit-cancel" class="secondary">Cancel</button></div>
 <button id="viewer-make-current" class="secondary">Use as Current Trip plan</button>
-<p class="mut" id="viewer-meta"></p>
 <div class="chart-wrap"><canvas id="viewer-chart" tabindex="0" aria-label="Trip viewer chart. Hover or tap a day node to query it."></canvas>
 <div class="node-tooltip" id="viewer-tooltip" role="tooltip" hidden></div></div>
 <div class="layer-toggles-clone" role="group" aria-label="Chart layers (same control)"></div>
-<details id="viewer-days-details"><summary>Day table (accessible alternative to node query)</summary><div id="viewer-days"></div></details></section>
+</section>
 
 <section class="card" data-tab-panel="builder" hidden><h2>Trip Builder</h2>
 <h3>New trip</h3>
