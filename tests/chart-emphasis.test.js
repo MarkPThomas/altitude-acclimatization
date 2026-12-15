@@ -15,12 +15,12 @@ test('SA/CA prominent default-on, AA secondary default-off', () => {
 });
 test('legend order SA, CA, sleep/highpoint, AA last; AA toggle unchecked', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const trip = html.slice(html.indexOf('Trips — planned vs actual'));
-  const order = ['SA — altitude you can sleep at', 'CA — altitude you can climb to',
-    'planned sleep', 'AA effective (secondary)'].map(s => trip.indexOf(s));
+  const trip = html.slice(html.indexOf('Model vs logged'));
+  const order = ['data-layer="sa"', 'data-layer="ca"',
+    'data-layer="sleep"', 'data-layer="aa"'].map(x => trip.indexOf(x));
   assert.ok(order.every(v => v >= 0));
   assert.deepEqual([...order].sort((a, b) => a - b), order);
-  assert.match(html, /id="show-sa" checked/);
-  assert.match(html, /id="show-ca" checked/);
-  assert.doesNotMatch(html, /id="show-aa" checked/);
+  assert.match(html, /id="show-sa" data-layer="sa" checked/);
+  assert.match(html, /id="show-ca" data-layer="ca" checked/);
+  assert.doesNotMatch(html, /id="show-aa" data-layer="aa" checked/);
 });

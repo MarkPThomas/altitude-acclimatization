@@ -56,10 +56,12 @@ check-in and capture in the foreground.
   deep-linking to Today at that context; local only.
 - `src/core/graph.ts` + `src/screens/Graph.tsx` — interactive graph:
   recorded sleep/highpoint history, planned sleep/max, AA_effective/SA/CA
-  curves (assumed past from recorded actuals, projected future on plan
-  continuing that state), prior-trip AA overlay (Denali/Peru/Mexico/
-  CA14ers/Africa from `../trips-seed.json`), touch scrub readout with that
-  day's SpO2, legend toggles, ft/m. Leadville Dec 11-14 actuals + 12 SpO2
+  curves: past actuals replace plan fieldwise and warp the whole future
+  SA/CA curve (one continuous simulation), original planned SA/CA faint
+  dashed behind; selected-trip SA/CA overlay (Denali/Peru/Mexico/CA14ers/
+  Africa, remembered) against the model; shared persisted layer toggles
+  (SA/CA/sleep/highpoint/planned/AA/SpO2/symptoms, same keys as PWA);
+  touch scrub readout with that day's SpO2, ft/m. Leadville Dec 11-14 actuals + 12 SpO2
   readings seeded idempotently (`src/seedLeadville.ts`).
 - Screens: Today ("Snapshot now" highpoint button, today's snapshots,
   optional morning/midday/evening 1–5 check-in, SpO2/PI/HR form with

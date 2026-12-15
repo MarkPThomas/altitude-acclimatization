@@ -47,7 +47,21 @@ same times.</p>
 <h3>Recent check-ins</h3><ul id="checkins"></ul></section>
 
 <section class="card"><h2>Model vs logged</h2>
+<label>Trip against the model (remembered)</label><select id="model-trip-select"></select>
+<p class="mut">Thick SA/CA = actual-warped: each day logged actuals replace the
+plan and bend the whole future curve. Faint dashed = original planned SA/CA.
+Layer toggles below drive this chart and Trips alike.</p>
 <canvas id="chart" aria-label="Model curve chart"></canvas>
+<div id="layer-toggles" role="group" aria-label="Chart layers (both charts)">
+<label><input type="checkbox" id="show-sa" data-layer="sa" checked style="width:auto"> SA — can sleep at</label>
+<label><input type="checkbox" id="show-ca" data-layer="ca" checked style="width:auto"> CA — can climb to</label>
+<label><input type="checkbox" data-layer="sleep" checked style="width:auto"> Recorded sleep</label>
+<label><input type="checkbox" data-layer="highpoint" checked style="width:auto"> Recorded highpoint</label>
+<label><input type="checkbox" data-layer="planned" checked style="width:auto"> Planned (incl. original SA/CA faint)</label>
+<label><input type="checkbox" id="show-aa" data-layer="aa" style="width:auto"> AA effective (secondary)</label>
+<label><input type="checkbox" data-layer="spo2" checked style="width:auto"> SpO2</label>
+<label><input type="checkbox" data-layer="symptoms" checked style="width:auto"> Feeling composite</label>
+</div>
 <p class="legend"><span style="color:#1fae6b"><strong>— SA — altitude you can sleep at</strong></span>
 <span style="color:#8b3dff"><strong>— CA — altitude you can climb to</strong></span>
 <span>– – sleep altitude</span><span style="color:#e80">● logged altitude</span>
@@ -69,11 +83,7 @@ same times.</p>
 <span class="suspect">✕ PI &lt; 3% suspect</span>
 <span style="color:#c33">◆ feeling composite 1=best (bottom) → 5=worst (top), right axis red;
 morning/midday/evening offset within each day</span></p>
-<label><input type="checkbox" id="show-sa" checked style="width:auto"> SA — can sleep at</label>
-<label><input type="checkbox" id="show-ca" checked style="width:auto"> CA — can climb to</label>
-<label><input type="checkbox" id="show-aa" style="width:auto"> AA effective (secondary)</label>
-<label><input type="checkbox" id="show-spo2" checked style="width:auto"> SpO2</label>
-<label><input type="checkbox" id="show-symptoms" checked style="width:auto"> Feeling composite</label>
+<p class="mut">Layers: same toggles as Model vs logged above.</p>
 <div id="trip-days"></div>
 <button id="seed-trips" class="secondary">Load seeded trips (planned SA + prior profiles)</button></section>
 

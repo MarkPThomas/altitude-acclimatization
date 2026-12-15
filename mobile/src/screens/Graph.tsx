@@ -10,11 +10,12 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollView, Text, View, type GestureResponderEvent } from 'react-native';
 import { localDateStr } from '../core/checkins.ts';
 import {
-  buildGraphSeries, dayDivides, nearestIndex, priorTripAaSeries, yTicks, type GraphPoint,
+  buildGraphSeries, dayDivides, LAYERS, nearestIndex, normalizeLayers,
+  priorTripAaSeries, yTicks, type GraphPoint, type LayerKey, type Layers,
 } from '../core/graph.ts';
 import { mergePlannedActual } from '../core/trips.ts';
 import { formatAltitudeAxisFt, formatAltitudeFt, type UnitSystem } from '../core/units.ts';
-import { listDays, listSpo2, type Spo2Entry } from '../db.ts';
+import { getSetting, listDays, listSpo2, setSetting, type Spo2Entry } from '../db.ts';
 import { ensureSeedLeadville } from '../seedLeadville.ts';
 import { PRIOR_TRIPS } from '../seedPriorTrips.ts';
 import { Chip, Note, colors, s } from '../ui.tsx';
@@ -24,12 +25,13 @@ const CH = 330; // chart height
 const SERIES = {
   sa: { label: 'SA — can sleep at', color: '#35d07f' },
   ca: { label: 'CA — can climb to', color: '#b388ff' },
-  actualSleep: { label: 'Recorded sleep', color: '#7fd08c' },
-  actualMax: { label: 'Recorded highpoint', color: '#ffb454' },
-  plannedSleep: { label: 'Planned sleep', color: '#6ea8c9' },
-  plannedMax: { label: 'Planned max', color: '#3f6d8c' },
+  sleep: { label: 'Recorded sleep', color: '#7fd08c' },
+  highpoint: { label: 'Recorded highpoint', color: '#ffb454' },
+  planned: { label: 'Planned (incl. original SA/CA faint)', color: '#6ea8c9' },
   aa: { label: 'AA effective (secondary)', color: '#ff9a8a' },
-  prior: { label: 'Prior trip AA', color: '#e8f1f6' },
+  spo2: { label: 'SpO2', color: '#2ad4a7' },
+  symptoms: { label: 'Feeling composite', color: '#ff6b6b' },
+  prior: { label: 'Selected trip SA/CA', color: '#e8f1f6' },
 } as const;
 type SeriesKey = keyof typeof SERIES;
 
@@ -63,15 +65,21 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
   const [spo2, setSpo2] = useState<Spo2Entry[]>([]);
   const [width, setWidth] = useState(340);
   const [sel, setSel] = useState<number | null>(null); // index into visible
-  const [show, setShow] = useState<Record<SeriesKey, boolean>>({
-    sa: true, ca: true, actualSleep: true, actualMax: true,
-    plannedSleep: true, plannedMax: true, aa: false, prior: true,
-  });
+  // Shared persisted layer set (same keys as PWA) + remembered trip.
+  const [layers, setLayers] = useState<Layers>(() => normalizeLayers(null));
+  const [showPrior, setShowPrior] = useState(true);
+  const show: Record<SeriesKey, boolean> = { ...layers, prior: showPrior };
   const [priorId, setPriorId] = useState<string | null>(null);
   const [window14, setWindow14] = useState(false);
   const today = localDateStr();
 
   const load = useCallback(async () => {
+    try {
+      const [savedLayers, savedTrip] = await Promise.all([
+        getSetting('graphLayers'), getSetting('graphTripId')]);
+      if (savedLayers) setLayers(normalizeLayers(JSON.parse(savedLayers)));
+      if (savedTrip) setPriorId(savedTrip === 'none' ? null : savedTrip);
+    } catch { /* defaults */ }
     await ensureSeedLeadville();
     const [planned, actual, readings] = await Promise.all([
       listDays('planned'), listDays('actual'), listSpo2(5000)]);
@@ -99,15 +107,15 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
   const { yMin, yMax } = useMemo(() => {
     const vals: number[] = [];
     for (const p of visible) {
-      if (show.actualSleep && p.actualSleepFt != null) vals.push(p.actualSleepFt);
-      if (show.actualMax && p.actualMaxFt != null) vals.push(p.actualMaxFt);
-      if (show.plannedSleep && p.plannedSleepFt != null) vals.push(p.plannedSleepFt);
-      if (show.plannedMax && p.plannedMaxFt != null) vals.push(p.plannedMaxFt);
+      if (show.sleep && p.actualSleepFt != null) vals.push(p.actualSleepFt);
+      if (show.highpoint && p.actualMaxFt != null) vals.push(p.actualMaxFt);
+      if (show.planned && p.plannedSleepFt != null) vals.push(p.plannedSleepFt);
+      if (show.planned && p.plannedMaxFt != null) vals.push(p.plannedMaxFt);
       if (show.aa && p.aaEffectiveFt != null) vals.push(p.aaEffectiveFt);
       if (show.sa && p.saFt != null) vals.push(p.saFt);
       if (show.ca && p.caFt != null) vals.push(p.caFt);
     }
-    if (show.prior) for (const p of prior) vals.push(p.aaEffectiveFt);
+    if (show.prior) for (const p of prior) vals.push(p.saFt, p.caFt);
     const lo = vals.length ? Math.min(...vals) : 0;
     const hi = vals.length ? Math.max(...vals) : 10000;
     const pad = Math.max(400, (hi - lo) * 0.06);
@@ -150,7 +158,13 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
       { month: 'short', day: 'numeric' }) : '—';
   const dayReadings = selected?.date
     ? spo2.filter(r => r.timestamp.startsWith(selected.date as string)) : [];
-  const toggle = (k: SeriesKey) => setShow(v => ({ ...v, [k]: !v[k] }));
+  const toggle = (k: SeriesKey) => {
+    if (k === 'prior') { setShowPrior(v => !v); return; }
+    setLayers(v => { const next = normalizeLayers({ ...v, [k]: !v[k as LayerKey] });
+      setSetting('graphLayers', JSON.stringify(next)).catch(() => {}); return next; });
+  };
+  const selectTrip = (id: string | null) => { setPriorId(id);
+    setSetting('graphTripId', id ?? 'none').catch(() => {}); };
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 40 }}>
@@ -228,15 +242,27 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
           SERIES.aa.color, 1.25, 0.3)}
         {show.sa && line(p => p.saFt, SERIES.sa.color, 4, 1)}
         {show.ca && line(p => p.caFt, SERIES.ca.color, 4, 1)}
-        {show.plannedMax && line(p => p.plannedMaxFt, SERIES.plannedMax.color, 1.5, 0.8)}
-        {show.plannedSleep && line(p => p.plannedSleepFt, SERIES.plannedSleep.color, 2, 0.9)}
-        {show.prior && prior.length > 0 && prior.slice(0, visible.length).map((p, i, a) =>
-          i === 0 ? null : (
-            <Segment key={`prior${i}`} x1={X(i - 1)} y1={Y(a[i - 1].aaEffectiveFt)}
+        {show.planned && line(p => p.plannedMaxFt, '#3f6d8c', 1.5, 0.8)}
+        {show.planned && line(p => p.plannedSleepFt, SERIES.planned.color, 2, 0.9)}
+        {show.planned && show.sa && line(p => p.plannedSaFt, SERIES.sa.color, 1.5, 0.35)}
+        {show.planned && show.ca && line(p => p.plannedCaFt, SERIES.ca.color, 1.5, 0.35)}
+        {show.prior && prior.length > 0 && (['saFt', 'caFt'] as const).map(field =>
+          prior.slice(0, visible.length).map((p, i, a) => i === 0 ? null : (
+            <Segment key={`prior-${field}${i}`} x1={X(i - 1)} y1={Y(a[i - 1][field])}
+              x2={X(i)} y2={Y(p[field])} color={SERIES.prior.color}
+              width={2} opacity={0.65} />)))}
+        {show.prior && show.aa && prior.length > 0 &&
+          prior.slice(0, visible.length).map((p, i, a) => i === 0 ? null : (
+            <Segment key={`prior-aa${i}`} x1={X(i - 1)} y1={Y(a[i - 1].aaEffectiveFt)}
               x2={X(i)} y2={Y(p.aaEffectiveFt)} color={SERIES.prior.color}
-              width={1.5} opacity={0.65} />))}
-        {show.actualMax && line(p => p.actualMaxFt, SERIES.actualMax.color, 2.5, 1, true)}
-        {show.actualSleep && line(p => p.actualSleepFt, SERIES.actualSleep.color, 3, 1, true)}
+              width={1.25} opacity={0.4} />))}
+        {show.highpoint && line(p => p.actualMaxFt, SERIES.highpoint.color, 2.5, 1, true)}
+        {show.sleep && line(p => p.actualSleepFt, SERIES.sleep.color, 3, 1, true)}
+        {show.spo2 && visible.map((p, i) => {
+          const r = p.date ? spo2.find(x => x.timestamp.startsWith(p.date as string)) : null;
+          return r?.spo2 != null ? <Dot key={`spo2${i}`} x={X(i)}
+            y={padT + (1 - (r.spo2 - 70) / 30) * plotH} color={SERIES.spo2.color} r={3} /> : null;
+        })}
         {/* selection */}
         {selected && (
           <View pointerEvents="none" style={{ position: 'absolute',
@@ -253,7 +279,7 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
       </View>
 
       <View style={[s.row, { marginTop: 10 }]}>
-        {(Object.keys(SERIES) as SeriesKey[])
+        {([...LAYERS.map(l => l.key), 'prior'] as SeriesKey[])
           .filter(k => k !== 'prior' || priorId)
           .map(k => (
             <Chip key={k} label={`${show[k] ? '●' : '○'} ${SERIES[k].label}`}
@@ -261,13 +287,13 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
           ))}
       </View>
 
-      <Text style={s.h2}>Prior trip overlay (AA by trip day)</Text>
+      <Text style={s.h2}>Selected trip against the model (SA/CA by trip day, remembered)</Text>
       <View style={s.row}>
-        <Chip label="None" active={!priorId} onPress={() => setPriorId(null)} />
+        <Chip label="None" active={!priorId} onPress={() => selectTrip(null)} />
         {PRIOR_TRIPS.map(t => (
           <Chip key={t.id} label={t.name.replace(/ \(workbook.*\)/, '')}
             active={priorId === t.id}
-            onPress={() => { setPriorId(t.id); setShow(v => ({ ...v, prior: true })); }} />
+            onPress={() => { selectTrip(t.id); setShowPrior(true); }} />
         ))}
       </View>
 
@@ -287,7 +313,9 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
             max {formatAltitudeFt(selected.plannedMaxFt, units)}{'\n'}
             SA can sleep at {formatAltitudeFt(selected.saFt, units)} ·
             CA can climb to {formatAltitudeFt(selected.caFt, units)} ·
-            AA effective {formatAltitudeFt(selected.aaEffectiveFt, units)}
+            AA effective {formatAltitudeFt(selected.aaEffectiveFt, units)}{'\n'}
+            Original planned SA {formatAltitudeFt(selected.plannedSaFt, units)} ·
+            CA {formatAltitudeFt(selected.plannedCaFt, units)} (faint)
           </Text>
           {dayReadings.length > 0 && (
             <Text style={[s.muted, { marginTop: 6 }]}>

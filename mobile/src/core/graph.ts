@@ -18,6 +18,9 @@ export interface GraphPoint {
    *  the past is assumed from plan (no actual logged that day). */
   recorded: boolean;
   aaEffectiveFt: number | null; saFt: number | null; caFt: number | null;
+  /** Original plan-only SA/CA/AA (faint comparison behind warped curves). */
+  plannedSaFt: number | null; plannedCaFt: number | null;
+  plannedAaFt: number | null;
 }
 export interface GraphSeries {
   points: GraphPoint[];
@@ -34,12 +37,22 @@ export function buildGraphSeries(
 ): GraphSeries {
   // Model input sequence: past = effective (actual ?? planned),
   // future = planned (fall back to actual/effective if no plan that day).
+  // Warped inputs (Mark, Dec 15): past days actual stats replace planned
+  // fieldwise; future stays planned; one continuous simulation, so
+  // actuals warp the whole future SA/CA curve.
   const inputs = days.map(d => {
     const past = !d.date || d.date <= today;
-    const sleepFt = past ? d.sleepFt : (d.plannedSleepFt ?? d.sleepFt);
-    const maxFt = past ? d.maxFt : (d.plannedMaxFt ?? d.maxFt);
+    const sleepFt = past ? (d.actualSleepFt ?? d.plannedSleepFt)
+      : (d.plannedSleepFt ?? d.actualSleepFt);
+    const maxFt = past ? (d.actualMaxFt ?? d.plannedMaxFt ?? sleepFt)
+      : (d.plannedMaxFt ?? d.actualMaxFt ?? sleepFt);
     return { sleepFt, maxFt, exertion: d.exertion ?? 1, hours: d.hours ?? 8 };
   });
+  const plannedInputs = days.map(d => ({
+    sleepFt: d.plannedSleepFt ?? d.actualSleepFt,
+    maxFt: d.plannedMaxFt ?? d.actualMaxFt ?? d.plannedSleepFt ?? d.actualSleepFt,
+    exertion: d.exertion ?? 1, hours: d.hours ?? 8,
+  }));
   const usableIdx = inputs.map((v, i) => (v.sleepFt != null ? i : -1)).filter(i => i >= 0);
   const rows = simulate(usableIdx.map(i => ({
     sleepFt: inputs[i].sleepFt as number,
@@ -47,6 +60,14 @@ export function buildGraphSeries(
     exertion: inputs[i].exertion, hours: inputs[i].hours,
   })), params);
   const modelByIndex = new Map(usableIdx.map((dayIdx, k) => [dayIdx, rows[k]]));
+  const plannedUsable = plannedInputs.map((v, i) => (v.sleepFt != null ? i : -1))
+    .filter(i => i >= 0);
+  const plannedRows = simulate(plannedUsable.map(i => ({
+    sleepFt: plannedInputs[i].sleepFt as number,
+    maxFt: plannedInputs[i].maxFt ?? (plannedInputs[i].sleepFt as number),
+    exertion: plannedInputs[i].exertion, hours: plannedInputs[i].hours,
+  })), params);
+  const plannedByIndex = new Map(plannedUsable.map((dayIdx, k) => [dayIdx, plannedRows[k]]));
 
   const points: GraphPoint[] = days.map((d, i) => {
     const m = modelByIndex.get(i);
@@ -59,6 +80,9 @@ export function buildGraphSeries(
       recorded: d.hasActual,
       aaEffectiveFt: m?.aaEffectiveFt ?? null,
       saFt: m?.saFt ?? null, caFt: m?.caFt ?? null,
+      plannedSaFt: plannedByIndex.get(i)?.saFt ?? null,
+      plannedCaFt: plannedByIndex.get(i)?.caFt ?? null,
+      plannedAaFt: plannedByIndex.get(i)?.aaEffectiveFt ?? null,
     };
   });
 
@@ -81,14 +105,37 @@ export function buildGraphSeries(
   };
 }
 
-/** AA_effective curve for a prior trip, by trip-day index (overlay). */
+/** Shared layer set (Mark, Dec 15) — same keys/defaults as PWA chart.js
+ *  LAYERS; persisted in kv by Graph.tsx. */
+export const LAYERS = [
+  { key: 'sa', label: 'SA — can sleep at', defaultOn: true },
+  { key: 'ca', label: 'CA — can climb to', defaultOn: true },
+  { key: 'sleep', label: 'Recorded sleep', defaultOn: true },
+  { key: 'highpoint', label: 'Recorded highpoint', defaultOn: true },
+  { key: 'planned', label: 'Planned (incl. original SA/CA faint)', defaultOn: true },
+  { key: 'aa', label: 'AA effective (secondary)', defaultOn: false },
+  { key: 'spo2', label: 'SpO2', defaultOn: true },
+  { key: 'symptoms', label: 'Feeling composite', defaultOn: true },
+] as const;
+export type LayerKey = typeof LAYERS[number]['key'];
+export type Layers = Record<LayerKey, boolean>;
+export function normalizeLayers(raw: unknown): Layers {
+  const r = (raw && typeof raw === 'object') ? raw as Record<string, unknown> : {};
+  return Object.fromEntries(LAYERS.map(l =>
+    [l.key, typeof r[l.key] === 'boolean' ? r[l.key] : l.defaultOn])) as Layers;
+}
+
+/** SA/CA/AA curves for a prior/selected trip, by trip-day index (overlay
+ *  against the model). SA/CA are the decision curves; AA secondary. */
 export function priorTripAaSeries(
   days: [number, number, number][], params: Partial<ModelParams> = {},
-): { index: number; sleepFt: number; maxFt: number; aaEffectiveFt: number }[] {
+): { index: number; sleepFt: number; maxFt: number; aaEffectiveFt: number;
+  saFt: number; caFt: number }[] {
   const rows = simulate(days.map(([sleepFt, maxFt, exertion]) =>
     ({ sleepFt, maxFt, exertion: exertion ?? 1, hours: 8 })), params);
   return rows.map((r, i) => ({ index: i, sleepFt: days[i][0],
-    maxFt: days[i][1], aaEffectiveFt: r.aaEffectiveFt }));
+    maxFt: days[i][1], aaEffectiveFt: r.aaEffectiveFt,
+    saFt: r.saFt, caFt: r.caFt }));
 }
 
 /** Nice y-axis ticks (ft) between min and max, ~5 lines. */

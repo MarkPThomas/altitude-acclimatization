@@ -150,3 +150,37 @@ export function parseBundle(json) {
              checkins: data.checkins || [], promptTimes: data.promptTimes || null };
   throw new Error('Unrecognized import file (expected altitude-app bundle or entries array)');
 }
+
+/** Warped current-trip simulation (Mark, Dec 15): the trip starts as the
+ *  plan; each day up to today, logged actual stats replace the planned
+ *  stats (fieldwise — a Garmin actual max keeps planned sleep), future
+ *  days stay planned, and ONE continuous simulation carries the state, so
+ *  actuals warp the whole future SA/CA curve. `plannedModel` is the
+ *  original plan-only curve, kept for faint comparison. Undated days
+ *  (prior trips) count as past. */
+/** @param {MergedDay[]} merged @param {string} today YYYY-MM-DD
+ *  @param {Partial<import('./model.js').ModelParams>} [params] */
+export function warpedTripModel(merged, today, params = {}) {
+  const inputs = merged.map(d => {
+    const past = !d.date || d.date <= today;
+    const sleepFt = past ? (d.actualSleepFt ?? d.plannedSleepFt)
+      : (d.plannedSleepFt ?? d.actualSleepFt);
+    const maxFt = past ? (d.actualMaxFt ?? d.plannedMaxFt ?? sleepFt)
+      : (d.plannedMaxFt ?? d.actualMaxFt ?? sleepFt);
+    return { date: d.date, label: d.label, sleepFt, maxFt,
+      exertion: d.exertion ?? 1, hours: d.hours ?? 8,
+      warped: past && d.hasActual };
+  });
+  const plannedInputs = merged.map(d => ({ date: d.date, label: d.label,
+    sleepFt: d.plannedSleepFt ?? d.actualSleepFt,
+    maxFt: d.plannedMaxFt ?? d.actualMaxFt ?? d.plannedSleepFt ?? d.actualSleepFt,
+    exertion: d.exertion ?? 1, hours: d.hours ?? 8 }));
+  const run = list => {
+    const usable = list.filter(d => d.sleepFt != null);
+    const rows = simulate(usable.map(d => ({ sleepFt: d.sleepFt,
+      maxFt: d.maxFt ?? d.sleepFt, exertion: d.exertion, hours: d.hours })), params);
+    return rows.map((r, i) => ({ ...r, date: usable[i].date || null,
+      label: usable[i].label || '' }));
+  };
+  return { inputs, warpedModel: run(inputs), plannedModel: run(plannedInputs) };
+}

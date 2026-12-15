@@ -348,7 +348,7 @@ test('SF->now seed: values, labels, idempotent apply, SA/CA from baseline', () =
   assert.equal(g.points[0].actualSleepFt, 50);
   const last = g.points[g.points.length - 1];
   assert.ok((last.saFt as number) > (g.points[9].saFt as number));
-  assert.equal((last.caFt as number) - (last.saFt as number), 4000);
+  assert.ok(Math.abs((last.caFt as number) - (last.saFt as number) - 4000) < 1);
 });
 
 test('graph day divides: daily divides/ticks, week+today stronger, adaptive labels', () => {
@@ -378,4 +378,28 @@ test('graph day divides: daily divides/ticks, week+today stronger, adaptive labe
   assert.equal(phone[0].step, 14);
   assert.ok(labels(phone).length <= 7);
   assert.deepEqual(dayDivides([]), []);
+});
+
+import { LAYERS, normalizeLayers } from '../src/core/graph.ts';
+test('graph unification: shared layers, warped vs planned-original, prior SA/CA', () => {
+  assert.deepEqual(LAYERS.map(l => l.key),
+    ['sa', 'ca', 'sleep', 'highpoint', 'planned', 'aa', 'spo2', 'symptoms']);
+  const d = normalizeLayers(null);
+  assert.ok(d.sa && d.ca && d.sleep && d.highpoint && d.planned && d.spo2 && !d.aa);
+  assert.equal(normalizeLayers({ ca: false }).ca, false);
+  const planned = [['2026-12-12', 5000, 5000], ['2026-12-13', 5000, 5000],
+    ['2026-12-20', 9350, 9350]].map(([date, sleepFt, maxFt], i) =>
+    normalizeDay({ id: `wp${i}`, date, sleepFt, maxFt, kind: 'planned' }));
+  const actual = [normalizeDay({ id: 'wa1', date: '2026-12-12',
+      sleepFt: 10152, maxFt: 11318, kind: 'actual' }),
+    normalizeDay({ id: 'wa2', date: '2026-12-13',
+      sleepFt: 10152, maxFt: 10400, kind: 'actual' })];
+  const g = buildGraphSeries(mergePlannedActual(planned, actual), '2026-12-15');
+  const last = g.points[g.points.length - 1];
+  // Actuals warped future SA well above original planned SA (faint series).
+  assert.ok((last.saFt as number) > (last.plannedSaFt as number) + 500);
+  assert.ok(Math.abs((last.caFt as number) - (last.saFt as number) - 4000) < 1);
+  assert.ok(Math.abs((last.plannedCaFt as number) - (last.plannedSaFt as number) - 4000) < 1);
+  const denali = priorTripAaSeries(PRIOR_TRIPS[0].days);
+  assert.ok(denali.every(p => p.saFt > 0 && Math.abs(p.caFt - p.saFt - 4000) < 1));
 });

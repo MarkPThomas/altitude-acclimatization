@@ -5,9 +5,9 @@ const syncEngine = new SyncEngine({ outbox: new Outbox(indexedDbStorage('altitud
 const renderSyncStatus = () => { const el = document.querySelector('#sync-status');
   if (el) el.textContent = 'Sync: ' + syncEngine.status().label; };
 syncEngine.init().then(renderSyncStatus).catch(() => {});
-import { drawChart, drawTripChart } from './chart.js';
+import { drawChart, drawTripChart, normalizeLayers } from './chart.js';
 import { normalizeTrip, normalizeDay, mergePlannedActual, modelForDays,
-         entriesForDate, applyActivityToDay, exportBundle, parseBundle } from './trips.js';
+         entriesForDate, applyActivityToDay, exportBundle, parseBundle, warpedTripModel } from './trips.js';
 import { parseActivityFile } from './importers.js';
 import { seedActualsToApply } from './seed-actuals.js';
 import { detectBarometer, readBarometerOnce, readGpsAltitude,
@@ -22,7 +22,18 @@ import { CONTEXTS, CHECKIN_ITEMS, itemsForContext, scoreCheckin, normalizeChecki
 const store = createAppStore();
 const $ = s => document.querySelector(s);
 $('#store-kind').textContent = `Storage: ${store.entries.kind}.`;
-let entries = [], trips = [], days = [], activities = [], checkins = [], currentTripId = null;
+let entries = [], trips = [], days = [], activities = [], checkins = [];
+// Selected trip + chart layers are remembered (localStorage + settings store).
+let currentTripId = localStorage.getItem('altitude-trip-id') || null;
+let layers = normalizeLayers(JSON.parse(localStorage.getItem('altitude-layers') || 'null'));
+function syncLayerInputs() {
+  document.querySelectorAll('[data-layer]').forEach(el => { el.checked = !!layers[el.dataset.layer]; });
+}
+async function persistGraphPrefs() {
+  localStorage.setItem('altitude-layers', JSON.stringify(layers));
+  if (currentTripId) localStorage.setItem('altitude-trip-id', currentTripId);
+  try { await store.settings.put({ id: 'graph-prefs', layers, tripId: currentTripId }); } catch { /* localStorage kept */ }
+}
 let promptTimes = normalizePromptTimes();
 let units = normalizeUnitSystem(localStorage.getItem('altitude-units'));
 const fmtAlt = ft => formatAltitudeFt(ft, units);
@@ -57,22 +68,22 @@ function tripDays(tripId, kind) {
   return days.filter(d => d.tripId === tripId && d.kind === kind);
 }
 function renderTrip() {
-  const sel = $('#trip-select');
-  sel.innerHTML = trips.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')
+  const optsHtml = trips.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')
     || '<option value="">No trips yet — load seeded trips</option>';
   if (!trips.some(t => t.id === currentTripId)) currentTripId = trips[0]?.id || null;
-  sel.value = currentTripId || '';
+  for (const id of ['#trip-select', '#model-trip-select']) {
+    $(id).innerHTML = optsHtml; $(id).value = currentTripId || ''; }
   const trip = trips.find(t => t.id === currentTripId);
   if (!trip) { $('#trip-meta').textContent = ''; $('#trip-days').innerHTML = ''; return; }
   const planned = tripDays(trip.id, trip.kind === 'prior' ? 'prior' : 'planned');
   const actual = tripDays(trip.id, 'actual');
   const merged = mergePlannedActual(planned, actual);
-  const plannedModel = modelForDays(mergePlannedActual(planned, []), params());
-  const mergedModel = modelForDays(merged, params());
+  const { plannedModel, warpedModel: mergedModel } =
+    warpedTripModel(merged, localDateStr(), params());
   drawTripChart($('#trip-chart'), merged, plannedModel, mergedModel, entries, checkins,
-    { showSA: $('#show-sa').checked, showCA: $('#show-ca').checked,
-      showAA: $('#show-aa').checked, showSpo2: $('#show-spo2').checked,
-      showSymptoms: $('#show-symptoms').checked, units });
+    { layers, units });
+  drawChart($('#chart'), modelRows(), entries, { layers, units,
+    tripOverlay: { merged, plannedModel, warpedModel: mergedModel, name: trip.name } });
   const lastP = plannedModel.at(-1), lastM = mergedModel.at(-1);
   $('#trip-meta').textContent =
     `${trip.kind} · ${trip.startDate || 'dates unknown'} → ${trip.endDate || ''} · ` +
@@ -169,7 +180,7 @@ function renderCheckins() {
 }
 function render() {
   const rows = modelRows();
-  drawChart($('#chart'), rows, entries, { units });
+  if (!trips.length) drawChart($('#chart'), rows, entries, { layers, units });
   const last = rows.at(-1);
   $('#model-summary').textContent = last
     ? `Latest logged-entry model day ${last.day}: SA can sleep at ${fmtAlt(last.saFt)} · CA can climb to ${fmtAlt(last.caFt)} · AA effective ${fmtAlt(last.aaEffectiveFt)} (${last.correctedDecay ? 'corrected' : 'legacy'} decay).`
@@ -216,10 +227,17 @@ async function loadTripSeed() {
   currentTripId = 'south-america-2026-27';
   await refresh();
 }
-$('#trip-select').addEventListener('change', e => {
-  currentTripId = e.target.value; ciAltitudeAutofill(); renderTrip(); });
-for (const id of ['#show-sa', '#show-ca', '#show-aa', '#show-spo2', '#show-symptoms'])
-  $(id).addEventListener('change', renderTrip);
+for (const id of ['#trip-select', '#model-trip-select'])
+  $(id).addEventListener('change', e => {
+    currentTripId = e.target.value; persistGraphPrefs();
+    ciAltitudeAutofill(); renderTrip(); });
+document.querySelectorAll('[data-layer]').forEach(el =>
+  el.addEventListener('change', () => {
+    layers = normalizeLayers({ ...layers, [el.dataset.layer]: el.checked });
+    persistGraphPrefs(); renderTrip();
+    if (!trips.length) render();
+  }));
+syncLayerInputs();
 // Check-in form events
 $('#checkin-scales').innerHTML = CHECKIN_ITEMS.map(i =>
   `<p><strong>${esc(i.label)}</strong>${i.contexts ? ` (${i.contexts.join('/')} only)` : ''}: ` +
@@ -384,6 +402,9 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
     if (saved) promptTimes = normalizePromptTimes(saved.promptTimes);
     const savedUnits = settings.find(s => s.id === 'units');
     if (savedUnits) units = normalizeUnitSystem(savedUnits.units);
+    const prefs = settings.find(s => s.id === 'graph-prefs');
+    if (prefs) { layers = normalizeLayers(prefs.layers);
+      if (prefs.tripId) currentTripId = prefs.tripId; syncLayerInputs(); }
   } catch { /* defaults */ }
   syncPromptInputs(); applyUnitsUI();
   $('#checkin-date').value = localDateStr();
