@@ -74,3 +74,6 @@ Itinerary-g Long planned-day discrepancies. Workbook not edited; Mark to confirm
 - Native wrapper (Capacitor) for real barometer + Health Connect, or stay pure PWA?
 - Sync backend + repo name/visibility; one-handed/glove logging test.
 - Check-in prompt times / item wording right for the trip? Composite weighting (equal now)?
+
+## Sync
+Fully offline by default. `sync.js` is sync-ready (envelope, outbox, LWW/tombstone merge, local-only adapter, config-gated Supabase stub); cloud backend deferred. See [SYNC.md](SYNC.md).

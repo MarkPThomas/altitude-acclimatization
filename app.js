@@ -1,5 +1,10 @@
 import { simulate, piQuality } from './model.js';
 import { createAppStore, newId, entriesToCsv, parseCsv, normalizeEntry } from './store.js';
+import { SyncEngine, Outbox, indexedDbStorage } from './sync.js';
+const syncEngine = new SyncEngine({ outbox: new Outbox(indexedDbStorage('altitude-app-sync')) });
+const renderSyncStatus = () => { const el = document.querySelector('#sync-status');
+  if (el) el.textContent = 'Sync: ' + syncEngine.status().label; };
+syncEngine.init().then(renderSyncStatus).catch(() => {});
 import { drawChart, drawTripChart } from './chart.js';
 import { normalizeTrip, normalizeDay, mergePlannedActual, modelForDays,
          entriesForDate, applyActivityToDay, exportBundle, parseBundle } from './trips.js';
@@ -336,7 +341,7 @@ const download = (name, text, type) => { const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
   URL.revokeObjectURL(a.href); };
 $('#export-json').onclick = () => download('altitude-export.json',
-  JSON.stringify(exportBundle({ entries, trips, days, activities, checkins, promptTimes }),
+  JSON.stringify({ ...exportBundle({ entries, trips, days, activities, checkins, promptTimes }), sync: syncEngine.exportState() },
     null, 2), 'application/json');
 $('#export-csv').onclick = () => download('altitude-entries.csv', entriesToCsv(entries), 'text/csv');
 $('#export-checkins-csv').onclick = () =>
@@ -350,6 +355,7 @@ $('#import').addEventListener('change', async ev => {
     else for (const e of rows) await store.entries.put(normalizeEntry(e));
   } else {
     const b = parseBundle(text); // v3, v2 (no check-ins), or bare entries array
+    try { const raw = JSON.parse(text); if (raw.sync) { await syncEngine.importState(raw.sync); renderSyncStatus(); } } catch {}
     for (const e of b.entries) await store.entries.put(normalizeEntry(e));
     for (const t of b.trips) await store.trips.put(normalizeTrip(t));
     for (const d of b.days) await store.days.put(normalizeDay(d));
