@@ -1,6 +1,8 @@
 // Graph tab: interactive altitude + acclimatization chart.
-// Recorded sleep/highpoint history, planned sleep/max, and AA_effective /
-// SA / CA curves — assumed past (from recorded actuals) + projected future
+// SA (altitude you can sleep at) + CA (altitude you can climb to) are the
+// prominent decision curves; AA_effective is secondary (thin, faded,
+// default off). Recorded sleep/highpoint, planned sleep/max — assumed past
+// (from recorded actuals) + projected future
 // (plan continuing from the recorded state). Drag/tap to scrub a day;
 // prior trips overlay by trip-day number. Drawn with plain Views (rotated
 // line segments) — no chart/SVG dependency to break the EAS build.
@@ -18,14 +20,15 @@ import { PRIOR_TRIPS } from '../seedPriorTrips.ts';
 import { Chip, Note, colors, s } from '../ui.tsx';
 
 const CH = 330; // chart height
+// Legend order = importance: SA, CA, sleep, highpoint, planned, AA last.
 const SERIES = {
+  sa: { label: 'SA — can sleep at', color: '#35d07f' },
+  ca: { label: 'CA — can climb to', color: '#b388ff' },
   actualSleep: { label: 'Recorded sleep', color: '#7fd08c' },
   actualMax: { label: 'Recorded highpoint', color: '#ffb454' },
   plannedSleep: { label: 'Planned sleep', color: '#6ea8c9' },
   plannedMax: { label: 'Planned max', color: '#3f6d8c' },
-  aa: { label: 'AA effective', color: '#ff7a66' },
-  sa: { label: 'Sleep allowance', color: '#c792ea' },
-  ca: { label: 'Climb allowance', color: '#8e6cc9' },
+  aa: { label: 'AA effective (secondary)', color: '#ff9a8a' },
   prior: { label: 'Prior trip AA', color: '#e8f1f6' },
 } as const;
 type SeriesKey = keyof typeof SERIES;
@@ -61,8 +64,8 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
   const [width, setWidth] = useState(340);
   const [sel, setSel] = useState<number | null>(null); // index into visible
   const [show, setShow] = useState<Record<SeriesKey, boolean>>({
-    actualSleep: true, actualMax: true, plannedSleep: true, plannedMax: true,
-    aa: true, sa: true, ca: true, prior: true,
+    sa: true, ca: true, actualSleep: true, actualMax: true,
+    plannedSleep: true, plannedMax: true, aa: false, prior: true,
   });
   const [priorId, setPriorId] = useState<string | null>(null);
   const [window14, setWindow14] = useState(false);
@@ -149,9 +152,14 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 40 }}>
       <Text style={s.h1}>Graph</Text>
       <Text style={s.muted}>
-        Recorded sleep &amp; highpoint history, planned days, and
-        acclimatization curves. Solid AA = assumed past from your recorded
-        trend; paler AA = projected future on plan. Drag across the chart.
+        <Text style={{ color: SERIES.sa.color, fontWeight: '700' }}>
+          SA = altitude you can sleep at</Text>
+        {' · '}
+        <Text style={{ color: SERIES.ca.color, fontWeight: '700' }}>
+          CA = altitude you can climb to</Text>
+        {' — the thick curves. Recorded sleep &amp; highpoint, planned days; '}
+        AA effective is secondary (off by default). Past = assumed from your
+        recorded trend; future = projected on plan. Drag across the chart.
       </Text>
 
       <View style={[s.row, { marginTop: 10 }]}>
@@ -194,8 +202,12 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
             </Text>
           </>
         )}
-        {show.ca && line(p => p.caFt, SERIES.ca.color, 1.5, 0.75)}
-        {show.sa && line(p => p.saFt, SERIES.sa.color, 1.5, 0.9)}
+        {show.aa && line(p => (p.phase === 'past' ? p.aaEffectiveFt : null),
+          SERIES.aa.color, 1.25, 0.45)}
+        {show.aa && line(p => (p.phase === 'future' || p.isToday ? p.aaEffectiveFt : null),
+          SERIES.aa.color, 1.25, 0.3)}
+        {show.sa && line(p => p.saFt, SERIES.sa.color, 4, 1)}
+        {show.ca && line(p => p.caFt, SERIES.ca.color, 4, 1)}
         {show.plannedMax && line(p => p.plannedMaxFt, SERIES.plannedMax.color, 1.5, 0.8)}
         {show.plannedSleep && line(p => p.plannedSleepFt, SERIES.plannedSleep.color, 2, 0.9)}
         {show.prior && prior.length > 0 && prior.slice(0, visible.length).map((p, i, a) =>
@@ -203,11 +215,6 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
             <Segment key={`prior${i}`} x1={X(i - 1)} y1={Y(a[i - 1].aaEffectiveFt)}
               x2={X(i)} y2={Y(p.aaEffectiveFt)} color={SERIES.prior.color}
               width={1.5} opacity={0.65} />))}
-        {/* AA: past solid, future paler (projected) */}
-        {show.aa && line(p => (p.phase === 'past' ? p.aaEffectiveFt : null),
-          SERIES.aa.color, 3)}
-        {show.aa && line(p => (p.phase === 'future' || p.isToday ? p.aaEffectiveFt : null),
-          SERIES.aa.color, 3, 0.45)}
         {show.actualMax && line(p => p.actualMaxFt, SERIES.actualMax.color, 2.5, 1, true)}
         {show.actualSleep && line(p => p.actualSleepFt, SERIES.actualSleep.color, 3, 1, true)}
         {/* selection */}
@@ -257,9 +264,9 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
             highpoint {formatAltitudeFt(selected.actualMaxFt, units)}{'\n'}
             Planned sleep {formatAltitudeFt(selected.plannedSleepFt, units)} ·
             max {formatAltitudeFt(selected.plannedMaxFt, units)}{'\n'}
-            AA effective {formatAltitudeFt(selected.aaEffectiveFt, units)} ·
-            sleep allowance {formatAltitudeFt(selected.saFt, units)} ·
-            climb allowance {formatAltitudeFt(selected.caFt, units)}
+            SA can sleep at {formatAltitudeFt(selected.saFt, units)} ·
+            CA can climb to {formatAltitudeFt(selected.caFt, units)} ·
+            AA effective {formatAltitudeFt(selected.aaEffectiveFt, units)}
           </Text>
           {dayReadings.length > 0 && (
             <Text style={[s.muted, { marginTop: 6 }]}>
@@ -270,7 +277,7 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
         </View>
       )}
       <Note>
-        Past AA/SA/CA run on recorded actuals where you logged them and on
+        Past SA/CA run on recorded actuals where you logged them and on
         plan where you didn’t (marked “assumed”); the projection continues
         that same state into the planned future, so a harder/easier recorded
         trend shifts the future curves. Planning aid, not a safety verdict —

@@ -48,7 +48,8 @@ same times.</p>
 
 <section class="card"><h2>Model vs logged</h2>
 <canvas id="chart" aria-label="Model curve chart"></canvas>
-<p class="legend"><span style="color:#27c">— AA effective</span><span style="color:#2a7">— SA (sleeping allowance)</span>
+<p class="legend"><span style="color:#1fae6b"><strong>— SA — altitude you can sleep at</strong></span>
+<span style="color:#8b3dff"><strong>— CA — altitude you can climb to</strong></span>
 <span>– – sleep altitude</span><span style="color:#e80">● logged altitude</span>
 <span style="color:#a3c">✕ SpO<sub>2</sub> (right axis)</span><span class="suspect">✕ PI &lt; 3% suspect</span></p>
 <label><input type="checkbox" id="corrected" checked style="width:auto">
@@ -59,14 +60,18 @@ same times.</p>
 <label>Trip</label><select id="trip-select"></select>
 <p class="mut" id="trip-meta"></p>
 <canvas id="trip-chart" aria-label="Planned versus actual trip chart"></canvas>
-<p class="legend"><span>– – planned sleep</span><span>···· planned max</span>
-<span style="color:#e80">— actual sleep/max</span><span style="color:#27c">— AA planned</span>
-<span style="color:#a3c">— AA predicted (planned/actual merged)</span>
+<p class="legend"><span style="color:#1fae6b"><strong>— SA — altitude you can sleep at</strong></span>
+<span style="color:#8b3dff"><strong>— CA — altitude you can climb to</strong></span>
+<span>– – planned sleep</span><span>···· planned max / highpoint</span>
+<span style="color:#e80">— actual sleep/highpoint</span>
+<span style="color:#5b8db8">— AA effective (secondary, off by default)</span>
 <span style="color:#2a7">✕ SpO2 % (right axis, green)</span>
 <span class="suspect">✕ PI &lt; 3% suspect</span>
 <span style="color:#c33">◆ feeling composite 1=best (bottom) → 5=worst (top), right axis red;
 morning/midday/evening offset within each day</span></p>
-<label><input type="checkbox" id="show-aa" checked style="width:auto"> AA predicted (merged)</label>
+<label><input type="checkbox" id="show-sa" checked style="width:auto"> SA — can sleep at</label>
+<label><input type="checkbox" id="show-ca" checked style="width:auto"> CA — can climb to</label>
+<label><input type="checkbox" id="show-aa" style="width:auto"> AA effective (secondary)</label>
 <label><input type="checkbox" id="show-spo2" checked style="width:auto"> SpO2</label>
 <label><input type="checkbox" id="show-symptoms" checked style="width:auto"> Feeling composite</label>
 <div id="trip-days"></div>

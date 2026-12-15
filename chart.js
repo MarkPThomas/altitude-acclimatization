@@ -2,15 +2,24 @@
 /**
  * @typedef {import('./units.js').UnitSystem} UnitSystem
  * @typedef {{units?: UnitSystem|string}} ChartOpts
- * @typedef {ChartOpts & {showAA?: boolean, showSpo2?: boolean,
- *   showSymptoms?: boolean}} TripChartOpts
+ * @typedef {ChartOpts & {showSA?: boolean, showCA?: boolean, showAA?: boolean,
+ *   showSpo2?: boolean, showSymptoms?: boolean}} TripChartOpts
  * @typedef {import('./model.js').ModelRow} ModelRow
  * @typedef {import('./trips.js').MergedDay} MergedDay
  * @typedef {import('./store.js').Spo2Entry} Spo2Entry
  * @typedef {import('./checkins.js').Checkin} Checkin
  */
 import { formatAltitudeAxisFt } from './units.js';
-// Canvas chart: model curves (AA_effective, SA, sleep altitude) vs logged points.
+/** Emphasis (Mark, Dec 15): SA/CA are the decision curves — thick, default
+ *  on. AA_effective is secondary — thin, faded, default off.
+ *  SA = altitude you can sleep at; CA = altitude you can climb to. */
+export const SERIES_STYLE = {
+  sa: { label: 'SA — can sleep at', color: '#1fae6b', width: 3.5, alpha: 1, defaultOn: true },
+  ca: { label: 'CA — can climb to', color: '#8b3dff', width: 3.5, alpha: 1, defaultOn: true },
+  aa: { label: 'AA effective (secondary)', color: '#5b8db8', width: 1.25, alpha: 0.45, defaultOn: false },
+};
+// Canvas chart: SA/CA allowance curves (prominent) + sleep altitude vs logged
+// points; AA_effective only when opts.showAA.
 // Logged altitude = dots on altitude axis; SpO2 = crosses on right axis (70-100%).
 /** @param {HTMLCanvasElement} canvas @param {ModelRow[]} modelRows
  *  @param {Spo2Entry[]} entries @param {ChartOpts} [opts]
@@ -22,7 +31,8 @@ export function drawChart(canvas, modelRows, entries, opts = {}) {
   const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
   const pad = { l: 52, r: 40, t: 14, b: 28 }, iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
   const n = Math.max(modelRows.length, entries.length, 2);
-  const alts = [...modelRows.flatMap(r => [r.aaEffectiveFt, r.saFt, r.sleepFt]),
+  const alts = [...modelRows.flatMap(r => [r.saFt, r.caFt, r.sleepFt,
+                  ...(opts.showAA ? [r.aaEffectiveFt] : [])]),
                 ...entries.map(e => e.altitudeFt).filter(v => v != null)];
   let lo = Math.min(0, ...alts), hi = Math.max(10000, ...alts); hi += (hi - lo) * 0.08;
   const x = i => pad.l + iw * (n === 1 ? 0.5 : i / (n - 1));
@@ -33,13 +43,16 @@ export function drawChart(canvas, modelRows, entries, opts = {}) {
     ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(W - pad.r, yy); ctx.stroke();
     ctx.fillText(formatAltitudeAxisFt(v, opts.units), 6, yy + 3);
     ctx.fillText(String(Math.round(70 + 30 * i / 4)) + '%', W - pad.r + 6, yy + 3); }
-  const line = (vals, color, dash = []) => { ctx.strokeStyle = color; ctx.lineWidth = 2;
+  const line = (vals, color, dash = [], width = 2, alpha = 1) => {
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.globalAlpha = alpha;
     ctx.setLineDash(dash); ctx.beginPath();
     vals.forEach((v, i) => v == null ? ctx.moveTo(x(i), y(vals[i+1] ?? lo)) : (i ? ctx.lineTo(x(i), y(v)) : ctx.moveTo(x(i), y(v))));
-    ctx.stroke(); ctx.setLineDash([]); };
+    ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; };
   line(modelRows.map(r => r.sleepFt), '#888', [5, 4]);
-  line(modelRows.map(r => r.saFt), '#2a7');
-  line(modelRows.map(r => r.aaEffectiveFt), '#27c');
+  if (opts.showAA) line(modelRows.map(r => r.aaEffectiveFt),
+    SERIES_STYLE.aa.color, [], SERIES_STYLE.aa.width, SERIES_STYLE.aa.alpha);
+  line(modelRows.map(r => r.saFt), SERIES_STYLE.sa.color, [], SERIES_STYLE.sa.width);
+  line(modelRows.map(r => r.caFt), SERIES_STYLE.ca.color, [], SERIES_STYLE.ca.width);
   entries.forEach((e, i) => {
     if (e.altitudeFt != null) { ctx.fillStyle = '#e80'; ctx.beginPath();
       ctx.arc(x(i), y(e.altitudeFt), 4, 0, 7); ctx.fill(); }
@@ -50,12 +63,15 @@ export function drawChart(canvas, modelRows, entries, opts = {}) {
   ctx.fillStyle = '#888'; ctx.fillText('entry / day →', pad.l, H - 8);
 }
 
-/** Planned vs actual overlay: planned sleep (grey dashed) + planned max (grey dotted),
- *  actual sleep/max (orange), AA_effective on planned series (blue) and on
- *  actual-merged series (purple), SpO2 crosses on right axis (70–100%) at their
+/** Planned vs actual overlay: SA (can sleep at) + CA (can climb to) from the
+ *  actual-merged model, thick and default on — the decision curves. Planned
+ *  sleep (grey dashed) + planned max (grey dotted), actual sleep/max (orange).
+ *  AA_effective (planned + merged) thin/faded, default off (opts.showAA).
+ *  SpO2 crosses on right axis (70–100%) at their
  *  day index, and feeling-check-in composite diamonds (red, 1 = best at bottom,
  *  5 = worst at top, offset within the day: morning left, midday centre,
- *  evening right). opts toggles: {showAA, showSpo2, showSymptoms} (default all). */
+ *  evening right). opts toggles: {showSA, showCA default on; showAA default
+ *  off; showSpo2, showSymptoms default on}. */
 /** @param {HTMLCanvasElement} canvas @param {MergedDay[]} merged
  *  @param {Array<ModelRow & {date?: string|null}>} plannedModel
  *  @param {Array<ModelRow & {date?: string|null}>} mergedModel
@@ -63,7 +79,7 @@ export function drawChart(canvas, modelRows, entries, opts = {}) {
  *  @param {TripChartOpts} [opts] @returns {void} */
 export function drawTripChart(canvas, merged, plannedModel, mergedModel, entries = [],
                               checkins = [], opts = {}) {
-  const show = { showAA: true, showSpo2: true, showSymptoms: true, ...opts };
+  const show = { showSA: true, showCA: true, showAA: false, showSpo2: true, showSymptoms: true, ...opts };
   const dpr = globalThis.devicePixelRatio || 1;
   const W = canvas.clientWidth || 640, H = canvas.clientHeight || 320;
   canvas.width = W * dpr; canvas.height = H * dpr;
@@ -71,7 +87,10 @@ export function drawTripChart(canvas, merged, plannedModel, mergedModel, entries
   const pad = { l: 52, r: 58, t: 14, b: 28 }, iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
   const n = Math.max(merged.length, 2);
   const alts = [...merged.flatMap(r => [r.plannedSleepFt, r.plannedMaxFt, r.actualSleepFt, r.actualMaxFt]),
-    ...plannedModel.map(r => r.aaEffectiveFt), ...mergedModel.map(r => r.aaEffectiveFt)]
+    ...(show.showSA ? mergedModel.map(r => r.saFt) : []),
+    ...(show.showCA ? mergedModel.map(r => r.caFt) : []),
+    ...(show.showAA ? [...plannedModel.map(r => r.aaEffectiveFt),
+      ...mergedModel.map(r => r.aaEffectiveFt)] : [])]
     .filter(v => v != null);
   let lo = Math.min(0, ...alts), hi = Math.max(10000, ...alts); hi += (hi - lo) * 0.08;
   const x = i => pad.l + iw * (n === 1 ? 0.5 : i / (n - 1));
@@ -87,20 +106,28 @@ export function drawTripChart(canvas, merged, plannedModel, mergedModel, entries
     if (show.showSymptoms) { ctx.fillStyle = '#c33';
       ctx.fillText(String(1 + i), W - pad.r + 38, yy + 3); }
     ctx.fillStyle = '#888'; }
-  const line = (vals, color, dash = []) => { ctx.strokeStyle = color; ctx.lineWidth = 2;
+  const line = (vals, color, dash = [], width = 2, alpha = 1) => {
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.globalAlpha = alpha;
     ctx.setLineDash(dash); ctx.beginPath(); let started = false;
     vals.forEach((v, i) => { if (v == null) { started = false; return; }
       started ? ctx.lineTo(x(i), y(v)) : ctx.moveTo(x(i), y(v)); started = true; });
-    ctx.stroke(); ctx.setLineDash([]); };
+    ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; };
   // model rows align to merged indexes when every day has sleepFt (seeded trips do);
   // map by date when available to stay honest if a day is missing sleep.
-  const align = model => { const byDate = new Map(model.filter(r => r.date).map(r => [r.date, r.aaEffectiveFt]));
+  const align = (model, field) => { const byDate = new Map(model.filter(r => r.date).map(r => [r.date, r[field]]));
     return merged.map((r, i) => (r.date && byDate.has(r.date)) ? byDate.get(r.date)
-      : (model[i]?.aaEffectiveFt ?? null)); };
+      : (model[i]?.[field] ?? null)); };
   line(merged.map(r => r.plannedMaxFt), '#999', [2, 4]);
   line(merged.map(r => r.plannedSleepFt), '#888', [6, 4]);
-  line(align(plannedModel), '#27c');
-  if (show.showAA) line(align(mergedModel), '#a3c');
+  if (show.showAA) {
+    line(align(plannedModel, 'aaEffectiveFt'), SERIES_STYLE.aa.color, [4, 3],
+      SERIES_STYLE.aa.width, SERIES_STYLE.aa.alpha);
+    line(align(mergedModel, 'aaEffectiveFt'), SERIES_STYLE.aa.color, [],
+      SERIES_STYLE.aa.width, SERIES_STYLE.aa.alpha); }
+  if (show.showSA) line(align(mergedModel, 'saFt'), SERIES_STYLE.sa.color, [],
+    SERIES_STYLE.sa.width);
+  if (show.showCA) line(align(mergedModel, 'caFt'), SERIES_STYLE.ca.color, [],
+    SERIES_STYLE.ca.width);
   line(merged.map(r => r.actualMaxFt), '#e80', [2, 3]);
   line(merged.map(r => r.actualSleepFt), '#e80');
   merged.forEach((r, i) => { if (r.actualSleepFt != null) { ctx.fillStyle = '#e80';

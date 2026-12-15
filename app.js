@@ -69,14 +69,15 @@ function renderTrip() {
   const plannedModel = modelForDays(mergePlannedActual(planned, []), params());
   const mergedModel = modelForDays(merged, params());
   drawTripChart($('#trip-chart'), merged, plannedModel, mergedModel, entries, checkins,
-    { showAA: $('#show-aa').checked, showSpo2: $('#show-spo2').checked,
+    { showSA: $('#show-sa').checked, showCA: $('#show-ca').checked,
+      showAA: $('#show-aa').checked, showSpo2: $('#show-spo2').checked,
       showSymptoms: $('#show-symptoms').checked, units });
   const lastP = plannedModel.at(-1), lastM = mergedModel.at(-1);
   $('#trip-meta').textContent =
     `${trip.kind} · ${trip.startDate || 'dates unknown'} → ${trip.endDate || ''} · ` +
     `${merged.length} days, ${merged.filter(r => r.hasActual).length} actual logged · ` +
-    (lastP ? `AA planned end ${fmtAlt(lastP.aaEffectiveFt)}, SA ${fmtAlt(lastP.saFt)}` : '') +
-    (lastM && actual.length ? ` · AA actual-merged end ${fmtAlt(lastM.aaEffectiveFt)}` : '') +
+    (lastM ? `SA can sleep at ${fmtAlt(lastM.saFt)} · CA can climb to ${fmtAlt(lastM.caFt)}` : '') +
+    (lastP ? ` · planned end SA ${fmtAlt(lastP.saFt)}, CA ${fmtAlt(lastP.caFt)}` : '') +
     ` · Source: ${trip.source} ${trip.notes || ''}`;
   $('#trip-days').innerHTML = '<ul>' + merged.map(r => {
     const linked = entriesForDate(entries, r.date);
@@ -170,7 +171,7 @@ function render() {
   drawChart($('#chart'), rows, entries, { units });
   const last = rows.at(-1);
   $('#model-summary').textContent = last
-    ? `Latest logged-entry model day ${last.day}: AA effective ${fmtAlt(last.aaEffectiveFt)}, SA ${fmtAlt(last.saFt)}, CA ${fmtAlt(last.caFt)}, AD_sleep ${fmtAlt(last.adSleep_ft)} (${last.correctedDecay ? 'corrected' : 'legacy'} decay).`
+    ? `Latest logged-entry model day ${last.day}: SA can sleep at ${fmtAlt(last.saFt)} · CA can climb to ${fmtAlt(last.caFt)} · AA effective ${fmtAlt(last.aaEffectiveFt)} (${last.correctedDecay ? 'corrected' : 'legacy'} decay).`
     : 'No altitude entries yet.';
   $('#entries').innerHTML = entries.map(e => `<li><strong>${esc(e.timestamp || e.datetimeLabel || '')}</strong>
     ${esc(e.location || '')} ${esc(e.contextCategory || '')} — SpO2 ${e.spo2 ?? '–'}%
@@ -212,7 +213,7 @@ async function loadTripSeed() {
 }
 $('#trip-select').addEventListener('change', e => {
   currentTripId = e.target.value; ciAltitudeAutofill(); renderTrip(); });
-for (const id of ['#show-aa', '#show-spo2', '#show-symptoms'])
+for (const id of ['#show-sa', '#show-ca', '#show-aa', '#show-spo2', '#show-symptoms'])
   $(id).addEventListener('change', renderTrip);
 // Check-in form events
 $('#checkin-scales').innerHTML = CHECKIN_ITEMS.map(i =>

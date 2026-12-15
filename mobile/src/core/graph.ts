@@ -106,3 +106,16 @@ export function nearestIndex(xFrac: number, count: number): number {
   if (count <= 1) return 0;
   return Math.min(count - 1, Math.max(0, Math.round(xFrac * (count - 1))));
 }
+
+/** Emphasis (Mark, Dec 15): SA/CA are the decision curves — thick, default
+ *  on, first in legend. AA_effective is least important — thin, faded,
+ *  default off, last. SA = altitude you can sleep at; CA = can climb to. */
+export const SERIES_EMPHASIS = [
+  { key: 'sa', label: 'SA — can sleep at', width: 4, opacity: 1, defaultOn: true },
+  { key: 'ca', label: 'CA — can climb to', width: 4, opacity: 1, defaultOn: true },
+  { key: 'actualSleep', label: 'Recorded sleep', width: 3, opacity: 1, defaultOn: true },
+  { key: 'actualMax', label: 'Recorded highpoint', width: 2.5, opacity: 1, defaultOn: true },
+  { key: 'plannedSleep', label: 'Planned sleep', width: 2, opacity: 0.9, defaultOn: true },
+  { key: 'plannedMax', label: 'Planned max', width: 1.5, opacity: 0.8, defaultOn: true },
+  { key: 'aa', label: 'AA effective (secondary)', width: 1.25, opacity: 0.45, defaultOn: false },
+] as const;

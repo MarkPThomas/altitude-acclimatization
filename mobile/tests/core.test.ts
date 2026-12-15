@@ -261,7 +261,7 @@ test('day max from snapshots alone; session/manual max still wins when higher', 
   assert.equal(s.sleepMethod, 'evening-checkin');
 });
 
-import { buildGraphSeries, nearestIndex, priorTripAaSeries, yTicks } from '../src/core/graph.ts';
+import { buildGraphSeries, nearestIndex, priorTripAaSeries, yTicks, SERIES_EMPHASIS } from '../src/core/graph.ts';
 import { PRIOR_TRIPS } from '../src/seedPriorTrips.ts';
 import { SEED_ACTUAL_DAYS, SEED_SPO2 } from '../src/core/seedLeadvilleData.ts';
 
@@ -309,4 +309,16 @@ test('graph: prior trips overlay series + Leadville seed visible', () => {
   assert.equal(SEED_ACTUAL_DAYS[1].sleepFt, 10152);
   assert.equal(SEED_SPO2.length, 12);
   assert.ok(SEED_SPO2.some(r => r.spo2 === 93 && r.pi === 5.3));
+});
+
+test('graph emphasis: SA/CA first thick default-on, AA last thin default-off', () => {
+  assert.deepEqual(SERIES_EMPHASIS.map(s => s.key),
+    ['sa', 'ca', 'actualSleep', 'actualMax', 'plannedSleep', 'plannedMax', 'aa']);
+  const [sa, ca] = SERIES_EMPHASIS;
+  const aa = SERIES_EMPHASIS[SERIES_EMPHASIS.length - 1];
+  assert.ok(sa.defaultOn && ca.defaultOn && !aa.defaultOn);
+  assert.ok(sa.width > aa.width * 2 && ca.width > aa.width * 2);
+  assert.ok(aa.opacity < 0.6);
+  assert.match(sa.label, /can sleep at/);
+  assert.match(ca.label, /can climb to/);
 });

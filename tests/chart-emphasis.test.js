@@ -1,0 +1,26 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { SERIES_STYLE } from '../chart.js';
+
+test('SA/CA prominent default-on, AA secondary default-off', () => {
+  assert.equal(SERIES_STYLE.sa.defaultOn, true);
+  assert.equal(SERIES_STYLE.ca.defaultOn, true);
+  assert.equal(SERIES_STYLE.aa.defaultOn, false);
+  assert.ok(SERIES_STYLE.sa.width > SERIES_STYLE.aa.width * 2);
+  assert.ok(SERIES_STYLE.ca.width > SERIES_STYLE.aa.width * 2);
+  assert.ok(SERIES_STYLE.aa.alpha < 0.6);
+  assert.match(SERIES_STYLE.sa.label, /can sleep at/);
+  assert.match(SERIES_STYLE.ca.label, /can climb to/);
+});
+test('legend order SA, CA, sleep/highpoint, AA last; AA toggle unchecked', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const trip = html.slice(html.indexOf('Trips — planned vs actual'));
+  const order = ['SA — altitude you can sleep at', 'CA — altitude you can climb to',
+    'planned sleep', 'AA effective (secondary)'].map(s => trip.indexOf(s));
+  assert.ok(order.every(v => v >= 0));
+  assert.deepEqual([...order].sort((a, b) => a - b), order);
+  assert.match(html, /id="show-sa" checked/);
+  assert.match(html, /id="show-ca" checked/);
+  assert.doesNotMatch(html, /id="show-aa" checked/);
+});
