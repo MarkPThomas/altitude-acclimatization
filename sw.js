@@ -1,8 +1,8 @@
 // Offline-first service worker: cache-first app shell, no network dependency.
-const CACHE = 'altitude-app-v5';
+const CACHE = 'altitude-app-v6';
 const SHELL = ['./','index.html','app.js','model.js','store.js','chart.js','trips.js',
   'importers.js','sync.js','units.js','altimeter.js','checkins.js','styles.css','manifest.webmanifest','icon.svg',
-  'seed-data.json','trips-seed.json'];
+  'seed-actuals.js','seed-data.json','trips-seed.json'];
 self.addEventListener('install', e => e.waitUntil(
   caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(

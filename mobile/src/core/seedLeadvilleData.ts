@@ -1,19 +1,44 @@
-// Recorded Leadville seed data (pure; seeding logic in ../seedLeadville.ts).
+// SF -> now actual-day seed (pure; seeding logic in ../seedLeadville.ts).
 import type { TripDay } from './trips.ts';
 
-// Sleep altitudes are the known towns (Denver ~5,000 ft planned figure,
-// Leadville 10,152 ft). Day max only where actually known: Dec 13
-// Turquoise Lake hike stayed near town elevation, so max is left null
-// rather than invented.
+// Mark, Dec 15 2026: Dec 1-10 Burlingame home baseline ASSUMED ~50 ft
+// sleep/highpoint (no known altitude days, source seed-assumed);
+// Dec 11 Denver 5,280 ft (flight cabin excluded); Dec 12 Leadville sleep
+// 10,152 ft, highpoint Fremont Pass ~11,318 ft drive; Dec 13 Turquoise
+// Lake highpoint ~10,400 ft ESTIMATE (5.05 mi / 394 ft gain,
+// source seed-estimate); Dec 14-15 Leadville 10,152 ft. Pre-trip actuals
+// feed the graph model so past SA/CA compute from the home baseline.
 export const SEED_ACTUAL_DAYS: Partial<TripDay>[] = [
-  { date: '2026-12-11', label: 'Denver', sleepFt: 5000, maxFt: 5000,
-    notes: 'Flew in, stayed Denver.' },
-  { date: '2026-12-12', label: 'Leadville', sleepFt: 10152, maxFt: 10152,
-    notes: 'Drove up, first Leadville night.' },
-  { date: '2026-12-13', label: 'Leadville', sleepFt: 10152, maxFt: null,
-    notes: 'Turquoise Lake hike 5.05 mi.' },
-  { date: '2026-12-14', label: 'Leadville', sleepFt: 10152, maxFt: 10152,
+  { date: '2026-12-01', label: 'Burlingame (home)', sleepFt: 50, maxFt: 50, source: 'seed-assumed',
+    notes: 'Assumed home baseline (~50 ft) — no known altitude days.' },
+  { date: '2026-12-02', label: 'Burlingame (home)', sleepFt: 50, maxFt: 50, source: 'seed-assumed',
+    notes: 'Assumed home baseline (~50 ft) — no known altitude days.' },
+  { date: '2026-12-03', label: 'Burlingame (home)', sleepFt: 50, maxFt: 50, source: 'seed-assumed',
+    notes: 'Assumed home baseline (~50 ft) — no known altitude days.' },
+  { date: '2026-12-04', label: 'Burlingame (home)', sleepFt: 50, maxFt: 50, source: 'seed-assumed',
+    notes: 'Assumed home baseline (~50 ft) — no known altitude days.' },
+  { date: '2026-12-05', label: 'Burlingame (home)', sleepFt: 50, maxFt: 50, source: 'seed-assumed',
+    notes: 'Assumed home baseline (~50 ft) — no known altitude days.' },
+  { date: '2026-12-06', label: 'Burlingame (home)', sleepFt: 50, maxFt: 50, source: 'seed-assumed',
+    notes: 'Assumed home baseline (~50 ft) — no known altitude days.' },
+  { date: '2026-12-07', label: 'Burlingame (home)', sleepFt: 50, maxFt: 50, source: 'seed-assumed',
+    notes: 'Assumed home baseline (~50 ft) — no known altitude days.' },
+  { date: '2026-12-08', label: 'Burlingame (home)', sleepFt: 50, maxFt: 50, source: 'seed-assumed',
+    notes: 'Assumed home baseline (~50 ft) — no known altitude days.' },
+  { date: '2026-12-09', label: 'Burlingame (home)', sleepFt: 50, maxFt: 50, source: 'seed-assumed',
+    notes: 'Assumed home baseline (~50 ft) — no known altitude days.' },
+  { date: '2026-12-10', label: 'Burlingame (home)', sleepFt: 50, maxFt: 50, source: 'seed-assumed',
+    notes: 'Assumed home baseline (~50 ft) — no known altitude days.' },
+  { date: '2026-12-11', label: 'Denver', sleepFt: 5280, maxFt: 5280, source: 'seed-recorded',
+    notes: 'Flew SFO to Denver, stayed Denver. Flight cabin altitude excluded.' },
+  { date: '2026-12-12', label: 'Leadville', sleepFt: 10152, maxFt: 11318, source: 'seed-recorded',
+    notes: 'Drove Denver to Leadville; highpoint Fremont Pass (~11,318 ft). First Leadville night.' },
+  { date: '2026-12-13', label: 'Leadville', sleepFt: 10152, maxFt: 10400, source: 'seed-estimate',
+    notes: 'Turquoise Lake hike 5.05 mi / 394 ft gain; highpoint ~10,400 ft (estimate).' },
+  { date: '2026-12-14', label: 'Leadville', sleepFt: 10152, maxFt: 10152, source: 'seed-recorded',
     notes: 'Leadville acclimatization day.' },
+  { date: '2026-12-15', label: 'Leadville', sleepFt: 10152, maxFt: 10152, source: 'seed-recorded',
+    notes: 'Leadville, so far today (seeded Dec 15).' },
 ];
 
 export const SEED_SPO2: {
@@ -34,3 +59,17 @@ export const SEED_SPO2: {
   { timestamp: '2026-12-14T13:41:00', spo2: 91, pi: 5.2, hr: 77, context: 'Leadville, awake', altitudeFt: 10152, note: 'good PI' },
 ];
 
+
+/** Seed days still needing a write: missing dates fill in; earlier seed
+ *  rows (id seed-actual-<date>) upgrade to current seed values; a
+ *  manually logged actual for a date is never overwritten. */
+export function seedActualsToApply(existingActual: Partial<TripDay>[]): Partial<TripDay>[] {
+  const byDate = new Map(existingActual.filter(d => d.date).map(d => [d.date as string, d]));
+  return SEED_ACTUAL_DAYS.filter(seed => {
+    const cur = seed.date ? byDate.get(seed.date) : undefined;
+    if (!cur) return true;
+    if (cur.id !== `seed-actual-${seed.date}`) return false;
+    return cur.sleepFt !== seed.sleepFt || cur.maxFt !== seed.maxFt ||
+      cur.label !== seed.label || cur.source !== seed.source || cur.notes !== seed.notes;
+  });
+}

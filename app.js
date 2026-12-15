@@ -9,6 +9,7 @@ import { drawChart, drawTripChart } from './chart.js';
 import { normalizeTrip, normalizeDay, mergePlannedActual, modelForDays,
          entriesForDate, applyActivityToDay, exportBundle, parseBundle } from './trips.js';
 import { parseActivityFile } from './importers.js';
+import { seedActualsToApply } from './seed-actuals.js';
 import { detectBarometer, readBarometerOnce, readGpsAltitude,
          pressureToAltitudeM } from './altimeter.js';
 import { normalizeUnitSystem, toggleUnitSystem, unitLabels, formatAltitudeFt,
@@ -206,7 +207,11 @@ async function loadTripSeed() {
     const { plannedDays, actualDays, ...trip } = t;
     await store.trips.put(normalizeTrip(trip));
     for (const d of plannedDays || []) await store.days.put(normalizeDay(d));
-    for (const d of actualDays || []) await store.days.put(normalizeDay(d));
+    // Actual seed (Dec 1-15 SF->Leadville) is idempotent: fill missing
+    // dates / upgrade earlier seed rows only, never overwrite Mark's log.
+    const existing = (await store.days.all())
+      .filter(d => d.tripId === t.id && d.kind === 'actual');
+    for (const d of seedActualsToApply(existing)) await store.days.put(normalizeDay(d));
   }
   currentTripId = 'south-america-2026-27';
   await refresh();
@@ -385,6 +390,15 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
   await refresh();
   if (!entries.length) { try { await loadSeed(); } catch { render(); } }
   if (!trips.length) { try { await loadTripSeed(); } catch { /* offline seed unavailable */ } }
+  // Existing preview DBs: backfill Dec 1-15 actual seed once (idempotent).
+  try {
+    const toApply = seedActualsToApply(days.filter(
+      d => d.tripId === 'south-america-2026-27' && d.kind === 'actual'));
+    if (trips.some(t => t.id === 'south-america-2026-27') && toApply.length) {
+      for (const d of toApply) await store.days.put(normalizeDay(d));
+      await refresh();
+    }
+  } catch { /* seed backfill is best-effort */ }
   ciContext = suggestedContext({ checkins, promptTimes });
   renderCheckinForm(); renderDueBanner();
 })();

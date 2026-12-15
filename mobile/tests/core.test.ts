@@ -263,7 +263,7 @@ test('day max from snapshots alone; session/manual max still wins when higher', 
 
 import { buildGraphSeries, nearestIndex, priorTripAaSeries, yTicks, SERIES_EMPHASIS } from '../src/core/graph.ts';
 import { PRIOR_TRIPS } from '../src/seedPriorTrips.ts';
-import { SEED_ACTUAL_DAYS, SEED_SPO2 } from '../src/core/seedLeadvilleData.ts';
+import { SEED_ACTUAL_DAYS, SEED_SPO2, seedActualsToApply } from '../src/core/seedLeadvilleData.ts';
 
 test('graph: recorded past, assumed gaps, projected future continues state', () => {
   const planned = [
@@ -305,8 +305,8 @@ test('graph: prior trips overlay series + Leadville seed visible', () => {
   assert.equal(denali.length, 26);
   assert.ok(denali.every(p => Number.isFinite(p.aaEffectiveFt)));
   assert.ok(Math.max(...denali.map(p => p.aaEffectiveFt)) > 10000);
-  assert.equal(SEED_ACTUAL_DAYS.length, 4);
-  assert.equal(SEED_ACTUAL_DAYS[1].sleepFt, 10152);
+  assert.equal(SEED_ACTUAL_DAYS.length, 15);
+  assert.equal(SEED_ACTUAL_DAYS[11].sleepFt, 10152);
   assert.equal(SEED_SPO2.length, 12);
   assert.ok(SEED_SPO2.some(r => r.spo2 === 93 && r.pi === 5.3));
 });
@@ -321,4 +321,32 @@ test('graph emphasis: SA/CA first thick default-on, AA last thin default-off', (
   assert.ok(aa.opacity < 0.6);
   assert.match(sa.label, /can sleep at/);
   assert.match(ca.label, /can climb to/);
+});
+
+test('SF->now seed: values, labels, idempotent apply, SA/CA from baseline', () => {
+  const by = Object.fromEntries(SEED_ACTUAL_DAYS.map(d => [d.date, d]));
+  for (let i = 1; i <= 10; i++) {
+    const d = by[`2026-12-${String(i).padStart(2, '0')}`];
+    assert.deepEqual([d.sleepFt, d.maxFt, d.source], [50, 50, 'seed-assumed']);
+  }
+  assert.deepEqual([by['2026-12-11'].sleepFt, by['2026-12-11'].maxFt], [5280, 5280]);
+  assert.deepEqual([by['2026-12-12'].sleepFt, by['2026-12-12'].maxFt], [10152, 11318]);
+  assert.deepEqual([by['2026-12-13'].maxFt, by['2026-12-13'].source], [10400, 'seed-estimate']);
+  assert.deepEqual([by['2026-12-15'].sleepFt, by['2026-12-15'].maxFt], [10152, 10152]);
+  assert.equal(seedActualsToApply([]).length, 15);
+  const seeded = SEED_ACTUAL_DAYS.map(d => ({ ...d, id: `seed-actual-${d.date}` }));
+  assert.deepEqual(seedActualsToApply(seeded), []);
+  const manual = [{ id: 'm1', date: '2026-12-13', sleepFt: 10152, maxFt: 10600 }];
+  assert.ok(!seedActualsToApply(manual).some(d => d.date === '2026-12-13'));
+  const stale = [{ ...seeded[10], sleepFt: 5000, maxFt: 5000 }];
+  assert.equal(seedActualsToApply(stale).find(d => d.date === '2026-12-11')?.sleepFt, 5280);
+  // Graph past SA/CA run from the Dec 1 home baseline through Leadville.
+  const actual = SEED_ACTUAL_DAYS.map((d, i) => normalizeDay({
+    id: `sa${i}`, kind: 'actual', exertion: 1, hours: 8, ...d }));
+  const g = buildGraphSeries(mergePlannedActual([], actual), '2026-12-15');
+  assert.equal(g.points[0].date, '2026-12-01');
+  assert.equal(g.points[0].actualSleepFt, 50);
+  const last = g.points[g.points.length - 1];
+  assert.ok((last.saFt as number) > (g.points[9].saFt as number));
+  assert.equal((last.caFt as number) - (last.saFt as number), 4000);
 });
