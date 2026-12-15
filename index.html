@@ -9,9 +9,15 @@
  title="Swap all altitudes between ft and m (also mi/km, °F/°C)">Imperial · ft</button></div>
 <p class="mut">Offline-first log + spreadsheet model. SpO<sub>2</sub> is one signal among several — symptoms and trends override any single number. <span id="store-kind"></span></p></header>
 <main>
+<nav id="app-tabs" role="tablist" aria-label="Altitude app tabs">
+<button type="button" role="tab" data-tab="current" aria-selected="true">Current Trip</button>
+<button type="button" role="tab" data-tab="viewer" aria-selected="false">Trip Viewer</button>
+<button type="button" role="tab" data-tab="builder" aria-selected="false">Trip Builder</button>
+<button type="button" role="tab" data-tab="log" aria-selected="false">Log</button>
+</nav>
 <div id="due-banner" class="banner" role="status" hidden></div>
 
-<section class="card" id="checkin-card"><h2>Feeling check-in</h2>
+<section class="card" id="checkin-card" data-tab-panel="log"><h2>Feeling check-in</h2>
 <p class="mut">Tap 1–5 per row — <strong>1 = none / best, 5 = worst</strong> on every
 row. Under 30 seconds; partial saves count.</p>
 <div class="segmented" id="checkin-context" role="group" aria-label="Check-in time of day">
@@ -46,8 +52,11 @@ open) with permission granted. For a guaranteed nudge, set phone alarms at the
 same times.</p>
 <h3>Recent check-ins</h3><ul id="checkins"></ul></section>
 
-<section class="card"><h2>Model vs logged</h2>
-<label>Trip against the model (remembered)</label><select id="model-trip-select"></select>
+<section class="card" data-tab-panel="current"><h2>Current Trip — model vs logged</h2>
+<label>Planned trip (optional, remembered) — actuals override it day by day from trip start</label><select id="model-trip-select"></select>
+<div class="grid"><div><label>Trip title (editable)</label><input id="current-trip-title"></div>
+<div><label>Distinguisher (e.g. planned, v2)</label><input id="current-trip-distinguisher"></div></div>
+<button id="current-trip-rename" class="secondary">Save title</button>
 <p class="mut">Thick SA/CA = actual-warped: each day logged actuals replace the
 plan and bend the whole future curve. Faint dashed = original planned SA/CA.
 Layer toggles below drive this chart and Trips alike.</p>
@@ -60,7 +69,7 @@ Layer toggles below drive this chart and Trips alike.</p>
 <label><input type="checkbox" data-layer="sleep" checked style="width:auto"> Recorded sleep</label>
 <label><input type="checkbox" data-layer="highpoint" checked style="width:auto"> Recorded highpoint</label>
 <label><input type="checkbox" data-layer="planned" checked style="width:auto"> Planned (incl. original SA/CA faint)</label>
-<label><input type="checkbox" id="show-aa" data-layer="aa" style="width:auto"> AA effective (secondary)</label>
+<label><input type="checkbox" id="show-aa" data-layer="aa" checked style="width:auto"> AA effective (secondary)</label>
 <label><input type="checkbox" data-layer="spo2" checked style="width:auto"> SpO2</label>
 <label><input type="checkbox" data-layer="symptoms" checked style="width:auto"> Feeling composite</label>
 </div>
@@ -72,7 +81,7 @@ Layer toggles below drive this chart and Trips alike.</p>
  Corrected decay EXP(-1/τ) per day (default). Uncheck for legacy sheet EXP(-B/τ) — see MODEL.md.</label>
 <p class="mut" id="model-summary"></p></section>
 
-<section class="card"><h2>Trips — planned vs actual</h2>
+<section class="card" data-tab-panel="current"><h2>Current Trip — planned vs actual</h2>
 <label>Trip</label><select id="trip-select"></select>
 <p class="mut" id="trip-meta"></p>
 <div class="chart-wrap"><canvas id="trip-chart" tabindex="0" aria-label="Planned versus actual trip chart. Hover or tap a day node to query it; click to pin; arrow keys move between days."></canvas>
@@ -93,7 +102,7 @@ Stacked bands are normalized so the stack top stays on the 1–5 axis (≈ compo
 <span style="color:#8b3dff"><strong>— CA — altitude you can climb to</strong></span>
 <span>– – planned sleep</span><span>···· planned max / highpoint</span>
 <span style="color:#1fae6b">● sleep node</span><span style="color:#e80">▲ highpoint node</span><span>filled = recorded · hollow = planned · half = assumed — hover/tap a node, click to pin; SA/CA/AA smooth, no nodes</span>
-<span style="color:#5b8db8">— AA effective (secondary, off by default)</span>
+<span style="color:#5b8db8">— AA effective (secondary, thin/faded)</span>
 <span style="color:#2a7">✕ SpO2 % (right axis, green)</span>
 <span class="suspect">✕ PI &lt; 3% suspect</span>
 <span>feeling categories in aligned subplot below (stacked or individual, 1–5)</span></p>
@@ -102,24 +111,54 @@ Stacked bands are normalized so the stack top stays on the 1–5 axis (≈ compo
 <div id="trip-days"></div></details>
 <button id="seed-trips" class="secondary">Load seeded trips (planned SA + prior profiles)</button></section>
 
-<section class="card"><h2>Log actual day</h2><form id="day-form"><div class="grid">
+<section class="card" data-tab-panel="current"><h2>Edit day altitudes</h2><p class="mut">Correct a past actual, or adjust a future planned day (choose kind). Saving warps SA/CA from that day on.</p><form id="day-form"><div class="grid">
 <div><label>Date</label><input type="date" name="date" required></div>
 <div><label>Label / camp</label><input name="label" placeholder="Cotopaxi Refuge"></div>
 <div><label>Sleep altitude <span class="alt-unit">ft</span></label><input type="number" step="1" name="sleepAlt" data-altitude-input></div>
 <div><label>Day max <span class="alt-unit">ft</span></label><input type="number" step="1" name="maxAlt" data-altitude-input></div>
+<div><label>Kind</label><select name="kind"><option value="actual">actual (correct past)</option><option value="planned">planned (adjust future)</option></select></div>
 <div><label>Source</label><select name="source"><option>manual</option><option>garmin</option><option>phone</option></select></div>
 <div><label>Exertion X</label><input type="number" step="0.25" name="exertion" value="1"></div>
 <div><label>Hours at altitude t</label><input type="number" step="0.5" name="hours" value="8"></div>
 </div><label>Notes</label><input name="notes" placeholder="weather, symptoms, turnaround…">
-<button type="submit">Save actual day (on-device)</button></form>
+<button type="submit">Save day altitudes (on-device)</button></form>
 <p class="mut">Actual overrides planned for that date in the merged model; planned stays untouched. SpO2 entries on the same date link automatically.</p></section>
 
-<section class="card"><h2>Garmin activity import (offline)</h2>
+<section class="card" data-tab-panel="viewer" hidden><h2>Trip Viewer</h2>
+<label>Browse trips</label><select id="viewer-trip-select"></select>
+<div class="grid"><div><label>Title (editable)</label><input id="viewer-trip-title"></div>
+<div><label>Distinguisher / planned label</label><input id="viewer-trip-distinguisher"></div></div>
+<button id="viewer-trip-rename" class="secondary">Save title</button>
+<button id="viewer-make-current" class="secondary">Use as Current Trip plan</button>
+<p class="mut" id="viewer-meta"></p>
+<div class="chart-wrap"><canvas id="viewer-chart" tabindex="0" aria-label="Trip viewer chart. Hover or tap a day node to query it."></canvas>
+<div class="node-tooltip" id="viewer-tooltip" role="tooltip" hidden></div></div>
+<div class="node-readout" id="viewer-readout" aria-live="polite"></div>
+<div id="viewer-days"></div></section>
+
+<section class="card" data-tab-panel="builder" hidden><h2>Trip Builder</h2>
+<h3>New trip</h3>
+<div class="grid"><div><label>Name</label><input id="builder-name" placeholder="Kilimanjaro 2027"></div>
+<div><label>Distinguisher</label><input id="builder-distinguisher" value="planned"></div>
+<div><label>Start date</label><input type="date" id="builder-start"></div></div>
+<div id="builder-rows"></div>
+<button id="builder-add-day" class="secondary">Add day</button>
+<button id="builder-create">Create trip</button>
+<p class="mut" id="builder-status"></p>
+<h3>Edit existing trip days</h3>
+<label>Trip</label><select id="builder-trip-select"></select>
+<label>Days to edit</label><select id="builder-kind"><option value="planned">planned (future predictions)</option><option value="actual">actual (correct past)</option><option value="prior">prior profile</option></select>
+<div id="builder-edit-rows"></div>
+<button id="builder-edit-add" class="secondary">Add day to this trip</button>
+<button id="builder-edit-save">Save day edits</button>
+<p class="mut">Sleep/max in <span class="alt-unit">ft</span>. Blank max = sleep. Edits persist on-device and in export.</p></section>
+
+<section class="card" data-tab-panel="log"><h2>Garmin activity import (offline)</h2>
 <p class="mut">Import a .fit / .gpx / .tcx exported from Garmin Connect (web gear menu → Export Original/TCX/GPX; unzip first) or copied off the watch. Parses on-device; sets that date's actual max. See GARMIN.md.</p>
 <label>Activity file <input type="file" id="activity-import" accept=".fit,.gpx,.tcx"></label>
 <p class="mut" id="activity-status"></p><ul id="activities"></ul></section>
 
-<section class="card"><h2>Phone altimeter</h2>
+<section class="card" data-tab-panel="log"><h2>Phone altimeter</h2>
 <p class="mut" id="altimeter-status"></p>
 <button id="gps-alt" class="secondary">Use GPS altitude</button>
 <button id="baro-alt" class="secondary">Try barometer</button>
@@ -127,7 +166,7 @@ Stacked bands are normalized so the stack top stays on the 1–5 axis (≈ compo
 <input type="number" step="0.1" id="qnh" value="1013.25"></div></div>
 <p class="mut">GPS altitude is WGS84 ellipsoid height (not exactly sea level) with the accuracy shown. Chrome does not expose the S24 barometer to web pages — the button feature-detects and falls back. Manual entry always works.</p></section>
 
-<section class="card"><h2>Log entry</h2><form id="entry-form"><div class="grid">
+<section class="card" data-tab-panel="log"><h2>Log entry</h2><form id="entry-form"><div class="grid">
 <div><label>Timestamp</label><input type="datetime-local" name="timestamp" required></div>
 <div><label>Location / camp</label><input name="location" placeholder="Leadville"></div>
 <div><label>Context</label><select name="contextCategory">
@@ -149,7 +188,7 @@ Stacked bands are normalized so the stack top stays on the 1–5 axis (≈ compo
 <label>Notes</label><textarea name="notes" rows="2"></textarea>
 <button type="submit">Save entry (on-device)</button></form></section>
 
-<section class="card"><h2>Entries</h2><ul id="entries"></ul>
+<section class="card" data-tab-panel="log"><h2>Entries</h2><ul id="entries"></ul>
 <p class="mut" id="sync-status">Sync: offline · local-only</p>
 <button id="export-json" class="secondary">Export all JSON (entries+trips+days+activities+check-ins)</button>
 <button id="export-csv" class="secondary">Export entries CSV</button>

@@ -142,3 +142,64 @@ export function parseBundle(json: string | Record<string, any>) {
              trackPoints: data.trackPoints || [] };
   throw new Error('Unrecognized import file (expected altitude-app bundle or entries array)');
 }
+
+/** Editable trip title (Mark, Dec 15 layout): persisted in kv under this
+ *  key; blank/whitespace falls back to the seed trip name. */
+export const TRIP_TITLE_KEY = 'tripTitle';
+export function normalizeTripTitle(raw: unknown, fallback: string): string {
+  const t = typeof raw === 'string' ? raw.trim().replace(/\s+/g, ' ') : '';
+  return (t || fallback).slice(0, 120);
+}
+
+/** Trip Builder (Mark, Dec 15): edit/add planned days' sleep/max altitudes,
+ *  persisted in the days table (kind 'planned'). Pure validation/build so
+ *  the screen and tests share one rule set. Altitudes are canonical feet;
+ *  the screen converts to/from the display unit. */
+export function isValidDateStr(s: unknown): s is string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(typeof s === 'string' ? s : '');
+  if (!m) return false;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1
+    && dt.getUTCDate() === d;
+}
+export function nextDateStr(date: string): string {
+  const dt = new Date(`${date}T00:00:00Z`);
+  dt.setUTCDate(dt.getUTCDate() + 1);
+  return dt.toISOString().slice(0, 10);
+}
+export interface PlannedDayInput {
+  date: string; label?: string;
+  sleepFt: number | null; maxFt: number | null;
+}
+export type PlannedDayResult =
+  | { ok: true; day: TripDay } | { ok: false; error: string };
+export function buildPlannedDay(
+  input: PlannedDayInput, existing?: TripDay | null, tripId?: string | null,
+): PlannedDayResult {
+  if (!isValidDateStr(input.date))
+    return { ok: false, error: 'Date must be a real YYYY-MM-DD date.' };
+  for (const [name, v] of [['Sleep', input.sleepFt], ['Max', input.maxFt]] as const) {
+    if (v != null && (!Number.isFinite(v) || v < 0 || v > 30000))
+      return { ok: false, error: `${name} altitude must be 0–30,000 ft (or blank).` };
+  }
+  if (input.sleepFt != null && input.maxFt != null && input.maxFt < input.sleepFt)
+    return { ok: false, error: 'Max altitude is below sleep altitude.' };
+  return { ok: true, day: normalizeDay({
+    ...(existing || {}),
+    id: existing?.id || `planned-${input.date}`,
+    tripId: existing?.tripId || tripId || null,
+    kind: 'planned', date: input.date,
+    label: (input.label ?? existing?.label ?? '').trim(),
+    sleepFt: input.sleepFt, maxFt: input.maxFt,
+    // Edited/added in Builder; seed rows keep their provenance until edited.
+    source: 'builder', notes: existing?.notes || '',
+  }) };
+}
+/** A planned day already on `date` (other than the row being edited) —
+ *  adding another would collide on UNIQUE(tripId, kind, date). */
+export function plannedDayConflict(
+  planned: TripDay[], date: string, excludeId?: string,
+): TripDay | null {
+  return planned.find(d => d.date === date && d.id !== excludeId) ?? null;
+}

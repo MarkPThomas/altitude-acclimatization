@@ -1,9 +1,11 @@
 // Altitude Acclimatization — offline-first Expo app (Android-first, S24).
-// Tabs: Today (auto/manual/highpoint altitude snapshots + optional
-// check-ins + SpO2), Graph (interactive recorded/planned/AA-SA-CA
-// curves), Track (optional activity session for day max — never
-// continuous/overnight by default), Trips (planned vs actual + model),
-// Settings (units/snapshot notifications/export).
+// Tabs (Mark, Dec 15 layout): Today (auto/manual/highpoint altitude
+// snapshots + optional check-ins + SpO2), Current Trip (interactive
+// recorded/planned/AA-SA-CA chart), Trip Viewer (planned vs actual +
+// model, editable trip title, prior-trip browse), Trip Builder
+// (edit/add planned sleep/max days), Track (optional activity session
+// for day max — never continuous/overnight by default), Settings
+// (units/snapshot notifications/export).
 import React, { useEffect, useState } from 'react';
 import { Pressable, SafeAreaView, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -13,6 +15,7 @@ import Today from './src/screens/Today.tsx';
 import Graph from './src/screens/Graph.tsx';
 import Track from './src/screens/Track.tsx';
 import Trips from './src/screens/Trips.tsx';
+import Builder from './src/screens/Builder.tsx';
 import Settings from './src/screens/Settings.tsx';
 import * as Notifications from 'expo-notifications';
 import { getDb, getSetting } from './src/db.ts';
@@ -22,8 +25,15 @@ import { CONTEXTS, type CheckinContext } from './src/core/checkins.ts';
 import { normalizeUnitSystem, type UnitSystem } from './src/core/units.ts';
 import { colors } from './src/ui.tsx';
 
-const TABS = ['Today', 'Graph', 'Track', 'Trips', 'Settings'] as const;
-type Tab = (typeof TABS)[number];
+const TABS = [
+  { key: 'Today', label: 'Today' },
+  { key: 'Current', label: 'Current\nTrip' },
+  { key: 'Viewer', label: 'Trip\nViewer' },
+  { key: 'Builder', label: 'Trip\nBuilder' },
+  { key: 'Track', label: 'Track' },
+  { key: 'Settings', label: 'Settings' },
+] as const;
+type Tab = (typeof TABS)[number]['key'];
 
 export default function App() {
   const [tab, setTab] = useState<Tab>('Today');
@@ -89,9 +99,10 @@ export default function App() {
         ) : (
           <>
             {tab === 'Today' && <Today units={units} active={tab === 'Today'} requested={requested} />}
-            {tab === 'Graph' && <Graph units={units} active={tab === 'Graph'} />}
+            {tab === 'Current' && <Graph units={units} active={tab === 'Current'} />}
+            {tab === 'Viewer' && <Trips units={units} active={tab === 'Viewer'} />}
+            {tab === 'Builder' && <Builder units={units} active={tab === 'Builder'} />}
             {tab === 'Track' && <Track units={units} active={tab === 'Track'} />}
-            {tab === 'Trips' && <Trips units={units} active={tab === 'Trips'} />}
             {tab === 'Settings' && (
               <Settings units={units} setUnits={setUnits} active={tab === 'Settings'} />
             )}
@@ -113,10 +124,12 @@ export default function App() {
       <View style={{ flexDirection: 'row', borderTopColor: colors.line,
         borderTopWidth: 1, backgroundColor: '#0e2436' }}>
         {TABS.map(t => (
-          <Pressable key={t} onPress={() => setTab(t)}
-            style={{ flex: 1, paddingVertical: 14, alignItems: 'center' }}>
-            <Text style={{ color: tab === t ? colors.accent : colors.muted,
-              fontWeight: tab === t ? '700' : '500', fontSize: 15 }}>{t}</Text>
+          <Pressable key={t.key} onPress={() => setTab(t.key)}
+            style={{ flex: 1, paddingVertical: 8, alignItems: 'center',
+              justifyContent: 'center' }}>
+            <Text style={{ color: tab === t.key ? colors.accent : colors.muted,
+              fontWeight: tab === t.key ? '700' : '500', fontSize: 12,
+              textAlign: 'center', lineHeight: 15 }}>{t.label}</Text>
           </Pressable>
         ))}
       </View>

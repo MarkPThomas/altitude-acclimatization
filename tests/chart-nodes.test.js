@@ -100,7 +100,7 @@ test('UI wiring: tooltip + pin readout + accessible table, no day list', () => {
   assert.match(app, /<table>/);
   assert.doesNotMatch(app, /trip-days'\)\.innerHTML = '<ul>'/);
   // Derived curves drawn smooth in both charts.
-  assert.ok((chart.match(/smoothLine\(ctx, align\(/g) || []).length >= 6);
+  assert.ok((chart.match(/smooth(?:Line|PastFuture)\(ctx, align\(/g) || []).length >= 6);
   assert.match(chart, /Derived SA\/CA\/AA: smooth curves, no nodes/);
 });
 

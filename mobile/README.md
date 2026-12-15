@@ -33,7 +33,8 @@ check-in and capture in the foreground.
 
 ## What's in it
 
-- `App.tsx` — tabs: **Today / Graph / Track / Trips / Settings**
+- `App.tsx` — tabs: **Today / Current Trip / Trip Viewer / Trip Builder /
+  Track / Settings** (Dec 15 layout)
 - `src/core/` — TypeScript port of the PWA pure core, equations/params
   unchanged: `model.ts` (acclimatization model), `units.ts`, `checkins.ts`
   (1–5 symptom scales, composite, due logic), `trips.ts` (planned/actual
@@ -61,8 +62,12 @@ check-in and capture in the foreground.
   dashed behind; selected-trip SA/CA overlay (Denali/Peru/Mexico/CA14ers/
   Africa, remembered) against the model; shared persisted layer toggles
   (SA/CA/sleep/highpoint/planned/AA/SpO2/symptoms, same keys as PWA);
-  sleep ● / highpoint ◆ day nodes (filled recorded, hollow planned,
-  half assumed; SA/CA/AA smooth, no nodes), tap node/day readout with
+  sleep ● / highpoint ◆ day nodes (filled recorded, planned stroke-only
+  no fill, half assumed; SA/CA/AA smooth, no nodes; AA thin/faded but on
+  by default; past line heavier, future lighter grayscale; vertical
+  today line + highlighted axis date; left altitude / right SpO2 axis
+  legends at top; display starts trip start Dec 11 — Dec 1-10 home
+  baseline feeds computation only, no pre-trip toggle), tap node/day readout with
   SpO2/PI/HR + feeling, aligned feeling subplot below (stacked areas
   normalized to 1–5 or individual lines, category toggles, tap-syncs
   day), ft/m. Leadville Dec 11-14 actuals + 12 SpO2
@@ -71,8 +76,11 @@ check-in and capture in the foreground.
   optional morning/midday/evening 1–5 check-in, SpO2/PI/HR form with
   low-PI warning), Track (optional activity session:
   start/stop, live GPS + barometer altitude, calibration, derive today's
-  actual day), Trips (planned vs actual bars + model AA/SA/CA and
-  guidance), Settings (units, prompts, auto-snapshot toggle, JSON export).
+  actual day), Trip Viewer (planned vs actual bars + model AA/SA/CA,
+  guidance, editable trip title persisted in kv, prior-trip browse),
+  Trip Builder (edit/add planned days' sleep/max altitudes + label,
+  persisted in the days table), Settings (units, prompts, auto-snapshot
+  toggle, JSON export).
 
 An activity session records 30 s / 20 m High-accuracy GPS while it runs.
 Background points are GPS-only (expo-sensors barometer streams

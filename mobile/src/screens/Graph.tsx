@@ -1,7 +1,7 @@
-// Graph tab: interactive altitude + acclimatization chart.
+// Current Trip tab: interactive altitude + acclimatization chart.
 // SA (altitude you can sleep at) + CA (altitude you can climb to) are the
 // prominent decision curves; AA_effective is secondary (thin, faded,
-// default off). Recorded sleep/highpoint, planned sleep/max — assumed past
+// visible by default, toggleable). Recorded sleep/highpoint, planned — assumed past
 // (from recorded actuals) + projected future
 // (plan continuing from the recorded state). Drag/tap to scrub a day;
 // prior trips overlay by trip-day number. Drawn with plain Views (rotated
@@ -10,11 +10,12 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollView, Text, View, type GestureResponderEvent } from 'react-native';
 import { localDateStr } from '../core/checkins.ts';
 import {
-  buildDayDetail, buildGraphSeries, dayDivides, dayNodes,
-  FEELING_CATEGORIES, feelingSeries, hitTestNode,
-  LAYERS, nearestIndex, normalizeLayers,
-  priorTripAaSeries, yTicks, type DayNode, type GraphPoint, type LayerKey,
-  type FeelingMode, type Layers,
+  axisLegends, buildDayDetail, buildGraphSeries, dayDivides, dayNodes,
+  displayPoints,
+  FEELING_CATEGORIES, feelingSeries, FUTURE_GRAY, hitTestNode,
+  LAYERS, nearestIndex, nodeFill, normalizeLayers, phaseLineStyle,
+  priorTripAaSeries, todayAxisIndex, yTicks, type DayNode,
+  type GraphPoint, type LayerKey, type FeelingMode, type Layers,
 } from '../core/graph.ts';
 import type { Checkin } from '../core/checkins.ts';
 import { mergePlannedActual } from '../core/trips.ts';
@@ -22,7 +23,9 @@ import { formatAltitudeAxisFt, type UnitSystem } from '../core/units.ts';
 import { getSetting, listCheckins, listDays, listSpo2, setSetting, type Spo2Entry } from '../db.ts';
 import { ensureSeedLeadville } from '../seedLeadville.ts';
 import { PRIOR_TRIPS } from '../seedPriorTrips.ts';
+import { SEED_TRIP } from '../seedPlanned.ts';
 import { Chip, Note, colors, s } from '../ui.tsx';
+import TripTitle from './TripTitle.tsx';
 
 const CH = 330; // chart height
 // Legend order = importance: SA, CA, sleep, highpoint, planned, AA last.
@@ -65,7 +68,7 @@ function Dot({ x, y, color, r = 3.5 }: { x: number; y: number; color: string; r?
 }
 
 // Day node: circle = sleep, diamond = highpoint (triangle on PWA canvas).
-// Filled = recorded, hollow = planned, half-filled = assumed.
+// Filled = recorded, planned = stroke only (NO fill), half-filled = assumed.
 function NodeMark({ x, y, node, selected }: {
   x: number; y: number; node: DayNode; selected: boolean;
 }) {
@@ -76,7 +79,7 @@ function NodeMark({ x, y, node, selected }: {
     <View pointerEvents="none" style={{
       position: 'absolute', left: x - r, top: y - r, width: r * 2, height: r * 2,
       borderRadius: diamond ? 1.5 : r, borderColor: color, borderWidth: 2,
-      backgroundColor: node.kind === 'recorded' ? color : '#0e2436cc',
+      backgroundColor: nodeFill(node.kind) === 'filled' ? color : 'transparent',
       overflow: 'hidden',
       transform: diamond ? [{ rotate: '45deg' }] : undefined,
       ...(selected ? { borderColor: '#ffffff', borderWidth: 2.5 } : {}),
@@ -122,7 +125,10 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
       listDays('planned'), listDays('actual'), listSpo2(5000),
       listCheckins(5000)]);
     const merged = mergePlannedActual(planned, actual);
-    setPoints(buildGraphSeries(merged, today).points);
+    // Model computes over the Dec 1-10 home baseline too; display
+    // starts at trip start (Dec 11), no pre-trip toggle (Mark, Dec 15).
+    setPoints(displayPoints(
+      buildGraphSeries(merged, today).points, SEED_TRIP.startDate));
     setSpo2(readings); setCheckins(feels);
   }, [today]);
   useEffect(() => { if (active) load().catch(() => {}); }, [active, load]);
@@ -161,7 +167,7 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
       yMax: Math.ceil((hi + pad) / 1000) * 1000 };
   }, [visible, show, prior]);
 
-  const padL = 44, padR = 8, padT = 10, padB = 32;
+  const padL = 44, padR = show.spo2 ? 34 : 8, padT = 22, padB = 32;
   const plotW = Math.max(50, width - padL - padR);
   const plotH = CH - padT - padB;
   const X = (i: number) => padL + (visible.length <= 1 ? plotW / 2
@@ -222,12 +228,39 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
     visibleIndex: visible.findIndex(p => p.index === n.index) }));
 
   // Feeling subplot geometry: same X/day axis as altitude chart, 1–5 y.
-  const FH = 150, fPadT = 8, fPadB = 32, fPlotH = FH - fPadT - fPadB;
+  const FH = 162, fPadT = 20, fPadB = 32, fPlotH = FH - fPadT - fPadB;
   const fY = (v: number) => fPadT + (1 - (v - 1) / 4) * fPlotH;
   const feeling = feelingSeries(checkins, visible.map(p => p.date),
     { mode: feelingMode, categories: feelingCats });
   const fX = (xIndex: number) => padL + (visible.length <= 1 ? plotW / 2
     : (xIndex / (visible.length - 1)) * plotW);
+  const todayVis = todayAxisIndex(visible.map(p => p.date), today);
+  const legends = axisLegends(units, show.spo2);
+  const MONTH_ABBR = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug',
+    'Sep','Oct','Nov','Dec'];
+  const todayLabel = todayVis >= 0 && visible[todayVis]?.date
+    ? `${MONTH_ABBR[Number(visible[todayVis].date!.slice(5, 7)) - 1]} ` +
+      `${Number(visible[todayVis].date!.slice(8, 10))}` : null;
+  // X-axis date label; today's date is highlighted (accent pill) and
+  // always shown, even when the adaptive label step would skip it.
+  const axisLabels = (keyPrefix: string) => [
+    ...divides.filter(d => d.label).map(d => ({ i: d.index, label: d.label as string })),
+    ...(todayVis >= 0 && todayLabel && !divides[todayVis]?.label
+      ? [{ i: todayVis, label: todayLabel }] : []),
+  ].map(({ i, label }) => {
+    const hl = i === todayVis;
+    return (
+      <View key={`${keyPrefix}${i}`} pointerEvents="none" style={{
+        position: 'absolute',
+        left: Math.min(Math.max(X(i) - 22, padL - 22), width - padR - 44),
+        bottom: 4, width: 44, alignItems: 'center',
+        ...(hl ? { backgroundColor: colors.accent, borderRadius: 6,
+          paddingVertical: 1 } : {}) }}>
+        <Text style={{ color: hl ? '#14202a' : colors.muted, fontSize: 10,
+          fontWeight: hl ? '700' : '400' }}>{label}</Text>
+      </View>
+    );
+  });
   const scrubFeeling = (e: GestureResponderEvent) => {
     setSel(nearestIndex((e.nativeEvent.locationX - padL) / plotW,
       visible.length));
@@ -249,7 +282,8 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 40 }}>
-      <Text style={s.h1}>Graph</Text>
+      <Text style={s.h1}>Current Trip</Text>
+      <TripTitle active={active} />
       <Text style={s.muted}>
         <Text style={{ color: SERIES.sa.color, fontWeight: '700' }}>
           SA = altitude you can sleep at</Text>
@@ -257,9 +291,10 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
         <Text style={{ color: SERIES.ca.color, fontWeight: '700' }}>
           CA = altitude you can climb to</Text>
         {' — the thick curves. Recorded sleep &amp; highpoint, planned days; '}
-        AA effective is secondary (off by default). ● sleep / ◆ highpoint nodes:
-        filled = recorded, hollow = planned, half = assumed — tap a node
-        to query that day. SA/CA/AA are smooth, no nodes. Drag to scrub.
+        AA effective is secondary (thin/faded, on by default). ● sleep / ◆ highpoint nodes:
+        filled = recorded, planned = outline only (no fill), half = assumed —
+        tap a node to query that day. Past line heavier; future/projected
+        line lighter grayscale. SA/CA/AA are smooth, no nodes. Drag to scrub.
       </Text>
 
       <View style={[s.row, { marginTop: 10 }]}>
@@ -276,6 +311,22 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
         style={{ height: CH, marginTop: 8, backgroundColor: '#0e2436',
           borderRadius: 12, borderColor: colors.line, borderWidth: 1,
           overflow: 'hidden' }}>
+        <Text style={{ position: 'absolute', left: 6, top: 4,
+          color: colors.muted, fontSize: 10, fontWeight: '700' }}>
+          {legends.left}
+        </Text>
+        {legends.right && (
+          <Text style={{ position: 'absolute', right: 6, top: 4,
+            color: SERIES.spo2.color, fontSize: 10, fontWeight: '700' }}>
+            {legends.right}
+          </Text>
+        )}
+        {show.spo2 && [70, 80, 90, 100].map(v => (
+          <Text key={`spo2axis${v}`} style={{ position: 'absolute',
+            right: 4, top: padT + (1 - (v - 70) / 30) * plotH - 7,
+            width: padR - 6, textAlign: 'left',
+            color: SERIES.spo2.color, fontSize: 10 }}>{v}</Text>
+        ))}
         {yTicks(yMin, yMax).map(t => (
           <React.Fragment key={t}>
             <View pointerEvents="none" style={{ position: 'absolute', left: padL,
@@ -310,10 +361,11 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
               left: X(todayIdx), right: 0, top: 0, bottom: padB,
               backgroundColor: '#ffffff', opacity: 0.045 }} />
             <View pointerEvents="none" style={{ position: 'absolute',
-              left: X(todayIdx), top: 0, bottom: padB, width: 1,
-              backgroundColor: colors.accent, opacity: 0.8 }} />
+              left: X(todayIdx), top: 0, bottom: padB, width: 2,
+              backgroundColor: colors.accent, opacity: 0.9 }} />
             <Text style={{ position: 'absolute',
-              left: X(todayIdx) + 3, top: 3, color: colors.accent, fontSize: 10 }}>
+              left: X(todayIdx) + 4, top: padT + 2, color: colors.accent,
+              fontSize: 10, fontWeight: '700' }}>
               today →
             </Text>
           </>
@@ -321,13 +373,39 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
         {show.aa && smoothLine(p => (p.phase === 'past' ? p.aaEffectiveFt : null),
           SERIES.aa.color, 1.25, 0.45)}
         {show.aa && smoothLine(p => (p.phase === 'future' || p.isToday ? p.aaEffectiveFt : null),
-          SERIES.aa.color, 1.25, 0.3)}
-        {show.sa && smoothLine(p => p.saFt, SERIES.sa.color, 4, 1)}
-        {show.ca && smoothLine(p => p.caFt, SERIES.ca.color, 4, 1)}
-        {show.planned && line(p => p.plannedMaxFt, '#3f6d8c', 1.5, 0.8)}
-        {show.planned && line(p => p.plannedSleepFt, SERIES.planned.color, 2, 0.9)}
-        {show.planned && show.sa && smoothLine(p => p.plannedSaFt, SERIES.sa.color, 1.5, 0.35)}
-        {show.planned && show.ca && smoothLine(p => p.plannedCaFt, SERIES.ca.color, 1.5, 0.35)}
+          FUTURE_GRAY.aa, phaseLineStyle('future', 1.25).width, 0.35)}
+        {show.sa && smoothLine(p => (p.phase === 'past' ? p.saFt : null),
+          SERIES.sa.color, phaseLineStyle('past', 4.5).width, 1)}
+        {show.sa && smoothLine(p => (p.phase === 'future' || p.isToday ? p.saFt : null),
+          FUTURE_GRAY.sa, phaseLineStyle('future', 4.5).width,
+          phaseLineStyle('future', 4.5).opacity)}
+        {show.ca && smoothLine(p => (p.phase === 'past' ? p.caFt : null),
+          SERIES.ca.color, phaseLineStyle('past', 4.5).width, 1)}
+        {show.ca && smoothLine(p => (p.phase === 'future' || p.isToday ? p.caFt : null),
+          FUTURE_GRAY.ca, phaseLineStyle('future', 4.5).width,
+          phaseLineStyle('future', 4.5).opacity)}
+        {show.planned && line(p => (p.phase === 'past' ? p.plannedMaxFt : null),
+          '#3f6d8c', 1.5, 0.8)}
+        {show.planned && line(
+          p => (p.phase === 'future' || p.isToday ? p.plannedMaxFt : null),
+          FUTURE_GRAY.planned, 1.25, 0.65)}
+        {show.planned && line(p => (p.phase === 'past' ? p.plannedSleepFt : null),
+          SERIES.planned.color, 2, 0.9)}
+        {show.planned && line(
+          p => (p.phase === 'future' || p.isToday ? p.plannedSleepFt : null),
+          FUTURE_GRAY.planned, 1.5, 0.7)}
+        {show.planned && show.sa && smoothLine(
+          p => (p.phase === 'past' ? p.plannedSaFt : null),
+          SERIES.sa.color, 1.5, 0.35)}
+        {show.planned && show.sa && smoothLine(
+          p => (p.phase === 'future' || p.isToday ? p.plannedSaFt : null),
+          FUTURE_GRAY.sa, 1.25, 0.3)}
+        {show.planned && show.ca && smoothLine(
+          p => (p.phase === 'past' ? p.plannedCaFt : null),
+          SERIES.ca.color, 1.5, 0.35)}
+        {show.planned && show.ca && smoothLine(
+          p => (p.phase === 'future' || p.isToday ? p.plannedCaFt : null),
+          FUTURE_GRAY.ca, 1.25, 0.3)}
         {show.prior && prior.length > 0 && (['saFt', 'caFt'] as const).map(field =>
           prior.slice(0, visible.length).map((p, i, a) => i === 0 ? null : (
             <Segment key={`prior-${field}${i}`} x1={X(i - 1)} y1={Y(a[i - 1][field])}
@@ -338,8 +416,8 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
             <Segment key={`prior-aa${i}`} x1={X(i - 1)} y1={Y(a[i - 1].aaEffectiveFt)}
               x2={X(i)} y2={Y(p.aaEffectiveFt)} color={SERIES.prior.color}
               width={1.25} opacity={0.4} />))}
-        {show.highpoint && line(p => p.actualMaxFt, SERIES.highpoint.color, 1.5, 0.7)}
-        {show.sleep && line(p => p.actualSleepFt, SERIES.sleep.color, 1.5, 0.7)}
+        {show.highpoint && line(p => p.actualMaxFt, SERIES.highpoint.color, 2.5, 1)}
+        {show.sleep && line(p => p.actualSleepFt, SERIES.sleep.color, 3, 1)}
         {nodeGeom.map((n, i) => (
           <NodeMark key={`node${i}`} x={n.x} y={n.y} node={n}
             selected={n.visibleIndex === selIdx} />
@@ -355,13 +433,7 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
             left: X(selIdx), top: 0, bottom: padB, width: 1.5,
             backgroundColor: '#ffffff', opacity: 0.75 }} />
         )}
-        {divides.map(d => d.label && (
-          <Text key={`x${d.index}`} style={{ position: 'absolute',
-            left: Math.min(Math.max(X(d.index) - 22, padL - 22),
-              width - padR - 44),
-            bottom: 6, width: 44, textAlign: 'center',
-            color: colors.muted, fontSize: 10 }}>{d.label}</Text>
-        ))}
+        {axisLabels('x')}
       </View>
 
       {show.symptoms && (
@@ -394,6 +466,15 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
             style={{ height: FH, marginTop: 8, backgroundColor: '#0e2436',
               borderRadius: 12, borderColor: colors.line, borderWidth: 1,
               overflow: 'hidden' }}>
+            <Text style={{ position: 'absolute', left: 6, top: 4,
+              color: colors.muted, fontSize: 10, fontWeight: '700' }}>
+              Feeling (1 best – 5 worst)
+            </Text>
+            {todayVis >= 0 && (
+              <View pointerEvents="none" style={{ position: 'absolute',
+                left: X(todayVis), top: 0, bottom: fPadB, width: 2,
+                backgroundColor: colors.accent, opacity: 0.9 }} />
+            )}
             {[1, 2, 3, 4, 5].map(v => (
               <React.Fragment key={v}>
                 <View pointerEvents="none" style={{ position: 'absolute',
@@ -458,13 +539,7 @@ export default function Graph({ units, active }: { units: UnitSystem; active: bo
                 left: X(selIdx), top: 0, bottom: fPadB, width: 1.5,
                 backgroundColor: '#ffffff', opacity: 0.75 }} />
             )}
-            {divides.map(d => d.label && (
-              <Text key={`fx${d.index}`} style={{ position: 'absolute',
-                left: Math.min(Math.max(X(d.index) - 22, padL - 22),
-                  width - padR - 44),
-                bottom: 6, width: 44, textAlign: 'center',
-                color: colors.muted, fontSize: 10 }}>{d.label}</Text>
-            ))}
+            {axisLabels('fx')}
           </View>
           <Text style={s.muted}>
             Stacked bands normalized: stack top stays on the 1–5 axis

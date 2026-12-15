@@ -311,12 +311,12 @@ test('graph: prior trips overlay series + Leadville seed visible', () => {
   assert.ok(SEED_SPO2.some(r => r.spo2 === 93 && r.pi === 5.3));
 });
 
-test('graph emphasis: SA/CA first thick default-on, AA last thin default-off', () => {
+test('graph emphasis: SA/CA hero thick, AA last thin/faded but default-on', () => {
   assert.deepEqual(SERIES_EMPHASIS.map(s => s.key),
     ['sa', 'ca', 'actualSleep', 'actualMax', 'plannedSleep', 'plannedMax', 'aa']);
   const [sa, ca] = SERIES_EMPHASIS;
   const aa = SERIES_EMPHASIS[SERIES_EMPHASIS.length - 1];
-  assert.ok(sa.defaultOn && ca.defaultOn && !aa.defaultOn);
+  assert.ok(sa.defaultOn && ca.defaultOn && aa.defaultOn); // Mark Dec 15 01:56
   assert.ok(sa.width > aa.width * 2 && ca.width > aa.width * 2);
   assert.ok(aa.opacity < 0.6);
   assert.match(sa.label, /can sleep at/);
@@ -385,8 +385,9 @@ test('graph unification: shared layers, warped vs planned-original, prior SA/CA'
   assert.deepEqual(LAYERS.map(l => l.key),
     ['sa', 'ca', 'sleep', 'highpoint', 'planned', 'aa', 'spo2', 'symptoms']);
   const d = normalizeLayers(null);
-  assert.ok(d.sa && d.ca && d.sleep && d.highpoint && d.planned && d.spo2 && !d.aa);
+  assert.ok(d.sa && d.ca && d.sleep && d.highpoint && d.planned && d.spo2 && d.aa);
   assert.equal(normalizeLayers({ ca: false }).ca, false);
+  assert.equal(normalizeLayers({ aa: false }).aa, false); // toggle still works
   const planned = [['2026-12-12', 5000, 5000], ['2026-12-13', 5000, 5000],
     ['2026-12-20', 9350, 9350]].map(([date, sleepFt, maxFt], i) =>
     normalizeDay({ id: `wp${i}`, date, sleepFt, maxFt, kind: 'planned' }));
@@ -479,4 +480,77 @@ test('feeling subplot: stacked normalized 1-5, individual, category toggles', ()
   assert.equal(indiv.mode, 'individual');
   assert.ok(indiv.categories.every(c => c.key !== 'fatigue'));
   assert.equal(indiv.points[0].values.headache, 3);
+});
+
+import {
+  axisLegends, displayPoints, nodeFill, phaseLineStyle, todayAxisIndex,
+} from '../src/core/graph.ts';
+import {
+  buildPlannedDay, isValidDateStr, nextDateStr, normalizeTripTitle,
+  plannedDayConflict,
+} from '../src/core/trips.ts';
+test('Dec 15 layout: title, builder planned days, chart formatting, display window', () => {
+  // Editable trip title persisted via kv; blank resets to seed name.
+  assert.equal(normalizeTripTitle('  Andes   2026 ', 'Seed'), 'Andes 2026');
+  assert.equal(normalizeTripTitle('   ', 'Seed'), 'Seed');
+  assert.equal(normalizeTripTitle(null, 'Seed'), 'Seed');
+  // Builder: edit/add planned sleep/max with validation.
+  assert.ok(isValidDateStr('2026-12-11') && !isValidDateStr('2026-02-30')
+    && !isValidDateStr('12/11/2026'));
+  assert.equal(nextDateStr('2026-12-31'), '2027-01-01');
+  const added = buildPlannedDay(
+    { date: '2027-01-25', label: ' Extra ', sleepFt: 8000, maxFt: 12000 },
+    null, 'south-america-2026-27');
+  assert.ok(added.ok && added.day.kind === 'planned'
+    && added.day.id === 'planned-2027-01-25' && added.day.label === 'Extra'
+    && added.day.source === 'builder');
+  const existing = normalizeDay({ id: 'p1', kind: 'planned',
+    date: '2026-12-20', label: 'Quito', sleepFt: 9350, maxFt: 9350,
+    source: 'workbook-seed' });
+  const edited = buildPlannedDay(
+    { date: '2026-12-20', label: 'Quito', sleepFt: 9350, maxFt: 15459 },
+    existing);
+  assert.ok(edited.ok && edited.day.id === 'p1' && edited.day.maxFt === 15459);
+  assert.equal(buildPlannedDay(
+    { date: '2026-12-20', sleepFt: 10000, maxFt: 9000 }, existing).ok, false);
+  assert.equal(buildPlannedDay(
+    { date: '2026-13-01', sleepFt: 1, maxFt: 1 }).ok, false);
+  assert.equal(buildPlannedDay(
+    { date: '2026-12-20', sleepFt: -5, maxFt: 1 }).ok, false);
+  assert.ok(buildPlannedDay(
+    { date: '2026-12-20', sleepFt: null, maxFt: null }, existing).ok);
+  assert.equal(plannedDayConflict([existing], '2026-12-20')?.id, 'p1');
+  assert.equal(plannedDayConflict([existing], '2026-12-20', 'p1'), null);
+  assert.equal(plannedDayConflict([existing], '2026-12-21'), null);
+  // Chart formatting: planned stroke/no-fill, past heavier, future gray.
+  assert.equal(nodeFill('planned'), 'none');
+  assert.equal(nodeFill('recorded'), 'filled');
+  assert.equal(nodeFill('assumed'), 'half');
+  const past = phaseLineStyle('past', 4.5);
+  const future = phaseLineStyle('future', 4.5);
+  assert.ok(past.width > future.width && past.opacity > future.opacity
+    && !past.grayscale && future.grayscale);
+  assert.deepEqual(axisLegends('imperial', true),
+    { left: 'Altitude (ft)', right: 'SpO₂ %' });
+  assert.deepEqual(axisLegends('si', false),
+    { left: 'Altitude (m)', right: null });
+  assert.equal(todayAxisIndex(['2026-12-14', '2026-12-15'], '2026-12-15'), 1);
+  assert.equal(todayAxisIndex(['2026-12-14'], '2026-12-15'), -1);
+  // Display starts Dec 11; Dec 1-10 baseline still drives computation:
+  // Dec 11 SA with baseline differs from a no-baseline run.
+  const baseline = Array.from({ length: 10 }, (_, i) => normalizeDay({
+    id: `b${i}`, kind: 'actual', date: `2026-12-${String(i + 1).padStart(2, '0')}`,
+    sleepFt: 50, maxFt: 50, source: 'seed-assumed' }));
+  const tripDays = [['2026-12-11', 5280], ['2026-12-12', 10152],
+    ['2026-12-15', 10152]].map(([date, sleepFt], i) => normalizeDay({
+    id: `t${i}`, kind: 'actual', date, sleepFt, maxFt: sleepFt }));
+  const withBase = buildGraphSeries(
+    mergePlannedActual([], [...baseline, ...tripDays]), '2026-12-15');
+  const shown = displayPoints(withBase.points, '2026-12-11');
+  assert.equal(shown[0].date, '2026-12-11');
+  assert.ok(shown.every(p => (p.date as string) >= '2026-12-11'));
+  const noBase = buildGraphSeries(
+    mergePlannedActual([], tripDays), '2026-12-15');
+  assert.notEqual(shown[0].saFt, noBase.points[0].saFt);
+  assert.equal(shown[0].index, 10); // original index preserved
 });

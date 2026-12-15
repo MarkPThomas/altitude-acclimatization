@@ -5,8 +5,9 @@ import { mergePlannedActual, modelForDays, type MergedDay } from '../core/trips.
 import { daytimeMaxCeiling, nextSleepCeiling } from '../core/model.ts';
 import { formatAltitudeFt, formatAltitudePairFt, type UnitSystem } from '../core/units.ts';
 import { listDays } from '../db.ts';
-import { SEED_TRIP } from '../seedPlanned.ts';
-import { Note, colors, s } from '../ui.tsx';
+import { PRIOR_TRIPS } from '../seedPriorTrips.ts';
+import { Chip, Note, colors, s } from '../ui.tsx';
+import TripTitle from './TripTitle.tsx';
 
 export default function Trips({ units, active }: { units: UnitSystem; active: boolean }) {
   const [rows, setRows] = useState<MergedDay[]>([]);
@@ -28,8 +29,9 @@ export default function Trips({ units, active }: { units: UnitSystem; active: bo
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 40 }}>
-      <Text style={s.h1}>Trips</Text>
-      <Text style={s.muted}>{SEED_TRIP.name} · {actualCount} actual days logged of {rows.length} planned</Text>
+      <Text style={s.h1}>Trip Viewer</Text>
+      <TripTitle active={active} />
+      <Text style={s.muted}>Current trip · {actualCount} actual days logged of {rows.length} planned days. Edit the plan in Trip Builder; chart it in Current Trip.</Text>
 
       {latest && (
         <View style={[s.card, { marginTop: 14 }]}>
@@ -78,6 +80,14 @@ export default function Trips({ units, active }: { units: UnitSystem; active: bo
           </View>
         );
       })}
+      <Text style={s.h2}>Prior trips (browse)</Text>
+      <View style={s.row}>
+        {PRIOR_TRIPS.map(t => (
+          <Chip key={t.id} label={`${t.name.replace(/ \(workbook.*\)/, '')} · ${t.days.length} days`} />
+        ))}
+      </View>
+      <Note>Read-only here; overlay a prior trip's SA/CA on the Current
+        Trip chart via “Selected trip against the model”.</Note>
       <Note>Bars: grey = planned max, orange = actual max (phone track / manual).
         Actual days come from Track → "Derive + save", so no Garmin transcription.</Note>
     </ScrollView>

@@ -8,7 +8,7 @@ test('shared layers: same set/defaults, normalize + legacy flags', () => {
   assert.deepEqual(LAYERS.map(l => l.key),
     ['sa', 'ca', 'sleep', 'highpoint', 'planned', 'aa', 'spo2', 'symptoms']);
   const d = normalizeLayers(null);
-  assert.ok(d.sa && d.ca && d.sleep && d.highpoint && d.planned && d.spo2 && !d.aa);
+  assert.ok(d.sa && d.ca && d.sleep && d.highpoint && d.planned && d.spo2 && d.aa);
   assert.equal(normalizeLayers({ sa: false, bogus: true }).sa, false);
   assert.equal(normalizeLayers({ sa: 'yes' }).sa, true); // non-bool ignored
   assert.equal(layersFromOpts({ layers: d, showAA: true }).aa, true);

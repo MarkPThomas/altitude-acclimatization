@@ -43,7 +43,8 @@ export function normalizeDay(raw) {
 /** @param {Record<string, any>} raw @returns {Trip} */
 export function normalizeTrip(raw) {
   return { ...raw, id: raw.id || newId(), name: raw.name || 'Untitled trip',
-    kind: raw.kind || 'current-planned', startDate: raw.startDate || null,
+    kind: raw.kind || 'current-planned', distinguisher: raw.distinguisher || '',
+    startDate: raw.startDate || null,
     endDate: raw.endDate || null, source: raw.source || '', notes: raw.notes || '' };
 }
 /** Merge planned + actual days (same trip) by date (falling back to dayIndex).
@@ -135,19 +136,20 @@ export function tripSummary(trip, planned = [], actual = []) {
  *    promptTimes?: Record<string, string>|null}} bundle
  *  @returns {ExportBundle} */
 export function exportBundle({ entries = [], trips = [], days = [], activities = [],
-                               checkins = [], promptTimes = null }) {
-  return { app: 'altitude-app', version: 3, exportedAt: new Date().toISOString(),
-    entries, trips, days, activities, checkins, promptTimes };
+                               checkins = [], promptTimes = null, prefs = null }) {
+  return { app: 'altitude-app', version: 4, exportedAt: new Date().toISOString(),
+    entries, trips, days, activities, checkins, promptTimes, prefs };
 }
 /** @param {string|any} json @returns {ExportBundle} */
 export function parseBundle(json) {
   const data = typeof json === 'string' ? JSON.parse(json) : json;
   if (Array.isArray(data))
-    return { entries: data, trips: [], days: [], activities: [], checkins: [], promptTimes: null };
+    return { entries: data, trips: [], days: [], activities: [], checkins: [], promptTimes: null, prefs: null };
   if (data && data.app === 'altitude-app')
     return { entries: data.entries || [], trips: data.trips || [],
              days: data.days || [], activities: data.activities || [],
-             checkins: data.checkins || [], promptTimes: data.promptTimes || null };
+             checkins: data.checkins || [], promptTimes: data.promptTimes || null,
+             prefs: data.prefs || null };
   throw new Error('Unrecognized import file (expected altitude-app bundle or entries array)');
 }
 
@@ -183,4 +185,71 @@ export function warpedTripModel(merged, today, params = {}) {
       label: usable[i].label || '' }));
   };
   return { inputs, warpedModel: run(inputs), plannedModel: run(plannedInputs) };
+}
+
+/** Layout pass (Mark, Dec 15): Current Trip | Trip Viewer | Trip Builder.
+ *  A trip's display name carries a distinguisher — custom label if set
+ *  ("planned — v2"), else its start date, else kind. Title + distinguisher
+ *  are user-editable and persist on the trip record (export included). */
+/** @param {Trip} trip @returns {string} */
+export function tripDisplayName(trip) {
+  const tag = trip.distinguisher?.trim()
+    || (trip.startDate ? `from ${trip.startDate}` : trip.kind);
+  return tag ? `${trip.name} (${tag})` : trip.name;
+}
+/** @param {Trip} trip @param {{name?: string, distinguisher?: string}} edit
+ *  @returns {Trip} renamed copy; blank name keeps the old title */
+export function renameTrip(trip, edit = {}) {
+  return normalizeTrip({ ...trip,
+    name: edit.name?.trim() || trip.name,
+    distinguisher: edit.distinguisher != null
+      ? edit.distinguisher.trim() : (trip.distinguisher || '') });
+}
+/** Edit sleep/max altitudes on one day record (correct a past actual,
+ *  adjust a future planned day, or a builder day). Null clears a field;
+ *  max is never left below sleep when both are set. Source is stamped
+ *  'manual-edit' unless the caller says otherwise, so provenance shows.
+ *  @param {TripDay} day @param {{sleepFt?: number|null, maxFt?: number|null,
+ *    label?: string, date?: string|null, source?: string}} edit
+ *  @returns {TripDay} */
+export function editDayAltitudes(day, edit = {}) {
+  const sleepFt = edit.sleepFt !== undefined ? num(edit.sleepFt) : day.sleepFt;
+  let maxFt = edit.maxFt !== undefined ? num(edit.maxFt) : day.maxFt;
+  if (sleepFt != null && maxFt != null && maxFt < sleepFt) maxFt = sleepFt;
+  return normalizeDay({ ...day, sleepFt, maxFt,
+    label: edit.label != null ? edit.label : day.label,
+    date: edit.date !== undefined ? (edit.date || null) : day.date,
+    source: edit.source || 'manual-edit' });
+}
+/** Build a new trip + its planned days from Builder rows. Rows:
+ *  {date, label, sleepFt, maxFt}. Dates auto-advance daily from startDate
+ *  when a row has none. Empty-altitude rows are kept (rest/travel days
+ *  can be filled later) but a trip needs a name and >= 1 row.
+ *  @param {{name: string, distinguisher?: string, startDate?: string|null,
+ *    rows: Array<Record<string, any>>}} input
+ *  @returns {{trip: Trip, days: TripDay[]}} */
+export function buildTrip(input) {
+  const name = input?.name?.trim();
+  if (!name) throw new Error('Trip needs a name');
+  const rows = (input.rows || []).filter(r => r && (r.date || r.label
+    || num(r.sleepFt) != null || num(r.maxFt) != null));
+  if (!rows.length) throw new Error('Trip needs at least one day');
+  const trip = normalizeTrip({ id: newId(), name,
+    distinguisher: input.distinguisher?.trim() || 'planned',
+    kind: 'planned', startDate: input.startDate || rows[0].date || null,
+    source: 'trip-builder', notes: '' });
+  const start = trip.startDate ? new Date(trip.startDate + 'T00:00:00Z') : null;
+  const days = rows.map((r, i) => {
+    let date = r.date || null;
+    if (!date && start) {
+      const d = new Date(start.getTime() + i * 86400000);
+      date = d.toISOString().slice(0, 10);
+    }
+    return editDayAltitudes(normalizeDay({ id: newId(), tripId: trip.id,
+      kind: 'planned', date, dayIndex: i, label: r.label || '',
+      sleepFt: num(r.sleepFt), maxFt: num(r.maxFt), source: 'trip-builder' }),
+      { source: 'trip-builder' });
+  });
+  trip.endDate = days.at(-1)?.date || null;
+  return { trip, days };
 }

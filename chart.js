@@ -25,22 +25,22 @@
  */
 import { formatAltitudeAxisFt, formatAltitudeFt } from './units.js';
 /** Emphasis (Mark, Dec 15): SA/CA are the decision curves — thick, default
- *  on. AA_effective is secondary — thin, faded, default off.
+ *  on. AA_effective is secondary — thin, faded, visible by default (Mark, Dec 15).
  *  SA = altitude you can sleep at; CA = altitude you can climb to. */
 export const SERIES_STYLE = {
   sa: { label: 'SA — can sleep at', color: '#1fae6b', width: 3.5, alpha: 1, defaultOn: true },
   ca: { label: 'CA — can climb to', color: '#8b3dff', width: 3.5, alpha: 1, defaultOn: true },
-  aa: { label: 'AA effective (secondary)', color: '#5b8db8', width: 1.25, alpha: 0.45, defaultOn: false },
+  aa: { label: 'AA effective (secondary)', color: '#5b8db8', width: 1.25, alpha: 0.45, defaultOn: true },
 };
 /** Shared layer set (Mark, Dec 15): ONE toggle set drives Model-vs-logged
- *  AND Trips, persisted by app.js. SA/CA hero curves default on, AA off. */
+ *  AND Trips, persisted by app.js. SA/CA hero curves; AA thin/faded, on by default. */
 export const LAYERS = [
   { key: 'sa', label: 'SA — can sleep at', defaultOn: true },
   { key: 'ca', label: 'CA — can climb to', defaultOn: true },
   { key: 'sleep', label: 'Recorded sleep', defaultOn: true },
   { key: 'highpoint', label: 'Recorded highpoint', defaultOn: true },
   { key: 'planned', label: 'Planned (incl. original SA/CA faint)', defaultOn: true },
-  { key: 'aa', label: 'AA effective (secondary)', defaultOn: false },
+  { key: 'aa', label: 'AA effective (secondary)', defaultOn: true },
   { key: 'spo2', label: 'SpO2', defaultOn: true },
   { key: 'symptoms', label: 'Feeling composite', defaultOn: true },
 ];
@@ -130,6 +130,42 @@ export const NODE_STYLE = {
   highpoint: { label: 'Highpoint', color: '#e80', shape: 'triangle' },
 };
 export const DERIVED_SERIES = ['sa', 'ca', 'aa']; // smooth, never nodes
+/** Current-trip formatting (Mark, Dec 15): past = heavier full color,
+ *  future = lighter + grayscale-ish; planned nodes stroke, no fill. */
+export const PAST_FUTURE_STYLE = {
+  pastWidthScale: 1.35, futureWidthScale: 0.65, futureAlpha: 0.55,
+  futureGrayMix: 0.72, plannedNodeFill: null, todayLineColor: '#e80',
+};
+/** Blend a #rgb/#rrggbb color toward gray (future, grayscale-ish). */
+export function grayish(color, mix = PAST_FUTURE_STYLE.futureGrayMix) {
+  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color || '');
+  if (!m) return color;
+  let h = m[1]; if (h.length === 3) h = [...h].map(c => c + c).join('');
+  const [r, g, b] = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
+  const gray = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
+  const mixc = v => Math.round(v + (gray - v) * mix);
+  return '#' + [r, g, b].map(v => mixc(v).toString(16).padStart(2, '0')).join('');
+}
+/** Display window (Mark, Dec 15): graph starts at trip start (Dec 11
+ *  travel day), not Dec 1. Pre-trip home baseline stays in the model
+ *  computation as prior state; only the DISPLAY is windowed (no UI
+ *  toggle — baseline is internal only). Trip start = first planned day, else first
+ *  dated day. Returns {startIndex, merged} — models align by date, so
+ *  slicing merged keeps SA/CA values (incl. baseline state) intact. */
+export function displayWindow(merged) {
+  if (!merged?.length)
+    return { startIndex: 0, merged: merged || [] };
+  let start = merged.findIndex(d => d.planned);
+  if (start < 0) start = merged.findIndex(d => d.date);
+  if (start <= 0) return { startIndex: 0, merged };
+  return { startIndex: start, merged: merged.slice(start) };
+}
+/** Axis legends at the top of each vertical axis (Mark, Dec 15). */
+export function axisLegends(opts = {}) {
+  const unit = opts.units === 'si' ? 'm' : 'ft';
+  return { left: `Altitude (${unit})`,
+    right: opts.rightLabel || 'SpO2 %' };
+}
 const ASSUMED_SOURCE = /assumed|estimate/i;
 /** Provenance of one field (sleep or highpoint) of a merged day.
  *  @param {MergedDay} day @param {'sleep'|'highpoint'} series
@@ -255,8 +291,8 @@ function drawNode(ctx, node, x, y, selected = false) {
     path(); ctx.fillStyle = color; ctx.fill();
     ctx.strokeStyle = '#101418'; ctx.lineWidth = 1; ctx.stroke();
   } else if (node.kind === 'planned') {
-    path(); ctx.fillStyle = '#10141888'; ctx.fill();
-    ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
+    // Planned: stroke only, no fill, in the series color (Mark, Dec 15).
+    path(); ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
   } else { // assumed: half-filled
     path(); ctx.fillStyle = '#10141888'; ctx.fill();
     ctx.save(); path(); ctx.clip();
@@ -290,6 +326,71 @@ function smoothLine(ctx, vals, x, y, color, dash = [], width = 2, alpha = 1) {
   flush();
   ctx.setLineDash([]); ctx.globalAlpha = 1;
 }
+
+/** Legends at the top of the left + right vertical axes. */
+function drawAxisLegends(ctx, pad, W, opts = {}) {
+  const { left, right } = axisLegends(opts);
+  ctx.font = 'bold 11px system-ui'; ctx.globalAlpha = 1;
+  ctx.fillStyle = '#9aa7b1'; ctx.fillText(left, 2, 12);
+  if (opts.rightLabel !== null) {
+    ctx.fillStyle = opts.rightColor || '#2a7';
+    const tw = ctx.measureText(right).width;
+    ctx.fillText(right, W - tw - 2, 12);
+  }
+  ctx.font = '11px system-ui';
+}
+/** Vertical current-day line; its intersection with the day axis
+ *  highlights that date (boxed label on the axis). */
+function drawTodayLine(ctx, dates, x, pad, ih, opts = {}) {
+  const today = opts.today || localToday();
+  const i = dates.indexOf(today);
+  if (i < 0) return;
+  ctx.strokeStyle = PAST_FUTURE_STYLE.todayLineColor;
+  ctx.globalAlpha = 0.9; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x(i), pad.t); ctx.lineTo(x(i), pad.t + ih);
+  ctx.stroke(); ctx.globalAlpha = 1;
+  const label = `today ${today.slice(5)}`;
+  ctx.font = 'bold 11px system-ui';
+  const tw = ctx.measureText(label).width;
+  const lx = Math.min(Math.max(x(i) - tw / 2, pad.l), pad.l + 10000);
+  ctx.fillStyle = PAST_FUTURE_STYLE.todayLineColor;
+  ctx.fillRect(lx - 3, pad.t + ih + 10, tw + 6, 15);
+  ctx.fillStyle = '#101418'; ctx.fillText(label, lx, pad.t + ih + 22);
+  ctx.font = '11px system-ui';
+}
+const todayIndexOf = (dates, opts = {}) =>
+  dates.indexOf(opts.today || localToday());
+/** Past heavier/full-color, future lighter/grayscale-ish. Segments split
+ *  at todayIndex (today belongs to both so the line stays continuous). */
+function smoothPastFuture(ctx, vals, x, y, color, width, alpha, todayIdx, dash = []) {
+  if (todayIdx < 0) { smoothLine(ctx, vals, x, y, grayish(color),
+    dash, width * PAST_FUTURE_STYLE.futureWidthScale,
+    alpha * PAST_FUTURE_STYLE.futureAlpha); return; }
+  const past = vals.map((v, i) => i <= todayIdx ? v : null);
+  const future = vals.map((v, i) => i >= todayIdx ? v : null);
+  smoothLine(ctx, future, x, y, grayish(color), dash,
+    Math.max(1, width * PAST_FUTURE_STYLE.futureWidthScale),
+    alpha * PAST_FUTURE_STYLE.futureAlpha);
+  smoothLine(ctx, past, x, y, color, dash,
+    width * PAST_FUTURE_STYLE.pastWidthScale, alpha);
+}
+function linePastFuture(ctx, vals, x, y, color, width, alpha, todayIdx, dash = []) {
+  const seg = (list, c, w, a) => { ctx.strokeStyle = c; ctx.lineWidth = w;
+    ctx.globalAlpha = a; ctx.setLineDash(dash); ctx.beginPath();
+    let started = false;
+    list.forEach((v, i) => { if (v == null) { started = false; return; }
+      started ? ctx.lineTo(x(i), y(v)) : ctx.moveTo(x(i), y(v)); started = true; });
+    ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; };
+  if (todayIdx < 0) { seg(vals, grayish(color),
+    width * PAST_FUTURE_STYLE.futureWidthScale,
+    alpha * PAST_FUTURE_STYLE.futureAlpha); return; }
+  seg(vals.map((v, i) => i >= todayIdx ? v : null), grayish(color),
+    Math.max(1, width * PAST_FUTURE_STYLE.futureWidthScale),
+    alpha * PAST_FUTURE_STYLE.futureAlpha);
+  seg(vals.map((v, i) => i <= todayIdx ? v : null), color,
+    width * PAST_FUTURE_STYLE.pastWidthScale, alpha);
+}
+
 /** Attach node geometry + per-day details to the canvas for app.js
  *  hover/pin querying. Returns the geometry nodes. */
 function attachNodeQuery(canvas, merged, x, y, opts, modelCtx) {
@@ -403,7 +504,7 @@ export function drawFeelingChart(canvas, merged, checkins, opts = {}) {
   const W = canvas.clientWidth || 640, H = canvas.clientHeight || 180;
   canvas.width = W * dpr; canvas.height = H * dpr;
   const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
-  const pad = { l: 52, r: 58, t: 10, b: 36 }, iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+  const pad = { l: 52, r: 58, t: 26, b: 36 }, iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
   const n = Math.max(merged.length, 2);
   const x = i => pad.l + iw * (n === 1 ? 0.5 : i / (n - 1));
   const y = v => pad.t + ih * (1 - (v - 1) / 4); // 1 bottom … 5 top
@@ -413,7 +514,8 @@ export function drawFeelingChart(canvas, merged, checkins, opts = {}) {
     ctx.moveTo(pad.l, y(v)); ctx.lineTo(W - pad.r, y(v)); ctx.stroke();
     ctx.fillStyle = '#888'; ctx.fillText(String(v), pad.l - 16, y(v) + 3);
   }
-  ctx.fillStyle = '#888'; ctx.fillText('feeling', 2, pad.t + 3);
+  drawAxisLegends(ctx, pad, W, { rightLabel: '1 best – 5 worst', rightColor: '#9aa7b1' });
+  ctx.fillStyle = '#888'; ctx.fillText('feeling 1–5', 2, pad.t + 3);
   drawDayDivides(ctx, merged.map(r => r.date ?? null), x, pad, iw, ih, opts);
   const { mode, categories, points } = feelingSeries(checkins,
     merged.map(r => r.date), { mode: opts.feelingMode,
@@ -495,7 +597,7 @@ export function drawChart(canvas, modelRows, entries, opts = {}) {
   const W = canvas.clientWidth || 640, H = canvas.clientHeight || 320;
   canvas.width = W * dpr; canvas.height = H * dpr;
   const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
-  const pad = { l: 52, r: 40, t: 14, b: 36 }, iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+  const pad = { l: 52, r: 40, t: 30, b: 36 }, iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
   const merged = overlay?.merged || [];
   const n = Math.max(overlay ? merged.length : modelRows.length,
     overlay ? 0 : entries.length, 2);
@@ -525,8 +627,11 @@ export function drawChart(canvas, modelRows, entries, opts = {}) {
     ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(W - pad.r, yy); ctx.stroke();
     ctx.fillText(formatAltitudeAxisFt(v, opts.units), 6, yy + 3);
     if (layers.spo2) ctx.fillText(String(Math.round(70 + 30 * i / 4)) + '%', W - pad.r + 6, yy + 3); }
+  drawAxisLegends(ctx, pad, W, { ...opts,
+    rightLabel: layers.spo2 ? 'SpO2 %' : null, rightColor: '#a3c' });
   drawDayDivides(ctx, overlay ? merged.map(r => r.date ?? null)
     : Array.from({ length: n }, () => null), x, pad, iw, ih, opts);
+  if (overlay) drawTodayLine(ctx, merged.map(r => r.date ?? null), x, pad, ih, opts);
   const line = (vals2, color, dash = [], width = 2, alpha = 1) => {
     ctx.strokeStyle = color; ctx.lineWidth = width; ctx.globalAlpha = alpha;
     ctx.setLineDash(dash); ctx.beginPath(); let started = false;
@@ -545,14 +650,15 @@ export function drawChart(canvas, modelRows, entries, opts = {}) {
         SERIES_STYLE.ca.color, [5, 4], 1.5, 0.35);
     }
     // Derived SA/CA/AA: smooth curves, no nodes.
-    if (layers.aa) smoothLine(ctx, align(overlay.warpedModel, 'aaEffectiveFt'), x, y,
-      SERIES_STYLE.aa.color, [], SERIES_STYLE.aa.width, SERIES_STYLE.aa.alpha);
-    if (layers.sa) smoothLine(ctx, align(overlay.warpedModel, 'saFt'), x, y,
-      SERIES_STYLE.sa.color, [], SERIES_STYLE.sa.width);
-    if (layers.ca) smoothLine(ctx, align(overlay.warpedModel, 'caFt'), x, y,
-      SERIES_STYLE.ca.color, [], SERIES_STYLE.ca.width);
-    if (layers.highpoint) line(merged.map(r => r.actualMaxFt), NODE_STYLE.highpoint.color, [2, 3], 1.5, 0.7);
-    if (layers.sleep) line(merged.map(r => r.actualSleepFt), NODE_STYLE.sleep.color, [], 1.5, 0.7);
+    const ti = todayIndexOf(merged.map(r => r.date ?? null), opts);
+    if (layers.aa) smoothPastFuture(ctx, align(overlay.warpedModel, 'aaEffectiveFt'), x, y,
+      SERIES_STYLE.aa.color, SERIES_STYLE.aa.width, SERIES_STYLE.aa.alpha, ti);
+    if (layers.sa) smoothPastFuture(ctx, align(overlay.warpedModel, 'saFt'), x, y,
+      SERIES_STYLE.sa.color, SERIES_STYLE.sa.width, 1, ti);
+    if (layers.ca) smoothPastFuture(ctx, align(overlay.warpedModel, 'caFt'), x, y,
+      SERIES_STYLE.ca.color, SERIES_STYLE.ca.width, 1, ti);
+    if (layers.highpoint) linePastFuture(ctx, merged.map(r => r.actualMaxFt), x, y, NODE_STYLE.highpoint.color, 1.5, 0.7, ti, [2, 3]);
+    if (layers.sleep) linePastFuture(ctx, merged.map(r => r.actualSleepFt), x, y, NODE_STYLE.sleep.color, 1.5, 0.7, ti);
     // Day nodes on top: hover/tap to query, click to pin (app.js).
     const saA = align(overlay.warpedModel, 'saFt'), caA = align(overlay.warpedModel, 'caFt');
     const aaA = align(overlay.warpedModel, 'aaEffectiveFt');
@@ -608,7 +714,7 @@ export function drawChart(canvas, modelRows, entries, opts = {}) {
 /** Planned vs actual overlay: SA (can sleep at) + CA (can climb to) from the
  *  actual-merged model, thick and default on — the decision curves. Planned
  *  sleep (grey dashed) + planned max (grey dotted), actual sleep/max (orange).
- *  AA_effective (planned + merged) thin/faded, default off (opts.showAA).
+ *  AA_effective (planned + merged) thin/faded, visible by default, toggleable.
  *  SpO2 crosses on right axis (70–100%) at their
  *  day index, and feeling-check-in composite diamonds (red, 1 = best at bottom,
  *  5 = worst at top, offset within the day: morning left, midday centre,
@@ -627,7 +733,7 @@ export function drawTripChart(canvas, merged, plannedModel, mergedModel, entries
   const W = canvas.clientWidth || 640, H = canvas.clientHeight || 320;
   canvas.width = W * dpr; canvas.height = H * dpr;
   const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
-  const pad = { l: 52, r: 58, t: 14, b: 36 }, iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+  const pad = { l: 52, r: 58, t: 30, b: 36 }, iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
   const n = Math.max(merged.length, 2);
   const alts = [...merged.flatMap(r => [layers.planned ? r.plannedSleepFt : null,
       layers.planned ? r.plannedMaxFt : null, layers.sleep ? r.actualSleepFt : null,
@@ -648,7 +754,10 @@ export function drawTripChart(canvas, merged, plannedModel, mergedModel, entries
     if (show.showSpo2) { ctx.fillStyle = '#2a7';
       ctx.fillText(String(Math.round(70 + 30 * i / 4)) + '%', W - pad.r + 6, yy + 3); }
     ctx.fillStyle = '#888'; }
+  drawAxisLegends(ctx, pad, W, { ...opts,
+    rightLabel: show.showSpo2 ? 'SpO2 %' : null, rightColor: '#2a7' });
   drawDayDivides(ctx, merged.map(r => r.date ?? null), x, pad, iw, ih, opts);
+  drawTodayLine(ctx, merged.map(r => r.date ?? null), x, pad, ih, opts);
   const line = (vals, color, dash = [], width = 2, alpha = 1) => {
     ctx.strokeStyle = color; ctx.lineWidth = width; ctx.globalAlpha = alpha;
     ctx.setLineDash(dash); ctx.beginPath(); let started = false;
@@ -668,17 +777,18 @@ export function drawTripChart(canvas, merged, plannedModel, mergedModel, entries
     if (show.showCA) smoothLine(ctx, align(plannedModel, 'caFt'), x, y, SERIES_STYLE.ca.color, [5, 4], 1.5, 0.35);
   }
   // Derived SA/CA/AA: smooth curves, no nodes.
+  const ti = todayIndexOf(merged.map(r => r.date ?? null), opts);
   if (show.showAA) {
     smoothLine(ctx, align(plannedModel, 'aaEffectiveFt'), x, y, SERIES_STYLE.aa.color, [4, 3],
       SERIES_STYLE.aa.width, SERIES_STYLE.aa.alpha);
-    smoothLine(ctx, align(mergedModel, 'aaEffectiveFt'), x, y, SERIES_STYLE.aa.color, [],
-      SERIES_STYLE.aa.width, SERIES_STYLE.aa.alpha); }
-  if (show.showSA) smoothLine(ctx, align(mergedModel, 'saFt'), x, y, SERIES_STYLE.sa.color, [],
-    SERIES_STYLE.sa.width);
-  if (show.showCA) smoothLine(ctx, align(mergedModel, 'caFt'), x, y, SERIES_STYLE.ca.color, [],
-    SERIES_STYLE.ca.width);
-  if (layers.highpoint) line(merged.map(r => r.actualMaxFt), NODE_STYLE.highpoint.color, [2, 3], 1.5, 0.7);
-  if (layers.sleep) line(merged.map(r => r.actualSleepFt), NODE_STYLE.sleep.color, [], 1.5, 0.7);
+    smoothPastFuture(ctx, align(mergedModel, 'aaEffectiveFt'), x, y, SERIES_STYLE.aa.color,
+      SERIES_STYLE.aa.width, SERIES_STYLE.aa.alpha, ti); }
+  if (show.showSA) smoothPastFuture(ctx, align(mergedModel, 'saFt'), x, y, SERIES_STYLE.sa.color,
+    SERIES_STYLE.sa.width, 1, ti);
+  if (show.showCA) smoothPastFuture(ctx, align(mergedModel, 'caFt'), x, y, SERIES_STYLE.ca.color,
+    SERIES_STYLE.ca.width, 1, ti);
+  if (layers.highpoint) linePastFuture(ctx, merged.map(r => r.actualMaxFt), x, y, NODE_STYLE.highpoint.color, 1.5, 0.7, ti, [2, 3]);
+  if (layers.sleep) linePastFuture(ctx, merged.map(r => r.actualSleepFt), x, y, NODE_STYLE.sleep.color, 1.5, 0.7, ti);
   // Day nodes on top: hover/tap to query, click to pin (app.js).
   const saA = align(mergedModel, 'saFt'), caA = align(mergedModel, 'caFt');
   const aaA = align(mergedModel, 'aaEffectiveFt');

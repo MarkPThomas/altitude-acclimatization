@@ -3,20 +3,20 @@
 Offline-first PWA for Mark's Samsung Android: log SpO2/PI/HR at altitude, track
 trips planned-vs-actual against his spreadsheet acclimatization model, import
 Garmin activity files, and use phone GPS altitude. Vanilla JS, **no build step,
-no CDN** — every asset is local and cached by the service worker (cache v4).
+no CDN** — every asset is local and cached by the service worker (cache v10).
 Repo: https://github.com/MarkPThomas/altitude-acclimatization
 
 ## Run / test
 - Serve: `npm run serve` (or any static server), open on phone, "Install app".
   Service workers + IndexedDB need http(s) or localhost; `file://` degrades to in-memory.
-- Test: `npm test` — `node:test`, no dependencies (34 tests).
+- Test: `npm test` — `node:test`, no dependencies (67 tests).
 
 ## Architecture
 | File | Role |
 |---|---|
-| `index.html` / `styles.css` | Shell: feeling check-ins + due banner, model chart, trips planned-vs-actual, actual-day log, Garmin import, phone altimeter, SpO2 log form |
+| `index.html` / `styles.css` | Tabs: **Current Trip** (optional remembered planned trip, actuals override day-by-day, warped SA/CA, edit day altitudes) \| **Trip Viewer** (browse combo box, editable title/distinguisher) \| **Trip Builder** (new trips, add/remove/edit days) \| Log (check-ins, Garmin, altimeter, SpO2) |
 | `model.js` | Pure model (equations/params in MODEL.md) |
-| `trips.js` | Trips/days: planned+actual merge (actual wins, planned preserved), model per series, SpO2-by-date linking, export bundle v3 |
+| `trips.js` | Trips/days: planned+actual merge (actual wins, planned preserved), model per series, SpO2-by-date linking, export bundle v4 (+prefs; v3/v2 import) |
 | `importers.js` | Offline GPX/TCX/FIT parsers (library-free FIT subset) → date/max/duration/profile |
 | `altimeter.js` | Barometer feature-detect (absent in Chrome — see GARMIN.md), GPS altitude w/ accuracy, pressure↔altitude QNH math |
 | `checkins.js` | Feeling check-ins: items/scales, composite, prompt due logic, altitude-by-date, CSV, overlay join |
@@ -77,3 +77,14 @@ Itinerary-g Long planned-day discrepancies. Workbook not edited; Mark to confirm
 
 ## Sync
 Fully offline by default. `sync.js` is sync-ready (envelope, outbox, LWW/tombstone merge, local-only adapter, config-gated Supabase stub); cloud backend deferred. See [SYNC.md](SYNC.md).
+
+## Layout (Dec 15)
+Graph display starts at trip start (Dec 11 travel day); Dec 1–10 home
+baseline is prior state in the SA/CA computation only, never displayed,
+no toggle. Planned nodes are stroke-only in series color; past lines are
+heavier/full-color, future lighter/grayscale-ish; orange vertical today
+line with boxed date on the day axis; left axis legend = altitude (ft/m),
+right = SpO2 % (feeling subplot: 1–5 / 1 best–5 worst). Trip titles +
+distinguishers (planned/custom/start-date) are editable and persist;
+sleep/max edits (past actual, future planned, builder days) persist and
+ride export bundle v4 with tab/trip prefs.

@@ -1,5 +1,5 @@
 // Graph series builder — pure, tested. One point per trip day with every
-// series the Graph tab draws:
+// series the Current Trip tab draws:
 //   recorded actual sleep/highpoint history, planned sleep/max,
 //   and AA_effective/SA/CA curves split into "assumed past" (model run on
 //   recorded actuals where logged, planned where a past day has no actual)
@@ -22,7 +22,7 @@ export interface GraphPoint {
   /** Original plan-only SA/CA/AA (faint comparison behind warped curves). */
   plannedSaFt: number | null; plannedCaFt: number | null;
   plannedAaFt: number | null;
-  /** Day-node provenance per field (filled/hollow/half in the UI). */
+  /** Day-node provenance per field (filled/stroke-only/half in the UI). */
   sleepNodeKind: NodeKind | null; highpointNodeKind: NodeKind | null;
   source: string | null; notes: string;
 }
@@ -118,7 +118,7 @@ export function buildGraphSeries(
 /** Day nodes (Mark, Dec 15): query days ON the chart, not in a list.
  *  Sleep (circle) + highpoint (triangle) get a node per day; derived
  *  SA/CA/AA stay smooth with NO nodes. Fill = provenance: filled =
- *  recorded, hollow = planned, half = assumed (seed-assumed/estimate,
+ *  recorded, planned = stroke only (no fill), half = assumed (seed-assumed/estimate,
  *  or past day with no actual where plan stands in). Mirror of PWA
  *  chart.js dayNodes/buildDayDetail — keep in sync. */
 export type NodeKind = 'recorded' | 'planned' | 'assumed';
@@ -140,7 +140,7 @@ export interface DayNode {
   index: number; date: string | null; series: 'sleep' | 'highpoint';
   kind: NodeKind; valueFt: number; primary: boolean;
 }
-/** Primary node per day+series + smaller hollow planned node when a
+/** Primary node per day+series + smaller stroke-only planned node when a
  *  recorded day's plan differs. Layer-gated like the PWA. */
 export function dayNodes(points: GraphPoint[], layers?: Partial<Layers>): DayNode[] {
   const on = (k: LayerKey) => layers?.[k] ?? true;
@@ -240,7 +240,7 @@ export const LAYERS = [
   { key: 'sleep', label: 'Recorded sleep', defaultOn: true },
   { key: 'highpoint', label: 'Recorded highpoint', defaultOn: true },
   { key: 'planned', label: 'Planned (incl. original SA/CA faint)', defaultOn: true },
-  { key: 'aa', label: 'AA effective (secondary)', defaultOn: false },
+  { key: 'aa', label: 'AA effective (secondary)', defaultOn: true },
   { key: 'spo2', label: 'SpO2', defaultOn: true },
   { key: 'symptoms', label: 'Feeling composite', defaultOn: true },
 ] as const;
@@ -283,7 +283,7 @@ export function nearestIndex(xFrac: number, count: number): number {
 
 /** Emphasis (Mark, Dec 15): SA/CA are the decision curves — thick, default
  *  on, first in legend. AA_effective is least important — thin, faded,
- *  default off, last. SA = altitude you can sleep at; CA = can climb to. */
+ *  visible by default (toggleable), last. SA = can sleep at; CA = can climb to. */
 export const SERIES_EMPHASIS = [
   { key: 'sa', label: 'SA — can sleep at', width: 4, opacity: 1, defaultOn: true },
   { key: 'ca', label: 'CA — can climb to', width: 4, opacity: 1, defaultOn: true },
@@ -291,7 +291,7 @@ export const SERIES_EMPHASIS = [
   { key: 'actualMax', label: 'Recorded highpoint', width: 2.5, opacity: 1, defaultOn: true },
   { key: 'plannedSleep', label: 'Planned sleep', width: 2, opacity: 0.9, defaultOn: true },
   { key: 'plannedMax', label: 'Planned max', width: 1.5, opacity: 0.8, defaultOn: true },
-  { key: 'aa', label: 'AA effective (secondary)', width: 1.25, opacity: 0.45, defaultOn: false },
+  { key: 'aa', label: 'AA effective (secondary)', width: 1.25, opacity: 0.45, defaultOn: true },
 ] as const;
 
 /** Day divides (Mark, Dec 15 — like the spreadsheet axis): one entry per
@@ -415,4 +415,46 @@ export function feelingSeries(
     });
   return { mode: opts.mode === 'individual' ? 'individual' : 'stacked',
     categories: [...enabled], points };
+}
+
+/** Chart formatting (Mark, Dec 15 layout):
+ *  - planned nodes: stroke only, NO fill (recorded filled, assumed half);
+ *  - past line heavier, future/projected line lighter + grayscale;
+ *  - vertical today line with the axis date highlighted;
+ *  - left/right axis legends at the top of the chart.
+ *  Pure style decisions here; Graph.tsx applies them to Views. */
+export function nodeFill(kind: NodeKind): 'filled' | 'none' | 'half' {
+  return kind === 'recorded' ? 'filled' : kind === 'planned' ? 'none' : 'half';
+}
+export interface PhaseLineStyle { width: number; opacity: number; grayscale: boolean }
+/** Segment style by phase for a base (past) width: past keeps full width/
+ *  opacity/color; future is ~55% width, faded, and grayscale. The screen
+ *  supplies the gray shade (SA lighter than CA so they stay separable). */
+export function phaseLineStyle(phase: GraphPhase, baseWidth: number): PhaseLineStyle {
+  return phase === 'past'
+    ? { width: baseWidth, opacity: 1, grayscale: false }
+    : { width: Math.max(1, baseWidth * 0.55), opacity: 0.75, grayscale: true };
+}
+export const FUTURE_GRAY = { sa: '#c3ced4', ca: '#7e939e', planned: '#8fa3ad',
+  aa: '#9db0ba' } as const;
+/** Top-of-chart axis legends: altitude on the left axis; SpO2 (the only
+ *  right-axis series) on the right when its layer is on, else null. */
+export function axisLegends(units: UnitSystem, spo2On: boolean):
+  { left: string; right: string | null } {
+  return { left: `Altitude (${units === 'si' ? 'm' : 'ft'})`,
+    right: spo2On ? 'SpO₂ %' : null };
+}
+/** X-axis date label to highlight for the today line: today's index when
+ *  in range (label forced even if the adaptive step would skip it). */
+export function todayAxisIndex(dates: (string | null)[], today: string): number {
+  return dates.indexOf(today);
+}
+
+/** Display window (Mark, Dec 15): the chart starts at trip start
+ *  (Dec 11); pre-trip baseline days (Dec 1–10 home) feed the model
+ *  computation in buildGraphSeries but are NOT displayed, and there is
+ *  no pre-trip toggle/UI. Points keep their original index (node
+ *  identity); undated points are kept. */
+export function displayPoints(points: GraphPoint[], fromDate: string): GraphPoint[] {
+  return points.filter(p => !p.date || p.date >= fromDate);
 }

@@ -7,7 +7,10 @@ import {
   type Checkin, type SnapshotRecord,
 } from './core/checkins.ts';
 import { checkinSleepAltitude, summarizeDay, type TrackPoint } from './core/track.ts';
-import { applyActivityToDay, exportBundle, type TripDay } from './core/trips.ts';
+import {
+  applyActivityToDay, exportBundle, normalizeTripTitle, TRIP_TITLE_KEY,
+  type TripDay,
+} from './core/trips.ts';
 import { newId } from './core/util.ts';
 import { SEED_PLANNED_DAYS, SEED_TRIP } from './seedPlanned.ts';
 
@@ -218,6 +221,18 @@ export async function saveActualDay(day: TripDay): Promise<void> {
     day.id, day.tripId ?? SEED_TRIP.id, 'actual', day.date, day.label,
     day.activity ?? '', day.sleepFt, day.maxFt, day.source, day.notes ?? '');
 }
+/** Trip Builder: persist an edited/added planned day (sleep/max/label).
+ *  Seed uses INSERT OR IGNORE, so Builder edits survive relaunch. Callers
+ *  validate + check date conflicts first (core/trips buildPlannedDay). */
+export async function savePlannedDay(day: TripDay): Promise<void> {
+  const db = await getDb();
+  await db.runAsync(
+    `INSERT OR REPLACE INTO days (id,tripId,kind,date,label,activity,sleepFt,maxFt,source,notes)
+     VALUES (?,?,?,?,?,?,?,?,?,?)`,
+    day.id, day.tripId ?? SEED_TRIP.id, 'planned', day.date, day.label,
+    day.activity ?? '', day.sleepFt, day.maxFt, day.source || 'builder',
+    day.notes ?? '');
+}
 /** Evening check-in sets that date's sleep altitude; next-morning check-in
  *  confirms the previous night's. Writes/updates the actual day's sleepFt
  *  from the snapshot, preserving any recorded max. No-op without a
@@ -285,7 +300,9 @@ export async function buildExportBundle(): Promise<string> {
   ]);
   return JSON.stringify(exportBundle({
     entries, checkins, snapshots, days, trackPoints,
-    trips: [{ ...SEED_TRIP, source: 'mobile seed (workbook Itinerary)', notes: '' }],
+    trips: [{ ...SEED_TRIP,
+      name: normalizeTripTitle(await getSetting(TRIP_TITLE_KEY), SEED_TRIP.name),
+      source: 'mobile seed (workbook Itinerary)', notes: '' }],
     promptTimes: JSON.parse((await getSetting('promptTimes')) || 'null'),
   }), null, 1);
 }

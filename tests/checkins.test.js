@@ -80,12 +80,12 @@ test('altitudeForDate: actual sleep wins over planned, trip preference, blank', 
   assert.equal(altitudeForDate(days, '2026-12-19').altitudeFt, null);
 });
 
-test('export bundle v3 includes check-ins + prompt times; v2 import compat', () => {
+test('export bundle v4 includes check-ins + prompt times; v2 import compat', () => {
   const checkins = [normalizeCheckin({ date: '2026-12-15', context: 'morning',
     answers: all('morning', 2) })];
   const bundle = exportBundle({ entries: [], checkins,
     promptTimes: { morning: '06:45', midday: '13:00', evening: '21:00' } });
-  assert.equal(bundle.version, 3);
+  assert.equal(bundle.version, 4);
   const back = parseBundle(JSON.stringify(bundle));
   assert.equal(back.checkins[0].composite, 2);
   assert.equal(back.promptTimes.morning, '06:45');
