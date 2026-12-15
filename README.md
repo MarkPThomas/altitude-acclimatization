@@ -25,6 +25,7 @@ Repo: https://github.com/MarkPThomas/altitude-acclimatization
 | `seed-data.json` | 12 Leadville SpO2 readings |
 | `trips-seed.json` | Planned South America trip (45 days, Itinerary tab) + prior profiles (Denali/Peru/Mexico/CA14ers/Africa workbook tabs), source-labelled, no invented dates |
 | `MODEL.md` / `GARMIN.md` | Model extraction + chart→source map + article alignment; Garmin/barometer realities |
+| `NATIVE.md` | Optional React Native / Jetpack Compose path: portable pure core, platform adapters (barometer, BLE oximeter, notifications), decision matrix, migration triggers |
 | `tests/` | Model, parsers (GPX/TCX/FIT fixtures), merge, altimeter, store |
 
 Data stays on-device (IndexedDB). Export = one JSON bundle v3 (entries+trips+
