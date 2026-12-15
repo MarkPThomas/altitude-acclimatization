@@ -1,6 +1,20 @@
+// @ts-check
+/**
+ * @typedef {import('./units.js').UnitSystem} UnitSystem
+ * @typedef {{units?: UnitSystem|string}} ChartOpts
+ * @typedef {ChartOpts & {showAA?: boolean, showSpo2?: boolean,
+ *   showSymptoms?: boolean}} TripChartOpts
+ * @typedef {import('./model.js').ModelRow} ModelRow
+ * @typedef {import('./trips.js').MergedDay} MergedDay
+ * @typedef {import('./store.js').Spo2Entry} Spo2Entry
+ * @typedef {import('./checkins.js').Checkin} Checkin
+ */
 import { formatAltitudeAxisFt } from './units.js';
 // Canvas chart: model curves (AA_effective, SA, sleep altitude) vs logged points.
 // Logged altitude = dots on altitude axis; SpO2 = crosses on right axis (70-100%).
+/** @param {HTMLCanvasElement} canvas @param {ModelRow[]} modelRows
+ *  @param {Spo2Entry[]} entries @param {ChartOpts} [opts]
+ *  @returns {void} */
 export function drawChart(canvas, modelRows, entries, opts = {}) {
   const dpr = globalThis.devicePixelRatio || 1;
   const W = canvas.clientWidth || 640, H = canvas.clientHeight || 320;
@@ -42,6 +56,11 @@ export function drawChart(canvas, modelRows, entries, opts = {}) {
  *  day index, and feeling-check-in composite diamonds (red, 1 = best at bottom,
  *  5 = worst at top, offset within the day: morning left, midday centre,
  *  evening right). opts toggles: {showAA, showSpo2, showSymptoms} (default all). */
+/** @param {HTMLCanvasElement} canvas @param {MergedDay[]} merged
+ *  @param {Array<ModelRow & {date?: string|null}>} plannedModel
+ *  @param {Array<ModelRow & {date?: string|null}>} mergedModel
+ *  @param {Spo2Entry[]} [entries] @param {Checkin[]} [checkins]
+ *  @param {TripChartOpts} [opts] @returns {void} */
 export function drawTripChart(canvas, merged, plannedModel, mergedModel, entries = [],
                               checkins = [], opts = {}) {
   const show = { showAA: true, showSpo2: true, showSymptoms: true, ...opts };

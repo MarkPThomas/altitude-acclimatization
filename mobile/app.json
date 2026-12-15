@@ -1,0 +1,58 @@
+{
+  "expo": {
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0b1d2a"
+      },
+      "package": "com.markpthomas.altitude",
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION",
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_LOCATION",
+        "POST_NOTIFICATIONS"
+      ]
+    },
+    "extra": {
+      "offlineFirst": true
+    },
+    "ios": {
+      "bundleIdentifier": "com.markpthomas.altitude",
+      "infoPlist": {
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Keep recording altitude/GPS track points in the background during a climb or overnight, so day max and sleep altitude are logged automatically.",
+        "NSLocationWhenInUseUsageDescription": "Record altitude/GPS track points while you climb, so day max and sleep altitude are logged automatically.",
+        "UIBackgroundModes": [
+          "location"
+        ]
+      },
+      "supportsTablet": false
+    },
+    "name": "Altitude Acclimatization",
+    "orientation": "portrait",
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true,
+          "locationAlwaysAndWhenInUsePermission": "Keep recording altitude/GPS track points in the background during a climb or overnight, so day max and sleep altitude are logged automatically.",
+          "locationWhenInUsePermission": "Record altitude/GPS track points while you climb, so day max and sleep altitude are logged automatically."
+        }
+      ],
+      "expo-sqlite",
+      [
+        "expo-notifications",
+        {
+          "color": "#0b1d2a"
+        }
+      ]
+    ],
+    "scheme": "altitude-acclimatization",
+    "slug": "altitude-acclimatization",
+    "splash": {
+      "backgroundColor": "#0b1d2a"
+    },
+    "userInterfaceStyle": "automatic",
+    "version": "0.1.0"
+  }
+}

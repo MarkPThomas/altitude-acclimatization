@@ -1,3 +1,26 @@
+// @ts-check
+/**
+ * @typedef {Record<string, any> & {id: string, tripId: string|null,
+ *   kind: string, date: string|null, dayIndex: number|null, label: string,
+ *   activity: string, sleepFt: number|null, maxFt: number|null,
+ *   exertion: number, hours: number, source: string, notes: string,
+ *   activityId: string|null, entryIds: string[]}} TripDay
+ * @typedef {Record<string, any> & {id: string, name: string, kind: string,
+ *   startDate: string|null, endDate: string|null, source: string,
+ *   notes: string}} Trip
+ * @typedef {{key: string, date: string|null, dayIndex: number|null,
+ *   label: string, planned: TripDay|null, actual: TripDay|null, index: number,
+ *   plannedSleepFt: number|null, plannedMaxFt: number|null,
+ *   actualSleepFt: number|null, actualMaxFt: number|null,
+ *   sleepFt: number|null, maxFt: number|null, exertion: number, hours: number,
+ *   source: string|null, hasActual: boolean}} MergedDay
+ * @typedef {import('./importers.js').ActivitySummary} ActivitySummary
+ * @typedef {import('./store.js').Spo2Entry} Spo2Entry
+ * @typedef {{app?: string, version?: number, exportedAt?: string,
+ *   entries: Spo2Entry[], trips: Trip[], days: TripDay[],
+ *   activities: ActivitySummary[], checkins: any[],
+ *   promptTimes: Record<string, string>|null}} ExportBundle
+ */
 // Trips: prior profiles (viewable), current planned trip, and actual-as-it-plays-out
 // per-day log. Pure functions; storage lives in store.js, UI in app.js.
 // Day record: {id, tripId, kind:'planned'|'actual'|'prior', date:'YYYY-MM-DD'|null,
@@ -7,6 +30,7 @@ import { simulate } from './model.js';
 import { newId } from './store.js';
 
 const num = v => (v === '' || v == null || Number.isNaN(Number(v)) ? null : Number(v));
+/** @param {Record<string, any>} raw @returns {TripDay} */
 export function normalizeDay(raw) {
   return { ...raw, id: raw.id || newId(), tripId: raw.tripId || null,
     kind: raw.kind || 'actual', date: raw.date || null,
@@ -16,6 +40,7 @@ export function normalizeDay(raw) {
     source: raw.source || 'manual', notes: raw.notes || '',
     activityId: raw.activityId || null, entryIds: raw.entryIds || [] };
 }
+/** @param {Record<string, any>} raw @returns {Trip} */
 export function normalizeTrip(raw) {
   return { ...raw, id: raw.id || newId(), name: raw.name || 'Untitled trip',
     kind: raw.kind || 'current-planned', startDate: raw.startDate || null,
@@ -24,6 +49,8 @@ export function normalizeTrip(raw) {
 /** Merge planned + actual days (same trip) by date (falling back to dayIndex).
  *  Effective sleep/max = actual when logged, else planned — this is the series the
  *  model should run on as the trip plays out. Planned series is kept untouched. */
+/** @param {TripDay[]} [planned] @param {TripDay[]} [actual]
+ *  @returns {MergedDay[]} */
 export function mergePlannedActual(planned = [], actual = []) {
   const key = d => d.date || `day-${d.dayIndex}`;
   const byKey = new Map();
@@ -52,6 +79,10 @@ export function mergePlannedActual(planned = [], actual = []) {
 }
 /** Model rows for a merged/planned/prior day list. Days without sleepFt are skipped
  *  for the model but their index is preserved via `dayIndexOut` mapping. */
+/** @param {Array<TripDay|MergedDay>} days
+ *  @param {Partial<import('./model.js').ModelParams>} [params]
+ *  @returns {Array<import('./model.js').ModelRow & {date: string|null,
+ *    label: string, sourceDay: TripDay|MergedDay}>} */
 export function modelForDays(days, params = {}) {
   const usable = days.filter(d => d.sleepFt != null);
   const rows = simulate(usable.map(d => ({ sleepFt: d.sleepFt,
@@ -60,15 +91,20 @@ export function modelForDays(days, params = {}) {
     label: usable[i].label || '', sourceDay: usable[i] }));
 }
 /** SpO2 entries belonging to a calendar date (timestamp or datetimeLabel prefix). */
+/** @param {Spo2Entry[]} entries @param {string|null} date
+ *  @returns {Spo2Entry[]} */
 export function entriesForDate(entries, date) {
   if (!date) return [];
   return entries.filter(e => String(e.timestamp || e.datetimeLabel || '').startsWith(date));
 }
+/** @param {TripDay[]} days @param {Spo2Entry[]} entries */
 export function linkEntries(days, entries) {
   return days.map(d => ({ ...d, linkedEntries: entriesForDate(entries, d.date) }));
 }
 /** Turn an imported activity summary into an actual-day update: raises maxFt to the
  *  activity max (never lowers a manually logged higher max), keeps sleepFt manual. */
+/** @param {TripDay|null|undefined} day
+ *  @param {ActivitySummary|null|undefined} activity @returns {TripDay} */
 export function applyActivityToDay(day, activity) {
   const maxFt = Math.max(day?.maxFt ?? -Infinity, activity?.maxFt ?? -Infinity);
   return normalizeDay({ ...(day || {}), kind: 'actual',
@@ -80,6 +116,8 @@ export function applyActivityToDay(day, activity) {
       `${activity.durationMin != null ? Math.round(activity.durationMin) + ' min' : '?'}` : '']
       .filter(Boolean).join(' · ') });
 }
+/** @param {Trip} trip @param {TripDay[]} [planned]
+ *  @param {TripDay[]} [actual] */
 export function tripSummary(trip, planned = [], actual = []) {
   const merged = mergePlannedActual(planned, actual);
   const sleeps = merged.map(r => r.sleepFt).filter(v => v != null);
@@ -92,11 +130,16 @@ export function tripSummary(trip, planned = [], actual = []) {
 }
 /** Whole-app export bundle (v3: + checkins, promptTimes). Import accepts v3,
  *  v2 (no check-ins), a bare entries array, or CSV (entries or check-ins). */
+/** @param {{entries?: Spo2Entry[], trips?: Trip[], days?: TripDay[],
+ *    activities?: ActivitySummary[], checkins?: any[],
+ *    promptTimes?: Record<string, string>|null}} bundle
+ *  @returns {ExportBundle} */
 export function exportBundle({ entries = [], trips = [], days = [], activities = [],
                                checkins = [], promptTimes = null }) {
   return { app: 'altitude-app', version: 3, exportedAt: new Date().toISOString(),
     entries, trips, days, activities, checkins, promptTimes };
 }
+/** @param {string|any} json @returns {ExportBundle} */
 export function parseBundle(json) {
   const data = typeof json === 'string' ? JSON.parse(json) : json;
   if (Array.isArray(data))

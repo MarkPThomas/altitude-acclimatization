@@ -1,3 +1,11 @@
+// @ts-check
+/**
+ * @typedef {{available: boolean, ctor: any, reason: string}} BarometerDetection
+ * @typedef {{pressureHpa: number, source: string}} PressureReading
+ * @typedef {{altitudeM: number|null, altitudeAccuracyM: number|null,
+ *   horizontalAccuracyM: number|null, latitude: number, longitude: number,
+ *   timestamp: number, source: string, caveat: string}} GpsAltitude
+ */
 // Phone altimeter: barometer feature-detect + GPS altitude + manual fallback.
 // Reality (Dec 2026): Chrome ships NO Barometer/PressureSensor interface — the
 // Generic Sensor framework exists (accelerometer/gyro/magnetometer/ambient-light,
@@ -10,15 +18,20 @@
 // by tens of metres, so calibrate against a known altitude / local QNH that day.
 
 /** ISA barometric formula: altitude (m) from pressure + sea-level reference (hPa). */
+/** @param {number} pressureHpa @param {number} [seaLevelHpa]
+ *  @returns {number|null} */
 export function pressureToAltitudeM(pressureHpa, seaLevelHpa = 1013.25) {
   if (!(pressureHpa > 0) || !(seaLevelHpa > 0)) return null;
   return 44330 * (1 - Math.pow(pressureHpa / seaLevelHpa, 0.1903));
 }
 /** Inverse: QNH that makes `pressureHpa` read as `altitudeM` (calibration). */
+/** @param {number} pressureHpa @param {number|null} altitudeM
+ *  @returns {number|null} */
 export function seaLevelPressureForAltitude(pressureHpa, altitudeM) {
   if (!(pressureHpa > 0) || altitudeM == null) return null;
   return pressureHpa / Math.pow(1 - altitudeM / 44330, 1 / 0.1903);
 }
+/** @param {any} [env] @returns {BarometerDetection} */
 export function detectBarometer(env = globalThis) {
   const ctor = env.Barometer || env.PressureSensor || null;
   return { available: !!ctor, ctor,
@@ -27,6 +40,8 @@ export function detectBarometer(env = globalThis) {
         'the S24 barometer is not exposed to web pages; use GPS or manual)' };
 }
 /** One pressure reading if the (currently hypothetical) interface exists. */
+/** @param {any} [env] @param {number} [timeoutMs]
+ *  @returns {Promise<PressureReading>} */
 export function readBarometerOnce(env = globalThis, timeoutMs = 5000) {
   const { available, ctor, reason } = detectBarometer(env);
   if (!available) return Promise.reject(new Error(reason));
@@ -49,6 +64,8 @@ export function readBarometerOnce(env = globalThis, timeoutMs = 5000) {
 /** GPS altitude via Geolocation. altitude is metres above the WGS84 ellipsoid
  *  (not exactly mean sea level; geoid offset can be tens of metres) and may be
  *  null; altitudeAccuracy is the ~95% vertical accuracy when provided. */
+/** @param {Geolocation|undefined} [geolocation]
+ *  @param {{timeoutMs?: number}} [opts] @returns {Promise<GpsAltitude>} */
 export function readGpsAltitude(geolocation = globalThis.navigator?.geolocation,
                                 { timeoutMs = 20000 } = {}) {
   if (!geolocation) return Promise.reject(new Error('Geolocation not available'));

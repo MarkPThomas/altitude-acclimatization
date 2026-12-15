@@ -1,0 +1,1 @@
+{"compilerOptions":{"allowImportingTsExtensions":true,"noEmit":true,"strict":true},"exclude":["node_modules","tests"],"extends":"expo/tsconfig.base","include":["**/*.ts","**/*.tsx"]}

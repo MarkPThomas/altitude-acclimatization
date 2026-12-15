@@ -1,3 +1,14 @@
+// @ts-check
+/**
+ * @typedef {{t: number|null, eleM: number|null, hr?: number|null}} TrackPoint
+ * @typedef {{id?: string, format?: string, name?: string,
+ *   date?: string|null}} ActivityMeta
+ * @typedef {{id: string, format: string, name: string, source: string,
+ *   importedAt: string, date: string|null, startTime: string|null,
+ *   endTime: string|null, durationMin: number|null, pointCount: number,
+ *   maxEleM: number|null, minEleM: number|null, maxFt: number|null,
+ *   gainM: number, profile: TrackPoint[]}} ActivitySummary
+ */
 // Offline activity-file import: GPX / TCX (XML text) and FIT (binary, library-free
 // subset). Everything parses on-device; no network. See GARMIN.md for how to get
 // files off a Forerunner 965 / Garmin Connect and what the API paths can(not) do.
@@ -7,6 +18,8 @@
 import { newId } from './store.js';
 
 const FT = m => m / 0.3048;
+/** @param {TrackPoint[]} points @param {ActivityMeta} [meta]
+ *  @returns {ActivitySummary} */
 export function summarizePoints(points, meta = {}) {
   const pts = points.filter(p => p && (p.eleM != null || p.t != null));
   const eles = pts.map(p => p.eleM).filter(v => v != null && Number.isFinite(v));
@@ -37,6 +50,7 @@ const tag = (block, name) => {
 const numOrNull = v => (v == null || v === '' || Number.isNaN(Number(v)) ? null : Number(v));
 const timeOrNull = v => { const t = v ? Date.parse(v) : NaN; return Number.isNaN(t) ? null : t; };
 
+/** @param {string} text @returns {ActivitySummary} */
 export function parseGpx(text) {
   const name = tag(text, 'name') || 'GPX activity';
   const points = [];
@@ -48,6 +62,7 @@ export function parseGpx(text) {
   if (!points.length) throw new Error('GPX: no trackpoints found');
   return summarizePoints(points, { format: 'gpx', name });
 }
+/** @param {string} text @returns {ActivitySummary} */
 export function parseTcx(text) {
   const name = tag(text, 'Id') || 'TCX activity';
   const points = [];
@@ -69,6 +84,7 @@ export function parseTcx(text) {
 // (documented subset — a truncated/corrupt file throws or yields fewer points).
 const FIT_EPOCH_MS = Date.UTC(1989, 11, 31); // FIT timestamps: seconds since 1989-12-31 UTC
 const BASE_SIZE = { 0:1,1:1,2:1,3:2,4:2,5:4,6:4,7:1,8:4,9:8,10:1,11:2,12:4,13:1,14:8,15:8,16:8 };
+/** @param {ArrayBuffer|Uint8Array} buffer @returns {ActivitySummary} */
 export function parseFit(buffer) {
   const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
   if (bytes.length < 14) throw new Error('FIT: file too small');
@@ -142,6 +158,7 @@ export function parseFit(buffer) {
   return summarizePoints(points, { format: 'fit', name: 'FIT activity' });
 }
 /** Dispatch by extension (content-sniff FIT signature as fallback). */
+/** @param {File} file @returns {Promise<ActivitySummary>} */
 export async function parseActivityFile(file) {
   const name = (file.name || '').toLowerCase();
   if (name.endsWith('.fit')) return parseFit(await file.arrayBuffer());

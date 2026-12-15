@@ -1,3 +1,18 @@
+// @ts-check
+/**
+ * @typedef {'morning'|'midday'|'evening'} CheckinContext
+ * @typedef {{key: string, label: string, scale: string[],
+ *   contexts?: string[], inComposite?: boolean}} CheckinItem
+ * @typedef {Record<string, number>} CheckinAnswers
+ * @typedef {{composite: number|null, composite100: number|null,
+ *   worst: number|null, answered: number, total: number,
+ *   complete: boolean}} CheckinScore
+ * @typedef {Record<string, any> & {id: string, date: string|null,
+ *   context: CheckinContext, timestamp: string, answers: CheckinAnswers,
+ *   altitudeFt: number|null, altitudeSource: string, tripId: string|null,
+ *   note: string, createdAt: string, updatedAt: string} & CheckinScore} Checkin
+ * @typedef {Record<string, string>} PromptTimes
+ */
 // Prompted feeling check-ins (morning / midday / evening). Pure functions;
 // storage in store.js, UI in app.js.
 //
@@ -12,10 +27,13 @@
 // contextCategory where it matches) and to trip days / model rows (date).
 import { newId, toCsv } from './store.js';
 
+/** @type {CheckinContext[]} */
 export const CONTEXTS = ['morning', 'midday', 'evening'];
+/** @type {PromptTimes} */
 export const DEFAULT_PROMPT_TIMES = { morning: '07:30', midday: '13:00', evening: '21:00' };
 
 // scale[i] describes value i+1. `contexts` omitted = asked every check-in.
+/** @type {CheckinItem[]} */
 export const CHECKIN_ITEMS = [
   { key: 'headache', label: 'Headache',
     scale: ['none', 'mild', 'moderate', 'bad', 'severe'] },
@@ -42,6 +60,7 @@ export const CHECKIN_ITEMS = [
     inComposite: false,
     scale: ['rest / easy', 'light', 'moderate', 'hard', 'maximal / all-out'] },
 ];
+/** @type {(context: string|undefined) => CheckinItem[]} */
 export const itemsForContext = context =>
   CHECKIN_ITEMS.filter(i => !i.contexts || i.contexts.includes(context));
 
@@ -50,6 +69,8 @@ const validAnswer = v => {
   return Number.isInteger(n) && n >= 1 && n <= 5 ? n : null;
 };
 /** Keep only this context's items with integer 1–5 answers; drop the rest. */
+/** @param {Record<string, any>} [answers] @param {string} [context]
+ *  @returns {CheckinAnswers} */
 export function cleanAnswers(answers = {}, context) {
   const out = {};
   for (const item of itemsForContext(context)) {
@@ -59,6 +80,8 @@ export function cleanAnswers(answers = {}, context) {
   return out;
 }
 /** Composite over answered symptom items (exertion excluded). Null if none. */
+/** @param {Record<string, any>} [answers] @param {string} [context]
+ *  @returns {CheckinScore} */
 export function scoreCheckin(answers = {}, context) {
   const clean = cleanAnswers(answers, context);
   const scored = itemsForContext(context).filter(i => i.inComposite !== false);
@@ -70,6 +93,7 @@ export function scoreCheckin(answers = {}, context) {
     answered: Object.keys(clean).length, total: itemsForContext(context).length,
     complete: Object.keys(clean).length === itemsForContext(context).length };
 }
+/** @param {Record<string, any>} [raw] @returns {Checkin} */
 export function normalizeCheckin(raw = {}) {
   const context = CONTEXTS.includes(raw.context) ? raw.context : 'morning';
   // CSV rows carry answers flat; bundle/UI rows nest them under `answers`.
@@ -86,12 +110,14 @@ export function normalizeCheckin(raw = {}) {
 }
 
 // --- Prompt schedule / due logic (local time) ---
+/** @type {(d?: Date) => string} */
 export const localDateStr = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const timeToMin = t => {
   const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(String(t || '').trim());
   return m ? Number(m[1]) * 60 + Number(m[2]) : null;
 };
+/** @param {Record<string, any>} [raw] @returns {PromptTimes} */
 export function normalizePromptTimes(raw = {}) {
   return Object.fromEntries(CONTEXTS.map(c =>
     [c, timeToMin(raw[c]) != null ? raw[c] : DEFAULT_PROMPT_TIMES[c]]));
@@ -100,6 +126,10 @@ export function normalizePromptTimes(raw = {}) {
  *  done: saved today (partial counts). upcoming: prompt time not reached.
  *  due: prompt time passed, next prompt not yet reached (evening: until midnight).
  *  missed: window passed — a later prompt time arrived and it is still not done. */
+/** @param {{now?: Date, checkins?: Checkin[],
+ *    promptTimes?: PromptTimes}} [opts]
+ *  @returns {Array<{context: string, date: string, promptTime: string,
+ *    status: string}>} */
 export function dueCheckins({ now = new Date(), checkins = [], promptTimes } = {}) {
   const times = normalizePromptTimes(promptTimes);
   const today = localDateStr(now);
@@ -115,6 +145,7 @@ export function dueCheckins({ now = new Date(), checkins = [], promptTimes } = {
   });
 }
 /** Context to preselect in the form: first due/missed, else next upcoming. */
+/** @param {Parameters<typeof dueCheckins>[0]} [opts] @returns {string} */
 export function suggestedContext(opts = {}) {
   const rows = dueCheckins(opts);
   return (rows.find(r => r.status === 'due' || r.status === 'missed')
@@ -124,6 +155,10 @@ export function suggestedContext(opts = {}) {
 // --- Altitude + joins ---
 /** Altitude for a date from trip days: actual sleep wins, then planned/prior
  *  sleep, then actual/planned max. Prefers `tripId` when given. Editable in UI. */
+/** @param {Array<Record<string, any>>} [days] @param {string} [date]
+ *  @param {string|null} [tripId]
+ *  @returns {{altitudeFt: number|null, altitudeSource: string,
+ *    label: string}} */
 export function altitudeForDate(days = [], date, tripId = null) {
   const same = days.filter(d => d.date === date);
   const pool = tripId && same.some(d => d.tripId === tripId)
@@ -138,11 +173,14 @@ export function altitudeForDate(days = [], date, tripId = null) {
     || pick(null, 'maxFt', 'planned-day max')
     || { altitudeFt: null, altitudeSource: '', label: '' };
 }
+/** @type {(checkins: Checkin[], date: string|null) => Checkin[]} */
 export const checkinsForDate = (checkins, date) =>
   checkins.filter(c => c.date === date)
     .sort((a, b) => CONTEXTS.indexOf(a.context) - CONTEXTS.indexOf(b.context));
 /** Per-day overlay join: merged trip day + AA_effective (merged model) +
  *  SpO2 entries + check-ins, all keyed by date. For chart + later analysis. */
+/** @param {any[]} [merged] @param {any[]} [mergedModel]
+ *  @param {any[]} [entries] @param {Checkin[]} [checkins] */
 export function overlayByDate(merged = [], mergedModel = [], entries = [], checkins = []) {
   const aa = new Map(mergedModel.filter(r => r.date).map(r => [r.date, r.aaEffectiveFt]));
   return merged.map((r, i) => ({ date: r.date, index: i, label: r.label,
@@ -158,8 +196,10 @@ export function overlayByDate(merged = [], mergedModel = [], entries = [], check
 export const CHECKIN_FIELDS = ['id', 'date', 'context', 'timestamp', 'altitudeFt',
   'altitudeSource', 'tripId', 'composite', 'composite100', 'answered', 'total',
   'complete', ...CHECKIN_ITEMS.map(i => i.key), 'note', 'createdAt', 'updatedAt'];
+/** @param {Checkin[]} checkins @returns {string} */
 export function checkinsToCsv(checkins) {
   return toCsv(checkins.map(c => ({ ...c, ...c.answers })), CHECKIN_FIELDS);
 }
+/** @type {(head: string[]) => boolean} */
 export const isCheckinCsvHeader = head =>
   head.includes('context') && head.includes('headache') && head.includes('composite');

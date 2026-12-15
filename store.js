@@ -1,8 +1,24 @@
+// @ts-check
+/**
+ * @typedef {Record<string, any> & {id: string, timestamp?: string,
+ *   datetimeLabel?: string, location?: string, context?: string,
+ *   contextCategory?: string, spo2?: number|null, pi?: number|null,
+ *   hr?: number|null, altitudeFt?: number|null, altitudeM?: number|null,
+ *   sleepFt?: number|null, maxFt?: number|null, symptoms?: string,
+ *   sleepAmount?: string, sleepScore?: number|null, sleepQuality?: string,
+ *   timeToGoodSignal?: string, notes?: string, createdAt?: string,
+ *   updatedAt?: string}} Spo2Entry
+ * @typedef {{kind: string, all: () => Promise<any[]>,
+ *   put: (record: any) => Promise<any>, remove: (id: string) => Promise<void>,
+ *   clear: () => Promise<void>}} CollectionStore
+ * @typedef {Record<string, CollectionStore>} AppStore
+ */
 // IndexedDB wrapper with in-memory fallback (tests / no-IDB browsers). Offline-first:
 // all data lives on-device; sync-when-online is a later layer (see README).
 export const ENTRY_FIELDS = ['id','timestamp','datetimeLabel','location','context','contextCategory',
  'spo2','pi','hr','altitudeFt','altitudeM','sleepFt','maxFt','symptoms','sleepAmount','sleepScore',
  'sleepQuality','timeToGoodSignal','notes','createdAt','updatedAt'];
+/** @returns {CollectionStore} */
 export function memoryStore() {
   const map = new Map();
   return { kind: 'memory',
@@ -11,6 +27,8 @@ export function memoryStore() {
     async remove(id) { map.delete(id); },
     async clear() { map.clear(); } };
 }
+/** @param {string} [dbName] @param {string} [storeName]
+ *  @returns {CollectionStore} */
 export function indexedDbStore(dbName = 'altitude-app', storeName = 'entries') {
   const open = () => new Promise((res, rej) => {
     const r = indexedDB.open(dbName, 1);
@@ -28,18 +46,24 @@ export function indexedDbStore(dbName = 'altitude-app', storeName = 'entries') {
     async remove(id) { await tx('readwrite', s => s.delete(id)); },
     async clear() { await tx('readwrite', s => s.clear()); } };
 }
+/** @returns {CollectionStore} */
 export function createStore() {
   return (typeof indexedDB !== 'undefined') ? indexedDbStore() : memoryStore();
 }
+/** @type {() => string} */
 export const newId = () => (globalThis.crypto?.randomUUID?.() ??
   'e-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 9));
 // --- CSV (RFC4180-ish) ---
 const esc = v => { const s = v == null ? '' : String(v);
   return /[",\n]/.test(s) ? '"' + s.replaceAll('"','""') + '"' : s; };
+/** @param {Record<string, any>[]} rows @param {string[]} fields
+ *  @returns {string} */
 export function toCsv(rows, fields) {
   return [fields.join(','), ...rows.map(e => fields.map(f => esc(e[f])).join(','))].join('\n') + '\n';
 }
+/** @param {Spo2Entry[]} entries @returns {string} */
 export function entriesToCsv(entries) { return toCsv(entries, ENTRY_FIELDS); }
+/** @param {string} text @returns {Record<string, string>[]} */
 export function parseCsv(text) {
   const rows = []; let row = [], cur = '', q = false;
   for (let i = 0; i < text.length; i++) { const c = text[i];
@@ -52,6 +76,7 @@ export function parseCsv(text) {
   const [head, ...body] = rows.filter(r => r.some(c => c !== ''));
   return body.map(r => Object.fromEntries(head.map((h, i) => [h.trim(), r[i] ?? ''])));
 }
+/** @param {Record<string, any>} raw @returns {Spo2Entry} */
 export function normalizeEntry(raw) {
   const num = v => (v === '' || v == null ? null : Number(v));
   const e = { ...raw, id: raw.id || newId(),
@@ -86,6 +111,7 @@ function idbCollection(dbName, storeName) {
     async remove(id) { await tx('readwrite', s => s.delete(id)); },
     async clear() { await tx('readwrite', s => s.clear()); } };
 }
+/** @param {string} [dbName] @returns {AppStore} */
 export function createAppStore(dbName = 'altitude-app') {
   const make = name => (typeof indexedDB !== 'undefined')
     ? idbCollection(dbName, name) : memoryStore();
