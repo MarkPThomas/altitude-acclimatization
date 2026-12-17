@@ -274,8 +274,15 @@ function ttSwatchSvg(s) {
   const c = s.color, id = `tt-sw-${++ttSwatchSeq}`;
   const shape = s.shape === 'diamond'
     ? '<polygon points="7,1 13,7 7,13 1,7"/>'
+    : s.shape === 'triangle'
+    ? '<polygon points="7,1.5 12.5,12 1.5,12"/>'
     : '<circle cx="7" cy="7" r="5.5"/>';
   let inner;
+  // Derived-curve swatch (SA/CA/AA): line sample in graph color,
+  // thickness and opacity (Mark, Dec 17).
+  if (s.shape === 'line' || s.pattern === 'line')
+    inner = `<path d="M1 7 L13 7" stroke="${c}" stroke-width="${Math.min(4, s.width || 2)}" stroke-linecap="round" opacity="${s.alpha ?? 1}" fill="none"/>`;
+  else
   if (s.shape === 'cross' || s.pattern === 'cross')
     inner = `<path d="M2 2 L12 12 M12 2 L2 12" stroke="${c}" stroke-width="2.4" fill="none"/>`;
   else if (s.pattern === 'hollow')

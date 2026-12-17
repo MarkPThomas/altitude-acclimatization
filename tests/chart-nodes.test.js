@@ -74,7 +74,19 @@ test('day detail: sleep+highpoint, planned vs recorded, SpO2/feeling/source', ()
   const text = detail.lines.join('\n');
   assert.match(text, /Sleep: 10,152 ft recorded/);
   assert.match(text, /Highpoint: 10,400 ft recorded/); assert.doesNotMatch(text, /planned 14,000|Original planned/);
-  assert.match(text, /SA can sleep at 12,888 ft · CA can climb to 16,888 ft/);
+  // Each entry its own line (Mark, Dec 17): SA / CA / AA never share.
+  assert.match(text, /^— SA can sleep at 12,888 ft$/m);
+  assert.match(text, /^— CA can climb to 16,888 ft$/m);
+  assert.match(text, /^— AA 4,500 ft$/m);
+  assert.doesNotMatch(text, /SA can sleep at .*· CA/);
+  // Sleep/highpoint + SA/CA/AA swatches match graph shape/fill/color.
+  assert.deepEqual(detail.swatches.slice(0, 5), [
+    { shape: 'circle', color: '#1fae6b', pattern: 'filled' },
+    { shape: 'triangle', color: '#e80', pattern: 'filled' },
+    { shape: 'line', color: '#1fae6b', pattern: 'line', width: 3.5, alpha: 1 },
+    { shape: 'line', color: '#8b3dff', pattern: 'line', width: 3.5, alpha: 1 },
+    { shape: 'line', color: '#5b8db8', pattern: 'line', width: 1.25, alpha: 0.45 }]);
+  assert.equal(detail.swatches.length, detail.lines.length);
   assert.match(text, /Source: phone/);
   assert.match(text, /Note: Turquoise Lake/);
   assert.match(text, /SpO2 86% · PI 3\.2% · HR 84 · 17:23 · post-exertion/);

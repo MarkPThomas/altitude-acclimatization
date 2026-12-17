@@ -340,40 +340,54 @@ export function buildDayDetail(day, ctx = {}) {
     const instanceFt = series === 'sleep'
       ? (day.instanceSleepFt ?? actualFt ?? plannedFt)
       : (day.instanceMaxFt ?? actualFt ?? plannedFt);
-    if (instanceFt == null) return `${label}: –`;
+    const glyph = series === 'sleep' ? '●' : '▲';
+    // Swatch = node as drawn (Mark, Dec 17): sleep green circle /
+    // highpoint orange triangle; recorded filled, assumed half,
+    // planned hollow. Missing value: hollow gray.
+    const swatch = instanceFt == null
+      ? tooltipSwatch(NODE_STYLE[series].shape, '#888', 'hollow')
+      : tooltipSwatch(NODE_STYLE[series].shape, NODE_STYLE[series].color,
+          kind === 'recorded' ? 'filled' : kind === 'assumed' ? 'half' : 'hollow');
+    if (instanceFt == null) return { line: `${glyph} ${label}: –`, swatch };
     // Altitude THEN source (Mark, Dec 17): "10,152 ft recorded".
-    return `${label}: ${fmt(instanceFt)} ${kind === 'assumed' && actualFt == null
-      ? 'assumed from plan' : kind}`;
+    return { line: `${glyph} ${label}: ${fmt(instanceFt)} ${kind === 'assumed' && actualFt == null
+      ? 'assumed from plan' : kind}`, swatch };
   };
-  const lines = [
-    field('Sleep', day.actualSleepFt, day.plannedSleepFt, 'sleep'),
-    field('Highpoint', day.actualMaxFt, day.plannedMaxFt, 'highpoint'),
-  ];
-  if (ctx.saFt != null || ctx.caFt != null)
-    lines.push(`SA can sleep at ${fmt(ctx.saFt)} · CA can climb to ${fmt(ctx.caFt)}`
-      + (ctx.aaFt != null ? ` · AA ${fmt(ctx.aaFt)}` : ''));
-  if (day.source) lines.push(`Source: ${day.source}`);
+  const sleepF = field('Sleep', day.actualSleepFt, day.plannedSleepFt, 'sleep');
+  const highF = field('Highpoint', day.actualMaxFt, day.plannedMaxFt, 'highpoint');
+  const lines = [sleepF.line, highF.line];
+  const swatches = [sleepF.swatch, highF.swatch];
+  // Each entry its own line (Mark, Dec 17), line-color swatch matching
+  // the graph curve (SA green thick / CA purple thick / AA blue thin).
+  const derived = (key, text) => { lines.push(`— ${text}`);
+    swatches.push(tooltipSwatch('line', SERIES_STYLE[key].color, 'line',
+      { width: SERIES_STYLE[key].width, alpha: SERIES_STYLE[key].alpha })); };
+  if (ctx.saFt != null) derived('sa', `SA can sleep at ${fmt(ctx.saFt)}`);
+  if (ctx.caFt != null) derived('ca', `CA can climb to ${fmt(ctx.caFt)}`);
+  if (ctx.aaFt != null) derived('aa', `AA ${fmt(ctx.aaFt)}`);
+  const pushPlain = t => { lines.push(t); swatches.push(null); };
+  if (day.source) pushPlain(`Source: ${day.source}`);
   const notes = [day.actual?.notes, day.planned?.notes].filter(Boolean);
-  for (const n of [...new Set(notes)]) lines.push(`Note: ${n}`);
+  for (const n of [...new Set(notes)]) pushPlain(`Note: ${n}`);
   const dayEntries = (ctx.entries || []).filter(e => day.date
     && String(e.timestamp || e.datetimeLabel || '').startsWith(day.date));
   for (const e of dayEntries) {
     const t = String(e.timestamp || '').slice(11, 16);
-    lines.push(`SpO2 ${e.spo2 ?? '–'}% · PI ${e.pi ?? '–'}%`
+    pushPlain(`SpO2 ${e.spo2 ?? '–'}% · PI ${e.pi ?? '–'}%`
       + `${e.pi != null && e.pi < 3 ? ' (suspect)' : ''} · HR ${e.hr ?? '–'}`
       + `${t ? ' · ' + t : ''}${e.contextCategory ? ' · ' + e.contextCategory : ''}`
       + `${e.symptoms ? ' · ' + e.symptoms : ''}`);
-    if (e.notes) lines.push(`Entry note: ${e.notes}`);
+    if (e.notes) pushPlain(`Entry note: ${e.notes}`);
   }
   const dayCheckins = (ctx.checkins || []).filter(c => c.date === day.date);
   for (const c of dayCheckins)
-    lines.push(`Feeling ${c.context}: composite ${c.composite?.toFixed(1) ?? '–'}/5`
+    pushPlain(`Feeling ${c.context}: composite ${c.composite?.toFixed(1) ?? '–'}/5`
       + `${c.note ? ' · ' + c.note : ''}`);
   if (!dayEntries.length && !dayCheckins.length && kindLabel !== 'planned')
-    lines.push('No SpO2 or check-in recorded that day.');
+    pushPlain('No SpO2 or check-in recorded that day.');
   return { title: `${day.date || ('Day ' + ((day.dayIndex ?? day.index) + 1))}`
       + `${day.label ? ' — ' + day.label : ''} · ${kindLabel}`,
-    kindLabel, lines };
+    kindLabel, lines, swatches, maxLines: 6 };
 }
 /** Draw one day node: circle = sleep, triangle = highpoint;
  *  filled = recorded, hollow = planned, half = assumed. */
@@ -969,11 +983,15 @@ export function panDateRange(range,delta,total){const r=clampDateRange(range,tot
  *  thin resting-HR strain / optional Feeling; major date ticks repeat
  *  on every panel (Mark Dec 17), today pill bottom only. */
 export const MERGED_PANELS = ['altitude', 'spo2-hrv', 'strain', 'feeling'];
-/** Tooltip cap (gDoc): title + at most 3 lines = 4 lines total.
+/** Tooltip cap (gDoc): title + at most 3 lines = 4 lines total
+ *  (altitude panel: title + 5, one entry per line).
  *  `swatches` (parallel to lines) is sliced the same way. */
-export function limitTooltip(detail, maxLines = 4) {
+export function limitTooltip(detail, maxLines) {
   if (!detail) return detail;
-  const n = Math.max(0, maxLines - 1);
+  // Default cap title+3; altitude detail sets maxLines 6 so Sleep /
+  // Highpoint / SA / CA / AA each keep their own line (Mark, Dec 17).
+  const cap = maxLines ?? detail.maxLines ?? 4;
+  const n = Math.max(0, cap - 1);
   return { ...detail, lines: (detail.lines || []).slice(0, n),
     ...(detail.swatches ? { swatches: detail.swatches.slice(0, n) } : {}) };
 }
@@ -982,8 +1000,8 @@ export function limitTooltip(detail, maxLines = 4) {
  *  SpO2 orb = time-of-day color (red X when suspect), HRV diamond and
  *  resting-HR circle = strain color + hollow/half/filled pattern.
  *  Rendered as inline SVG by app.js; lines keep their text glyph. */
-export function tooltipSwatch(shape, color, pattern = 'filled') {
-  return { shape, color, pattern };
+export function tooltipSwatch(shape, color, pattern = 'filled', extra) {
+  return { shape, color, pattern, ...(extra || {}) };
 }
 /** Resting-HR baseline = median of recorded RHR in range (own baseline,
  *  not population). Strain: amber at +4 bpm, red at >= +8 (gDoc). */
@@ -1022,7 +1040,8 @@ export function panelTooltip(panel, day, ctx = {}) {
   const idx = dates.indexOf(date);
   if (panel === 'altitude')
     return limitTooltip(ctx.altitudeDetail
-      || { title: `${date} · altitude`, lines: ['—'] });
+      || { title: `${date} · altitude`, lines: ['—'] },
+      ctx.altitudeDetail?.maxLines ?? 6);
   if (panel === 'spo2-hrv') {
     const c = combinedBloodSeries(ctx.entries || [], ctx.checkins || [], dates);
     const spo2s = c.spo2Points.filter(p => p.date === date);
@@ -1317,15 +1336,26 @@ export function drawChart(canvas, modelRows, entries, opts = {}) {
     .filter(Boolean);
   canvas._dayDetails = entries.map((e, i) => ({ title:
       `${e.timestamp || e.datetimeLabel || ('Entry ' + (i + 1))} · recorded`,
-    kindLabel: 'recorded', lines: [
-      `Altitude ${formatAltitudeFt(e.altitudeFt, opts.units)}`
+    kindLabel: 'recorded', maxLines: 7, lines: [
+      `▲ Altitude ${formatAltitudeFt(e.altitudeFt, opts.units)}`
         + `${e.location ? ' · ' + e.location : ''}`,
       `SpO2 ${e.spo2 ?? '–'}% · PI ${e.pi ?? '–'}%`
         + `${e.pi != null && e.pi < 3 ? ' (suspect)' : ''} · HR ${e.hr ?? '–'}`,
-      ...(modelRows[i] ? [`SA can sleep at ${formatAltitudeFt(modelRows[i].saFt, opts.units)}`
-        + ` · CA can climb to ${formatAltitudeFt(modelRows[i].caFt, opts.units)}`] : []),
+      // Each entry its own line (Mark, Dec 17).
+      ...(modelRows[i] ? [`— SA can sleep at ${formatAltitudeFt(modelRows[i].saFt, opts.units)}`,
+        `— CA can climb to ${formatAltitudeFt(modelRows[i].caFt, opts.units)}`] : []),
       ...(e.symptoms ? [`Symptoms: ${e.symptoms}`] : []),
-      ...(e.notes ? [`Note: ${e.notes}`] : [])] }));
+      ...(e.notes ? [`Note: ${e.notes}`] : [])],
+    swatches: [
+      tooltipSwatch('triangle', NODE_STYLE.highpoint.color, 'filled'),
+      null,
+      ...(modelRows[i] ? [
+        tooltipSwatch('line', SERIES_STYLE.sa.color, 'line',
+          { width: SERIES_STYLE.sa.width, alpha: SERIES_STYLE.sa.alpha }),
+        tooltipSwatch('line', SERIES_STYLE.ca.color, 'line',
+          { width: SERIES_STYLE.ca.width, alpha: SERIES_STYLE.ca.alpha })] : []),
+      ...(e.symptoms ? [null] : []),
+      ...(e.notes ? [null] : [])] }));
   if (layers.highpoint) drawNodes(ctx, canvas._dayNodes, opts.selectedIndex);
   drawSelectionLine(ctx, x, pad, ih, opts.selectedIndex, n, [], opts.selectedPinned, true);
 }

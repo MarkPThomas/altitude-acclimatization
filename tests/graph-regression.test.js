@@ -54,7 +54,7 @@ const drawAll = (opts = {}) => {
 };
 
 test('regression: SW version + shell includes every panel module', () => {
-  assert.match(sw, /altitude-app-v50/);
+  assert.match(sw, /altitude-app-v51/);
   for (const f of ['chart.js', 'app.js', 'seed-actuals.js', 'seed-garmin.js', 'connect.js'])
     assert.ok(sw.includes(f), f);
 });
@@ -136,7 +136,7 @@ test('regression: tooltips panel-scoped, max lines, swatch prefixes', () => {
   for (const panel of C.MERGED_PANELS) {
     const d = C.panelTooltip(panel, { date: '2026-12-14' },
       { ...ctx, altitudeDetail: { title: 'x', lines: ['a', 'b', 'c', 'd', 'e'] } });
-    assert.ok(d.lines.length <= 3, panel);
+    assert.ok(d.lines.length <= (panel === 'altitude' ? 5 : 3), panel);
   }
   assert.match(C.panelTooltip('spo2-hrv', { date: '2026-12-14' }, ctx).lines[0], /^✕ SpO2 90%.*unreliable/);
   assert.match(C.panelTooltip('spo2-hrv', { date: '2026-12-14' }, ctx).lines[1], /^◆ HRV 31 ms/);
@@ -165,8 +165,28 @@ test('regression: tooltips panel-scoped, max lines, swatch prefixes', () => {
   const alt = C.buildDayDetail({ date: '2026-12-13', actualSleepFt: 10152,
     actualMaxFt: 10400, plannedSleepFt: 10152, plannedMaxFt: 14000 },
     { today: '2026-12-17' });
-  assert.match(alt.lines[0], /^Sleep: 10,152 ft recorded$/);
-  assert.match(alt.lines[1], /^Highpoint: 10,400 ft recorded$/);
+  assert.match(alt.lines[0], /^● Sleep: 10,152 ft recorded$/);
+  assert.match(alt.lines[1], /^▲ Highpoint: 10,400 ft recorded$/);
+  // SA/CA/AA each own line + line-color swatch; altitude cap title+5.
+  const altFull = C.buildDayDetail({ date: '2026-12-13', actualSleepFt: 10152,
+    actualMaxFt: 10400, plannedSleepFt: 10152, plannedMaxFt: 14000 },
+    { today: '2026-12-17', saFt: 12888, caFt: 16888, aaFt: 4500 });
+  const capped = C.panelTooltip('altitude', { date: '2026-12-13' },
+    { altitudeDetail: altFull });
+  assert.equal(capped.lines.length, 5);
+  assert.match(capped.lines[2], /^— SA can sleep at 12,888 ft$/);
+  assert.match(capped.lines[3], /^— CA can climb to 16,888 ft$/);
+  assert.match(capped.lines[4], /^— AA 4,500 ft$/);
+  assert.deepEqual(capped.swatches.map(x => [x.shape, x.color, x.pattern]), [
+    ['circle', '#1fae6b', 'filled'], ['triangle', '#e80', 'filled'],
+    ['line', '#1fae6b', 'line'], ['line', '#8b3dff', 'line'],
+    ['line', '#5b8db8', 'line']]);
+  // Planned nodes hollow, assumed half — as drawn.
+  const fut = C.buildDayDetail({ date: '2027-01-10', plannedSleepFt: 9350,
+    plannedMaxFt: 12000 }, { today: '2026-12-17' });
+  assert.deepEqual(fut.swatches.map(x => x.pattern), ['hollow', 'hollow']);
+  assert.match(app, /s\.shape === 'triangle'/);
+  assert.match(app, /s\.shape === 'line'/);
   assert.match(C.piReliability(2.1), /unreliable|suspect/i);
   assert.match(C.piReliability(7), /reliable/i);
 });

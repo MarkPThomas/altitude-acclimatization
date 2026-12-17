@@ -44,7 +44,7 @@ test('panel tooltips max 4 lines, future heart fields —', () => {
   for (const panel of MERGED_PANELS) {
     const d = panelTooltip(panel, { date: '2026-12-14' },
       { ...ctx, altitudeDetail: { title: 'x', lines: ['a','b','c','d','e'] } });
-    assert.ok(d.lines.length <= 3, panel);
+    assert.ok(d.lines.length <= (panel === 'altitude' ? 5 : 3), panel);
   }
 });
 
@@ -114,10 +114,10 @@ test('Fremont Pass Dec12 assumed highpoint restored, dedupe vs planned-copy', as
   }
 });
 
-test('feeling: blank when empty, gaps discontinuous', async () => {
+test('feeling: no-data disclaimer when empty, gaps discontinuous', async () => {
   const { feelingRuns, feelingSeries } = await import('../chart.js');
   const chart = readFileSync(new URL('../chart.js', import.meta.url), 'utf8');
-  assert.ok(!chart.includes('No feeling check-ins'));
+  assert.ok(chart.includes('No feeling readings in this trip range yet.'));
   const dates = ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17'];
   const pts = feelingSeries([
     { date: '2026-12-14', context: 'evening', answers: { headache: 2 }, composite: 2 },
