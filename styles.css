@@ -52,7 +52,15 @@ canvas.subplot.thin{height:110px}
 #viewer-days table{border-collapse:collapse;width:100%;font-size:.88rem}
 #viewer-days th,#viewer-days td{border-bottom:1px solid #8885;padding:6px 8px;text-align:left}
 
-#layer-toggles label{display:inline-block;margin-right:14px}
+.panel-legend{margin:2px 0 6px}
+.panel-legend summary{cursor:pointer;min-height:44px;display:flex;align-items:center;
+ font-size:.9rem;font-weight:600;color:var(--mut)}
+.panel-legend .legend-grid{display:grid;gap:2px}
+.panel-legend label{display:flex;align-items:flex-start;gap:6px;margin:4px 0;
+ font-size:.92rem;color:var(--fg)}
+.panel-legend input[type=checkbox],.panel-legend input[type=radio]{
+ width:22px;height:22px;flex:none;margin-top:1px}
+.layer-toggles-clone label{display:inline-block;margin-right:14px}
 .legend-swatch{display:inline-block;width:28px;vertical-align:middle;margin:0 2px;
  border-top:var(--sww,2px) solid var(--sw,#888)}
 .legend-swatch.dashed{border-top-style:dashed}

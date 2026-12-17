@@ -268,8 +268,11 @@ const ASSUMED_SOURCE = /assumed|estimate/i;
 export function nodeKindFor(day, series, today) {
   const actualFt = series === 'sleep' ? day.actualSleepFt : day.actualMaxFt;
   const plannedFt = series === 'sleep' ? day.plannedSleepFt : day.plannedMaxFt;
-  if (actualFt != null)
-    return ASSUMED_SOURCE.test(day.source || '') ? 'assumed' : 'recorded';
+  if (actualFt != null) {
+    // Per-field provenance: Dec 12 sleep recorded, Fremont highpoint assumed.
+    const src = series === 'highpoint' ? (day.maxSource || day.source) : day.source;
+    return ASSUMED_SOURCE.test(src || '') ? 'assumed' : 'recorded';
+  }
   if (plannedFt == null) return null;
   const past = !day.date || day.date <= (today || localToday());
   return past ? 'assumed' : 'planned';
@@ -329,18 +332,19 @@ export function buildDayDetail(day, ctx = {}) {
     .filter(Boolean);
   const kindLabel = kinds.includes('recorded') ? 'recorded'
     : kinds.includes('assumed') ? 'assumed' : 'planned';
-  const field = (label, actualFt, plannedFt) => {
+  const field = (label, actualFt, plannedFt, series) => {
+    const kind = nodeKindFor(day, series, ctx.today);
     if (actualFt != null && plannedFt != null && actualFt !== plannedFt)
-      return `${label}: recorded ${fmt(actualFt)} · planned ${fmt(plannedFt)}`;
+      return `${label}: ${kind} ${fmt(actualFt)} · planned ${fmt(plannedFt)}`;
     if (actualFt != null)
-      return `${label}: ${ASSUMED_SOURCE.test(day.source || '') ? 'assumed' : 'recorded'} ${fmt(actualFt)}`;
+      return `${label}: ${kind} ${fmt(actualFt)}`;
     if (plannedFt != null)
       return `${label}: ${kindLabel === 'assumed' ? 'assumed from plan' : 'planned'} ${fmt(plannedFt)}`;
     return `${label}: –`;
   };
   const lines = [
-    field('Sleep', day.actualSleepFt, day.plannedSleepFt),
-    field('Highpoint', day.actualMaxFt, day.plannedMaxFt),
+    field('Sleep', day.actualSleepFt, day.plannedSleepFt, 'sleep'),
+    field('Highpoint', day.actualMaxFt, day.plannedMaxFt, 'highpoint'),
   ];
   if (ctx.saFt != null || ctx.caFt != null)
     lines.push(`SA can sleep at ${fmt(ctx.saFt)} · CA can climb to ${fmt(ctx.caFt)}`
@@ -612,6 +616,19 @@ export function feelingSeries(checkins, dates, opts = {}) {
   return { mode: opts.mode === 'individual' ? 'individual' : 'stacked',
     categories: enabled, points };
 }
+/** Feeling runs (Mark Dec 17): connect only neighbouring check-ins
+ *  (<= 1.5 days apart); missed check-ins break the line — discontinuous,
+ *  never a line skipping unmeasured days. Lone check-in = own run (column).
+ *  @param {{xIndex: number}[]} points */
+export function feelingRuns(points) {
+  const runs = [];
+  for (const pt of points || []) {
+    const last = runs.at(-1)?.at(-1);
+    if (last && pt.xIndex - last.xIndex <= 1.5) runs.at(-1).push(pt);
+    else runs.push([pt]);
+  }
+  return runs;
+}
 /** Aligned feeling subplot. Same left/right pads as drawTripChart so the
  *  day axis lines up; day divides + 1–5 axis; selection line at
  *  opts.selectedIndex (hover sync with altitude nodes, app.js).
@@ -643,17 +660,8 @@ export function drawFeelingChart(canvas, merged, checkins, opts = {}) {
       categories: opts.feelingCategories });
   canvas._feelingPoints = points.map(pt => ({ ...pt, x: x(pt.xIndex) }));
   canvas._feelingGeom = { pad, iw, n, dates: merged.map(r => r.date ?? null) };
-  if (!points.length) {
-    ctx.fillStyle = '#888';
-    ctx.fillText('No feeling check-ins in this trip range yet.', pad.l + 8, pad.t + ih / 2);
-  }
-  // Connect only neighbouring check-ins (<= 1.5 days apart); gaps break.
-  const runs = [];
-  for (const pt of points) {
-    const last = runs.at(-1)?.at(-1);
-    if (last && pt.xIndex - last.xIndex <= 1.5) runs.at(-1).push(pt);
-    else runs.push([pt]);
-  }
+  // No points = blank plot, no label (Mark Dec 17).
+  const runs = feelingRuns(points);
   if (mode === 'stacked') {
     for (const cat of categories) {
       ctx.fillStyle = cat.color; ctx.globalAlpha = 0.75;

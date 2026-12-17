@@ -89,3 +89,58 @@ test('feeling panel: unanswered (Garmin-seeded) check-ins do not plot as 1', asy
   ], dates).points;
   assert.deepEqual(pts.map(p => p.date), ['2026-12-15']);
 });
+
+test('Fremont Pass Dec12 assumed highpoint restored, dedupe vs planned-copy', async () => {
+  const { mergePlannedActual } = await import('../trips.js');
+  const { dayNodes, nodeKindFor, buildDayDetail } = await import('../chart.js');
+  const { SEED_ACTUAL_DAYS } = await import('../seed-actuals.js');
+  const planned = [{ date: '2026-12-12', label: 'Leadville', sleepFt: 10152, maxFt: 10152, kind: 'planned' }];
+  const plannedCopy = { date: '2026-12-12', sleepFt: 10152, maxFt: 10152, kind: 'actual', source: 'workbook' };
+  const seed = SEED_ACTUAL_DAYS.find(d => d.date === '2026-12-12');
+  for (const actual of [[seed], [plannedCopy, seed], [seed, plannedCopy]]) {
+    const [day] = mergePlannedActual(planned, actual);
+    assert.equal(day.actualMaxFt, 11318);
+    assert.equal(nodeKindFor(day, 'highpoint', '2026-12-17'), 'assumed');
+    assert.equal(nodeKindFor(day, 'sleep', '2026-12-17'), 'recorded');
+    const node = dayNodes([day], { today: '2026-12-17' })
+      .find(n => n.series === 'highpoint' && n.primary);
+    assert.deepEqual([node.valueFt, node.kind], [11318, 'assumed']);
+    assert.match(buildDayDetail(day, { today: '2026-12-17' }).lines[1],
+      /Highpoint: assumed 11,318 ft · planned 10,152 ft/);
+  }
+});
+
+test('feeling: blank when empty, gaps discontinuous', async () => {
+  const { feelingRuns, feelingSeries } = await import('../chart.js');
+  const chart = readFileSync(new URL('../chart.js', import.meta.url), 'utf8');
+  assert.ok(!chart.includes('No feeling check-ins'));
+  const dates = ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17'];
+  const pts = feelingSeries([
+    { date: '2026-12-14', context: 'evening', answers: { headache: 2 }, composite: 2 },
+    { date: '2026-12-15', context: 'morning', answers: { headache: 3 }, composite: 3 },
+    { date: '2026-12-17', context: 'morning', answers: { headache: 2 }, composite: 2 },
+  ], dates).points;
+  assert.deepEqual(feelingRuns(pts).map(r => r.map(p => p.date)),
+    [['2026-12-14', '2026-12-15'], ['2026-12-17']]);
+  assert.deepEqual(feelingRuns([]), []);
+});
+
+test('per-panel accordion legends with descriptions + checkboxes', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(!html.includes('id="layer-toggles"'));
+  for (const panel of ['altitude', 'spo2-hrv', 'strain', 'feeling']) {
+    assert.match(html, new RegExp(`<details class="panel-legend" data-panel-legend="${panel}"><summary>`));
+  }
+  // Each legend sits with its panel (before its canvas), feeling controls inside.
+  const pos = x => html.indexOf(x);
+  assert.ok(pos('data-panel-legend="altitude"') < pos('id="trip-chart"'));
+  assert.ok(pos('data-panel-legend="spo2-hrv"') < pos('id="spo2-chart"'));
+  assert.ok(pos('data-panel-legend="strain"') < pos('id="strain-chart"'));
+  assert.ok(pos('data-panel-legend="feeling"') < pos('id="feeling-categories"'));
+  assert.ok(pos('id="feeling-categories"') < pos('id="feeling-chart"'));
+  for (const layer of ['sa', 'ca', 'sleep', 'highpoint', 'planned', 'aa', 'spo2', 'watch', 'symptoms'])
+    assert.match(html, new RegExp(`data-layer="${layer}"[^>]*>[\\s\\S]{0,300}<strong>`));
+  assert.match(html, /Fremont Pass/);
+  const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+  assert.match(css, /\.panel-legend summary\{[^}]*min-height:44px/);
+});

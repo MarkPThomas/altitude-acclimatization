@@ -809,7 +809,8 @@
      "sleepFt": 10152,
      "maxFt": 11318,
      "source": "seed-recorded",
-     "notes": "Drove Denver to Leadville; highpoint Fremont Pass (~11,318 ft). First Leadville night."
+     "notes": "Drove Denver to Leadville; highpoint Fremont Pass (~11,318 ft). First Leadville night.",
+     "maxSource": "seed-assumed"
     },
     {
      "id": "seed-actual-2026-12-13",

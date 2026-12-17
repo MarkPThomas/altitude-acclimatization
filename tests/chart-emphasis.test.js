@@ -20,7 +20,6 @@ test('legend order SA, CA, sleep/highpoint, AA last; AA toggle checked', () => {
     'data-layer="sleep"', 'data-layer="aa"'].map(x => trip.indexOf(x));
   assert.ok(order.every(v => v >= 0));
   assert.deepEqual([...order].sort((a, b) => a - b), order);
-  assert.match(html, /id="show-sa" data-layer="sa" checked/);
-  assert.match(html, /id="show-ca" data-layer="ca" checked/);
-  assert.match(html, /id="show-aa" data-layer="aa" checked/);
+  for (const k of ['sa', 'ca', 'aa'])
+    assert.match(html, new RegExp(`data-layer="${k}" checked`));
 });

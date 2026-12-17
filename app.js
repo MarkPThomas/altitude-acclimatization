@@ -45,8 +45,9 @@ function syncLayerInputs() {
 }
 // Same layer control repeated under each chart (Current + Viewer):
 // clones share data-layer, syncLayerInputs keeps every copy in step.
+// Viewer clone = altitude panel legend (same data-layer control).
 document.querySelectorAll('.layer-toggles-clone').forEach(el => {
-  el.innerHTML = document.querySelector('#layer-toggles').innerHTML
+  el.innerHTML = document.querySelector('[data-panel-legend="altitude"] .legend-grid').innerHTML
     .replace(/ id="[^"]*"/g, '');
 });
 async function persistGraphPrefs() {

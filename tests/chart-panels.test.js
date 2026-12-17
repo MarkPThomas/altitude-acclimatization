@@ -36,7 +36,7 @@ test('legend swatches: every layer, color/thickness/pattern/marker', () => {
   for (const l of LAYERS)
     assert.ok(html.includes(`data-swatch="${l.key}"`), `swatch in legend: ${l.key}`);
   assert.ok(html.includes('id="spo2-chart"'));
-  assert.ok(html.includes('HRV + resting-HR strain')); assert.ok(!html.includes('watch-chart'));
+  assert.ok(html.includes('Resting-HR strain')); assert.ok(!html.includes('watch-chart'));
 });
 
 test('day line x === tick x for every day', () => {

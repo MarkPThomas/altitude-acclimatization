@@ -175,6 +175,7 @@ export const SEED_ACTUAL_DAYS = [
   "sleepFt": 10152,
   "maxFt": 11318,
   "source": "seed-recorded",
+  "maxSource": "seed-assumed",
   "notes": "Drove Denver to Leadville; highpoint Fremont Pass (~11,318 ft). First Leadville night."
  },
  {
@@ -229,6 +230,7 @@ export function seedActualsToApply(existingActual = []) {
     if (!cur) return true;
     if (cur.id !== seed.id) return false; // Mark's own log wins
     return cur.sleepFt !== seed.sleepFt || cur.maxFt !== seed.maxFt ||
-      cur.label !== seed.label || cur.source !== seed.source || cur.notes !== seed.notes;
+      cur.label !== seed.label || cur.source !== seed.source ||
+      (cur.maxSource || null) !== (seed.maxSource || null) || cur.notes !== seed.notes;
   });
 }

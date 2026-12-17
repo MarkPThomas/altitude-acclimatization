@@ -57,11 +57,18 @@ export function mergePlannedActual(planned = [], actual = []) {
   const byKey = new Map();
   for (const d of planned) byKey.set(key(d), { key: key(d), date: d.date || null,
     dayIndex: d.dayIndex ?? null, label: d.label || '', planned: d, actual: null });
+  // Duplicate actuals for one date (stale planned-copy vs seed vs manual):
+  // highest provenance wins deterministically, never last-write order —
+  // a planned-copy row must not shadow the Fremont Pass seed (Dec 17).
+  const rank = d => /manual|garmin|phone/i.test(d.source || '') ? 3
+    : /recorded/i.test(d.source || '') ? 2
+    : /assumed|estimate/i.test(d.source || '') ? 1 : 0;
   for (const d of actual) {
     const k = key(d);
     if (!byKey.has(k)) byKey.set(k, { key: k, date: d.date || null,
       dayIndex: d.dayIndex ?? null, label: d.label || '', planned: null, actual: null });
-    byKey.get(k).actual = d;
+    const cur = byKey.get(k).actual;
+    if (!cur || rank(d) >= rank(cur)) byKey.get(k).actual = d;
     if (d.label) byKey.get(k).label = d.label;
   }
   const rows = [...byKey.values()].sort((a, b) =>
@@ -75,6 +82,7 @@ export function mergePlannedActual(planned = [], actual = []) {
       sleepFt: eff?.sleepFt ?? null, maxFt: eff?.maxFt ?? eff?.sleepFt ?? null,
       exertion: eff?.exertion ?? 1, hours: eff?.hours ?? 8,
       source: r.actual?.source || (r.planned ? 'planned' : null),
+      maxSource: r.actual?.maxSource || null,
       hasActual: !!r.actual };
   });
 }
