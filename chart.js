@@ -1082,6 +1082,31 @@ export function limitTooltip(detail, maxLines) {
 export function tooltipSwatch(shape, color, pattern = 'filled', extra) {
   return { shape, color, pattern, ...(extra || {}) };
 }
+/** Tooltip placement (Mark, Dec 17): prefer right of the slice; when
+ *  the right side runs out of room, flip to the left of the slice
+ *  instead of clamping against the right edge over the graph/slice.
+ *  anchorX = slice x in canvas coords. If neither side fits whole
+ *  (narrow phone), use the roomier side, clamped inside. */
+export function tooltipLeft(anchorX, tipWidth, width, gap = 14) {
+  const maxLeft = Math.max(0, width - tipWidth - 4);
+  const right = anchorX + gap;
+  if (right <= maxLeft) return right;
+  const left = anchorX - gap - tipWidth;
+  if (left >= 0) return left;
+  return Math.max(0, Math.min(
+    (width - anchorX) >= anchorX ? right : left, maxLeft));
+}
+/** Vertical twin: prefer above the cursor; flip below when the top
+ *  runs out of room instead of clamping over the cursor/slice. */
+export function tooltipTop(anchorY, tipHeight, height, gap = 12) {
+  const maxTop = Math.max(0, height - tipHeight - 4);
+  const above = anchorY - gap - tipHeight;
+  if (above >= 0) return Math.min(above, maxTop);
+  const below = anchorY + gap + 2;
+  if (below <= maxTop) return below;
+  return Math.max(0, Math.min(
+    (height - anchorY) >= anchorY ? below : above, maxTop));
+}
 /** Resting-HR baseline = median of recorded RHR in range (own baseline,
  *  not population). Strain: amber at +4 bpm, red at >= +8 (gDoc). */
 export function rhrBaseline(points) {

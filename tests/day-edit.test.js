@@ -75,7 +75,7 @@ test('form fields + pin fills / unpin empties wiring present', () => {
   assert.match(app, /function unpin\(\) \{[^}]*clearDayForm\(\)/);
   assert.match(app, /applyDayEditGraph\(\{ date: f\.date/);
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /altitude-app-v95/);
+  assert.match(sw, /altitude-app-v96/);
   assert.match(sw, /day-edit\.js/);
 });
 
