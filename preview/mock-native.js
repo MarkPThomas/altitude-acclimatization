@@ -12,6 +12,18 @@
     <button id="mn-notif">Test notification</button>
     <span id="mn-log" aria-live="polite"></span>`;
   document.body.appendChild(bar);
+  // Fixed bar must not hide page bottom (Mark Dec 17): reserve exactly its
+  // height as body bottom padding so content scrolls clear of it, and set
+  // scroll-padding so scrollIntoView/focus land above it too. Bar wraps to
+  // 2+ rows on narrow screens, so track its real height, not a constant.
+  const syncBarSpace = () => {
+    const h = bar.offsetHeight;
+    document.body.style.paddingBottom = h + 'px';
+    document.documentElement.style.scrollPaddingBottom = (h + 8) + 'px';
+  };
+  syncBarSpace();
+  if (window.ResizeObserver) new ResizeObserver(syncBarSpace).observe(bar);
+  window.addEventListener('resize', syncBarSpace);
   const log = (m) => { bar.querySelector('#mn-log').textContent = m; };
   function snapshot(src) {
     const alt = +bar.querySelector('#mn-alt').value;
