@@ -71,7 +71,10 @@ canvas.subplot.thin{height:110px}
 .panel-legend[data-panel-legend="altitude"] input[type=checkbox]{margin-top:0}
 .panel-legend input[type=checkbox],.panel-legend input[type=radio]{
  width:22px;height:22px;flex:none;margin-top:1px}
-.layer-toggles-clone label{display:inline-block;margin-right:14px}
+.viewer-legend{margin-top:8px;display:grid;gap:4px}
+.viewer-legend-row{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center}
+.viewer-legend label{display:inline-flex;align-items:center;gap:6px;font-size:.92rem;color:var(--fg)}
+.viewer-legend input[type=checkbox]{width:22px;height:22px;flex:none}
 .legend-swatch{display:inline-block;width:28px;vertical-align:middle;margin:0 2px;
  border-top:var(--sww,2px) solid var(--sw,#888)}
 .legend-swatch.dashed{border-top-style:dashed}

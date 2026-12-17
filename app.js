@@ -52,13 +52,9 @@ if (!localStorage.getItem('altitude-aa-default-on')) {
 function syncLayerInputs() {
   document.querySelectorAll('[data-layer]').forEach(el => { el.checked = !!layers[el.dataset.layer]; });
 }
-// Same layer control repeated under each chart (Current + Viewer):
-// clones share data-layer, syncLayerInputs keeps every copy in step.
-// Viewer clone = altitude panel legend (same data-layer control).
-document.querySelectorAll('.layer-toggles-clone').forEach(el => {
-  el.innerHTML = document.querySelector('[data-panel-legend="altitude"] .legend-grid').innerHTML
-    .replace(/ id="[^"]*"/g, '');
-});
+// Viewer legend is static grouped markup (points row / derived row,
+// one style per curve — Mark, Dec 17); its checkboxes share data-layer
+// with Current Trip, syncLayerInputs keeps every copy in step.
 async function persistGraphPrefs() {
   localStorage.setItem('altitude-layers', JSON.stringify(layers));
   if (currentTripId) localStorage.setItem('altitude-trip-id', currentTripId);

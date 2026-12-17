@@ -325,7 +325,10 @@ export function dayNodes(merged, opts = {}) {
       const instanceFt = series === 'sleep'
         ? (day.instanceSleepFt ?? actualFt ?? plannedFt)
         : (day.instanceMaxFt ?? actualFt ?? plannedFt);
-      nodes.push({ index, date: day.date ?? null, series, kind,
+      nodes.push({ index, date: day.date ?? null, series,
+        // Viewer (solidLines): one style per curve, no recorded/
+        // assumed/planned node variants (Mark, Dec 17).
+        kind: opts.solidLines ? 'recorded' : kind,
         valueFt: instanceFt, plannedFt, actualFt,
         source: day.source ?? null, label: day.label || '', primary: true });
     }
@@ -357,7 +360,8 @@ export function buildDayDetail(day, ctx = {}) {
   const fmt = v => formatAltitudeFt(v, ctx.units);
   const kinds = ['sleep', 'highpoint'].map(s2 => nodeKindFor(day, s2, ctx.today))
     .filter(Boolean);
-  const kindLabel = kinds.includes('recorded') ? 'recorded'
+  const uniform = !!ctx.solidLines; // Viewer: no provenance variants
+  const kindLabel = uniform ? '' : kinds.includes('recorded') ? 'recorded'
     : kinds.includes('assumed') ? 'assumed' : 'planned';
   const field = (label, actualFt, plannedFt, series) => {
     const kind = nodeKindFor(day, series, ctx.today);
@@ -371,10 +375,11 @@ export function buildDayDetail(day, ctx = {}) {
     const swatch = instanceFt == null
       ? tooltipSwatch(NODE_STYLE[series].shape, '#888', 'hollow')
       : tooltipSwatch(NODE_STYLE[series].shape, NODE_STYLE[series].color,
-          kind === 'recorded' ? 'filled' : kind === 'assumed' ? 'half' : 'hollow');
+          uniform || kind === 'recorded' ? 'filled' : kind === 'assumed' ? 'half' : 'hollow');
     if (instanceFt == null) return { line: `${glyph} ${label}: –`, swatch };
     // Altitude THEN source (Mark, Dec 17): "10,152 ft recorded".
-    return { line: `${glyph} ${label}: ${fmt(instanceFt)} ${kind === 'assumed' && actualFt == null
+    return { line: uniform ? `${glyph} ${label}: ${fmt(instanceFt)}`
+      : `${glyph} ${label}: ${fmt(instanceFt)} ${kind === 'assumed' && actualFt == null
       ? 'assumed from plan' : kind}`, swatch };
   };
   const sleepF = field('Sleep', day.actualSleepFt, day.plannedSleepFt, 'sleep');
@@ -390,7 +395,7 @@ export function buildDayDetail(day, ctx = {}) {
   if (ctx.caFt != null) derived('ca', `CA can climb to ${fmt(ctx.caFt)}`);
   if (ctx.aaFt != null) derived('aa', `AA ${fmt(ctx.aaFt)}`);
   const pushPlain = t => { lines.push(t); swatches.push(null); };
-  if (day.source) pushPlain(`Source: ${day.source}`);
+  if (day.source && !uniform) pushPlain(`Source: ${day.source}`);
   const notes = [day.actual?.notes, day.planned?.notes].filter(Boolean);
   for (const n of [...new Set(notes)]) pushPlain(`Note: ${n}`);
   const dayEntries = (ctx.entries || []).filter(e => day.date
@@ -407,10 +412,10 @@ export function buildDayDetail(day, ctx = {}) {
   for (const c of dayCheckins)
     pushPlain(`Feeling ${c.context}: composite ${c.composite?.toFixed(1) ?? '–'}/5`
       + `${c.note ? ' · ' + c.note : ''}`);
-  if (!dayEntries.length && !dayCheckins.length && kindLabel !== 'planned')
+  if (!uniform && !dayEntries.length && !dayCheckins.length && kindLabel !== 'planned')
     pushPlain('No SpO2 or check-in recorded that day.');
   return { title: `${day.date || ('Day ' + ((day.dayIndex ?? day.index) + 1))}`
-      + `${day.label ? ' — ' + day.label : ''} · ${kindLabel}`,
+      + `${day.label ? ' — ' + day.label : ''}${kindLabel ? ' · ' + kindLabel : ''}`,
     kindLabel, lines, swatches, maxLines: 6 };
 }
 /** Draw one day node: circle = sleep, triangle = highpoint;
@@ -574,7 +579,7 @@ function attachNodeQuery(canvas, merged, x, y, opts, modelCtx) {
   canvas._dayNodes = nodes;
   canvas._dayDetails = merged.map((day, i) => buildDayDetail(day,
     { entries: opts.entries, checkins: opts.checkins, units: opts.units,
-      today: opts.today, ...modelCtx(i) }));
+      today: opts.today, solidLines: opts.solidLines, ...modelCtx(i) }));
   return nodes;
 }
 function drawNodes(ctx, nodes, selectedIndex) {

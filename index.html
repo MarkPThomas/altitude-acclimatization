@@ -151,7 +151,17 @@ same times.</p>
 <button id="viewer-make-current" class="secondary">Start as Current Trip (copy)</button>
 <div class="chart-wrap"><canvas id="viewer-chart" tabindex="0" aria-label="Trip viewer chart. Hover or tap a day node to query it."></canvas>
 <div class="node-tooltip" id="viewer-tooltip" role="tooltip" hidden></div></div>
-<div class="layer-toggles-clone" role="group" aria-label="Altitudes legend (same control)"></div>
+<div class="viewer-legend" role="group" aria-label="Altitudes legend">
+<div class="viewer-legend-row" data-viewer-legend="points">
+<label><input type="checkbox" data-layer="sleep" checked style="width:auto"> <span class="legend-swatch" style="--sw:#1fae6b;--sww:2.25px" aria-hidden="true"></span><span class="sample filled-circle" style="--c:#1fae6b" aria-hidden="true"></span> <strong>Sleep</strong></label>
+<label><input type="checkbox" data-layer="highpoint" checked style="width:auto"> <span class="legend-swatch" style="--sw:#e80;--sww:2.5px" aria-hidden="true"></span><svg class="sample filled-triangle" viewBox="-7 -7 14 13" aria-hidden="true"><polygon points="0,-6 6,5 -6,5" fill="#e80" stroke="#101418" stroke-width="1"/></svg> <strong>Highpoint</strong></label>
+</div>
+<div class="viewer-legend-row" data-viewer-legend="derived">
+<label><input type="checkbox" data-layer="sa" checked style="width:auto"> <span class="legend-swatch" style="--sw:#1fae6b;--sww:3.5px" aria-hidden="true"></span><strong>SA — sleeping allowance</strong> <span class="mut">can sleep at</span></label>
+<label><input type="checkbox" data-layer="ca" checked style="width:auto"> <span class="legend-swatch" style="--sw:#8b3dff;--sww:3.5px" aria-hidden="true"></span><strong>CA — climbing allowance</strong> <span class="mut">can climb to</span></label>
+<label><input type="checkbox" data-layer="aa" checked style="width:auto"> <span class="legend-swatch" style="--sw:#5b8db8;--sww:2.5px" aria-hidden="true"></span><strong>AA — acclimatization altitude</strong> <span class="mut">effective</span></label>
+</div>
+</div>
 </section>
 
 <section class="card" data-tab-panel="builder" hidden><h2>Trip Builder</h2>
