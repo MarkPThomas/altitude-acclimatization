@@ -12,8 +12,8 @@ for (let d = new Date(2026, 11, 11); d <= new Date(2027, 0, 24); d.setDate(d.get
 test('merged order Altitude/SpO2+HRV/strain/Feeling in HTML', () => {
   assert.deepEqual(MERGED_PANELS, ['altitude', 'spo2-hrv', 'strain', 'feeling']);
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const order = ['1 · Altitude', '2 · SpO2 + HRV', '3 · Resting-HR strain',
-    '4 · Feeling'].map(x => html.indexOf(x));
+  const order = ['1 - Altitudes', '2 - SpO2 + HRV', '3 - Resting-HR strain',
+    '4 - Feeling'].map(x => html.indexOf(x));
   assert.ok(order.every((v, i) => v >= 0 && (i === 0 || v > order[i - 1])));
   assert.ok(html.includes('id="strain-chart" class="subplot thin"'));
 });
@@ -62,12 +62,13 @@ test('hover snap all panels, click pin/unpin, dashed vs solid', () => {
   assert.ok(!spo2Fn.includes('pulse-hr') && !spo2Fn.includes('resting-hr'));
 });
 
-test('Dec17 tweaks: HRV title left, feeling label, repeated date ticks', () => {
+test('Dec17 tweaks: HRV right-justified, sloped dates, repeated ticks', () => {
   const chart = readFileSync(new URL('../chart.js', import.meta.url), 'utf8');
   const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
-  // HRV title beside SpO2 title, not anchored to right edge.
-  assert.match(chart, /titleX = pad\.l \+ ctx\.measureText\(spo2Title\)\.width \+ 24/);
-  assert.ok(!chart.includes("W - pad.r - 110"));
+  // HRV label right-justified to right-axis values; dates slope 45°.
+  assert.match(chart, /valuesRight - ctx\.measureText\(hrvTitle\)\.width/);
+  assert.match(chart, /DATE_LABEL_ANGLE = Math\.PI \/ 4/);
+  assert.match(chart, /ctx\.rotate\(DATE_LABEL_ANGLE\)/);
   // Feeling panel: own label, centered scale note, no Altitude (ft).
   const feelingFn = chart.slice(chart.indexOf('export function drawFeelingChart'),
     chart.indexOf('function drawSelectionLine'));
@@ -139,8 +140,10 @@ test('per-panel accordion legends with descriptions + checkboxes', () => {
   assert.ok(pos('data-panel-legend="feeling"') < pos('id="feeling-categories"'));
   assert.ok(pos('id="feeling-categories"') < pos('id="feeling-chart"'));
   for (const layer of ['sa', 'ca', 'sleep', 'highpoint', 'planned', 'aa', 'spo2', 'watch', 'symptoms'])
-    assert.match(html, new RegExp(`data-layer="${layer}"[^>]*>[\\s\\S]{0,300}<strong>`));
-  assert.match(html, /Fremont Pass/);
+    assert.match(html, new RegExp(`data-layer="${layer}"[^>]*>[\\s\\S]{0,600}<strong>`));
+  for (const cls of ['filled-circle','half-circle','hollow-circle','filled-triangle','half-triangle','x-mark','filled-diamond'])
+    assert.ok(html.includes(`sample ${cls}`), cls);
+  assert.ok(html.includes('--c:#f59e0b') && html.includes('--c:#ef4444')); // amber/red samples
   const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
   assert.match(css, /\.panel-legend summary\{[^}]*min-height:44px/);
 });

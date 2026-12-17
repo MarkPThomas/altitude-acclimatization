@@ -58,7 +58,7 @@ export const LAYER_SWATCHES = {
   aa: { color: '#5b8db8', width: 1.25, dash: [], alpha: 0.45, marker: null },
   spo2: { color: '#2a7', width: 2, dash: [], alpha: 1, marker: 'context' },
   symptoms: { color: '#ff6b6b', width: 2, dash: [], alpha: 0.8, marker: 'area' },
-  watch: { color: '#e8b13a', width: 2, dash: [], alpha: 1, marker: 'circle-filled' },
+  watch: { color: '#e8b13a', width: 2, dash: [], alpha: 1, marker: 'diamond-filled' },
 };
 /** Altitude axis range (Mark, Dec 15): min is ALWAYS 0 unless negative
  *  data is given (rare, below sea level), then extend below to a round
@@ -443,7 +443,10 @@ function drawAxisLegends(ctx, pad, W, opts = {}) {
 }
 /** Vertical current-day line; its intersection with the day axis
  *  highlights that date (boxed label on the axis). */
-export const TODAY_LABEL = { dateLabelBaseline: 22, boxY: 28, boxH: 15, textBaseline: 40 };
+export const TODAY_LABEL = { dateLabelBaseline: 22, boxY: 38, boxH: 15, textBaseline: 50 };
+/** Date labels slope 45° down-right (Mark Dec 17): no overlap, no extra
+ *  vertical spacing — same bottom pad, labels anchored at tick x. */
+export const DATE_LABEL_ANGLE = Math.PI / 4;
 /** Slider geometry shared by canvas selection line + DOM overlay handle. */
 export function daySliderX(index, n, padL, iw) {
   return padL + iw * (n <= 1 ? 0.5 : index / (n - 1));
@@ -535,7 +538,7 @@ function drawNodes(ctx, nodes, selectedIndex) {
  *  @param {{today?: string}} [opts] @returns {void} */
 function drawDayDivides(ctx, dates, x, pad, iw, ih, opts = {}) {
   const showDates = opts.showDateAxis !== false;
-  const divides = dayDivides(dates, { plotWidth: iw, today: opts.today || localToday() });
+  const divides = dayDivides(dates, { plotWidth: iw, labelWidth: 34, today: opts.today || localToday() });
   const baseY = pad.t + ih;
   ctx.font = '11px system-ui';
   for (const d of divides) {
@@ -551,9 +554,11 @@ function drawDayDivides(ctx, dates, x, pad, iw, ih, opts = {}) {
     ctx.lineTo(x(d.tickIndex), baseY + (d.major ? 8 : 4)); ctx.stroke(); }
     if (showDates && d.label) {
       ctx.globalAlpha = 1; ctx.fillStyle = '#888';
-      const tw = ctx.measureText(d.label).width;
-      const lx = Math.min(Math.max(x(d.index) - tw / 2, pad.l), pad.l + iw - tw);
-      ctx.fillText(d.label, lx, baseY + 22);
+      ctx.save();
+      ctx.translate(x(d.index), baseY + 12);
+      ctx.rotate(DATE_LABEL_ANGLE); // 45° down-right from the tick
+      ctx.fillText(d.label, 0, 0);
+      ctx.restore();
     }
   }
   ctx.globalAlpha = 0.6; ctx.strokeStyle = '#888'; ctx.lineWidth = 1;
@@ -994,7 +999,7 @@ export function drawStrainChart(canvas, merged, entries, opts = {}) {
     ctx.fillStyle = '#e80'; ctx.fillText(String(Math.round(v)), pad.l - 30, y(v) + 3);
   }
   ctx.font = 'bold 11px system-ui'; ctx.fillStyle = '#e80';
-  ctx.fillText(`Resting HR bpm${baseline != null ? ` · baseline ${Math.round(baseline)} · amber +4 · red +8` : ''}`, pad.l, 14);
+  ctx.fillText(`Resting HR bpm${baseline != null ? ` · baseline ${Math.round(baseline)}` : ''}`, pad.l, 14);
   ctx.font = '11px system-ui';
   drawDayDivides(ctx, dates, x, pad, iw, ih, opts);
   drawTodayLine(ctx, dates, x, pad, ih, { ...opts, plotWidth: iw });
@@ -1057,14 +1062,16 @@ export function drawSpo2Chart(canvas, merged, entries, opts = {}) {
     ctx.fillStyle = '#e8b13a'; ctx.fillText(String(Math.round(vv)), W - pad.r + 8, yHrv(vv) + 3);
   }
   ctx.font = 'bold 11px system-ui';
-  let titleX = pad.l;
   if (showSpo2) { ctx.fillStyle = '#2a7';
-    const spo2Title = `SpO2 % (${range.min}–100) · filled PI≥3% · red ✕ PI<3%`;
-    ctx.fillText(spo2Title, pad.l, 14);
-    titleX = pad.l + ctx.measureText(spo2Title).width + 24; }
+    ctx.fillText(`SpO2 % (${range.min}–100)`, pad.l, 14); }
   if (showWatch) { ctx.fillStyle = '#e8b13a';
-    // HRV title shifted left beside SpO2 (Mark Dec 17), freeing right side.
-    ctx.fillText('HRV ms ◆ (color = RHR strain)', titleX, 14); }
+    // HRV label right-justified (Mark Dec 17): its right edge aligns with
+    // the right edge of the HRV axis values (drawn at W-pad.r+8).
+    const hrvTitle = 'HRV ms ◆';
+    const valuesRight = W - pad.r + 8
+      + Math.max(...[0,1,2,3,4].map(i => ctx.measureText(String(Math.round(
+        hrvRange.min + (hrvRange.max - hrvRange.min) * i / 4))).width));
+    ctx.fillText(hrvTitle, valuesRight - ctx.measureText(hrvTitle).width, 14); }
   ctx.font = '11px system-ui';
   drawDayDivides(ctx, dates, x, pad, iw, ih, opts);
   drawTodayLine(ctx, dates, x, pad, ih, { ...opts, plotWidth: iw });

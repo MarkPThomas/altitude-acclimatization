@@ -81,3 +81,22 @@ canvas.subplot.thin{height:110px}
 .trip-picker{display:flex;gap:.5rem;align-items:end}.trip-picker select{flex:1}
 
 button:disabled{opacity:.45;cursor:not-allowed}
+
+/* Legend pattern samples (Mark Dec 17): actual shape/color/fill, not words. */
+.legend-samples{display:inline-flex;gap:5px;align-items:center;vertical-align:middle}
+.sample{width:13px;height:13px;display:inline-block;flex:none;position:relative}
+.sample.filled-circle{border-radius:50%;background:var(--c)}
+.sample.hollow-circle{border-radius:50%;border:2px solid var(--c);box-sizing:border-box}
+.sample.half-circle{border-radius:50%;border:2px solid var(--c);box-sizing:border-box;
+ background:linear-gradient(to right,var(--c) 50%,transparent 50%)}
+.sample.filled-square{background:var(--c)}
+.sample.filled-diamond{background:var(--c);transform:rotate(45deg) scale(.82)}
+.sample.filled-triangle{background:var(--c);clip-path:polygon(50% 0,100% 100%,0 100%)}
+.sample.half-triangle{clip-path:polygon(50% 0,100% 100%,0 100%);
+ background:linear-gradient(to right,var(--c) 50%,#8886 50%)}
+.sample.hollow-triangle{clip-path:polygon(50% 0,100% 100%,0 100%);background:#8886;
+ box-shadow:inset 0 0 0 2px var(--c)}
+.sample.x-mark::before,.sample.x-mark::after{content:"";position:absolute;left:6px;top:0;
+ width:2px;height:13px;background:var(--c)}
+.sample.x-mark::before{transform:rotate(45deg)}
+.sample.x-mark::after{transform:rotate(-45deg)}
