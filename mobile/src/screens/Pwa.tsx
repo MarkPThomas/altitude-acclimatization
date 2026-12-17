@@ -1,25 +1,30 @@
-// Canonical PWA UI in a WebView — the phone shows exactly the browser
-// product (Current Trip / Trip Viewer / Trip Builder / Log / Settings).
-// Native Today/Track captures are bridged into the PWA store on load and
-// whenever this tab becomes active again.
-import React, { useCallback, useEffect, useRef } from 'react';
+// Canonical PWA UI in a WebView — exactly the browser product
+// (Current Trip / Trip Viewer / Trip Builder / Log / Settings),
+// bundled offline as one inline script. Load errors surface with a
+// retry instead of a silent error page.
+import React, { useRef, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { PWA_HTML } from '../pwaHtml.ts';
-import { listCheckins, listSnapshots, listSpo2 } from '../db.ts';
 
-export default function Pwa({ active }: { active: boolean }) {
+export default function Pwa() {
   const ref = useRef<WebView>(null);
-  const sendBridge = useCallback(async () => {
-    try {
-      const [checkins, snapshots, spo2] = await Promise.all([
-        listCheckins(500), listSnapshots(5000), listSpo2(500),
-      ]);
-      const payload = JSON.stringify({ checkins, snapshots, spo2 });
-      ref.current?.injectJavaScript(
-        `window.__nativeBridge && window.__nativeBridge(${payload}); true;`);
-    } catch { /* PWA still works standalone */ }
-  }, []);
-  useEffect(() => { if (active) sendBridge(); }, [active, sendBridge]);
+  const [error, setError] = useState('');
+  if (error) {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center',
+        padding: 24, gap: 16 }}>
+        <Text style={{ color: '#e8ecef', fontSize: 16, textAlign: 'center' }}>
+          {`The app page failed to load.\n${error}`}
+        </Text>
+        <Pressable onPress={() => setError('')}
+          style={{ backgroundColor: '#2277cc', borderRadius: 8,
+            paddingHorizontal: 20, paddingVertical: 12 }}>
+          <Text style={{ color: '#fff', fontSize: 16 }}>Retry</Text>
+        </Pressable>
+      </View>
+    );
+  }
   return (
     <WebView
       ref={ref}
@@ -29,7 +34,8 @@ export default function Pwa({ active }: { active: boolean }) {
       domStorageEnabled
       allowFileAccess
       setSupportMultipleWindows={false}
-      onLoadEnd={sendBridge}
+      onError={e => setError(e.nativeEvent.description || 'WebView error')}
+      onHttpError={e => setError(`HTTP ${e.nativeEvent.statusCode}`)}
       style={{ flex: 1 }}
     />
   );

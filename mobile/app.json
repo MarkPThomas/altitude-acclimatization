@@ -5,49 +5,17 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0e1d3e"
       },
-      "package": "com.markpthomas.altitude",
-      "permissions": [
-        "ACCESS_FINE_LOCATION",
-        "ACCESS_BACKGROUND_LOCATION",
-        "FOREGROUND_SERVICE",
-        "FOREGROUND_SERVICE_LOCATION",
-        "POST_NOTIFICATIONS"
-      ]
+      "package": "com.markpthomas.altitude"
     },
     "extra": {
       "offlineFirst": true
     },
     "ios": {
       "bundleIdentifier": "com.markpthomas.altitude",
-      "infoPlist": {
-        "NSLocationAlwaysAndWhenInUseUsageDescription": "Capture a brief altitude snapshot in the background at scheduled times (morning/midday/evening) and during an optional activity session, so sleep altitude and day max are logged without continuous recording.",
-        "NSLocationWhenInUseUsageDescription": "Capture altitude snapshots (scheduled, check-in, or highpoint) and record an optional activity session, so sleep altitude and day max are logged automatically.",
-        "UIBackgroundModes": [
-          "location"
-        ]
-      },
       "supportsTablet": false
     },
     "name": "Altitude Acclimatization",
     "orientation": "default",
-    "plugins": [
-      [
-        "expo-location",
-        {
-          "isAndroidBackgroundLocationEnabled": true,
-          "isAndroidForegroundServiceEnabled": true,
-          "locationAlwaysAndWhenInUsePermission": "Capture a brief altitude snapshot in the background at scheduled times (morning/midday/evening) and during an optional activity session, so sleep altitude and day max are logged without continuous recording.",
-          "locationWhenInUsePermission": "Capture altitude snapshots (scheduled, check-in, or highpoint) and record an optional activity session, so sleep altitude and day max are logged automatically."
-        }
-      ],
-      "expo-sqlite",
-      [
-        "expo-notifications",
-        {
-          "color": "#0b1d2a"
-        }
-      ]
-    ],
     "scheme": "altitude-acclimatization",
     "slug": "altitude-acclimatization",
     "splash": {
