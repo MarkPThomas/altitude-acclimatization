@@ -79,3 +79,13 @@ test('Dec17 tweaks: HRV title left, feeling label, repeated date ticks', () => {
   assert.match(app, /showTodayLabel: false/);
   assert.match(chart, /opts\.showTodayLabel === false/);
 });
+
+test('feeling panel: unanswered (Garmin-seeded) check-ins do not plot as 1', async () => {
+  const { feelingSeries } = await import('../chart.js');
+  const dates = ['2026-12-14', '2026-12-15'];
+  const pts = feelingSeries([
+    { date: '2026-12-14', context: 'morning', answers: {}, composite: null },
+    { date: '2026-12-15', context: 'evening', answers: { headache: 3 }, composite: 3 },
+  ], dates).points;
+  assert.deepEqual(pts.map(p => p.date), ['2026-12-15']);
+});

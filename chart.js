@@ -583,7 +583,10 @@ export function feelingSeries(checkins, dates, opts = {}) {
   const enabled = FEELING_CATEGORIES.filter(c => opts.categories?.[c.key] !== false);
   const dateIndex = new Map(dates.map((d, i) => [d, i]));
   const points = (checkins || [])
-    .filter(c => dateIndex.has(c.date))
+    // Garmin-seeded morning check-ins carry no feeling answers; plotting
+    // them would fake a 1 (best) reading, so only answered check-ins plot.
+    .filter(c => dateIndex.has(c.date)
+      && enabled.some(cat => Number.isInteger(Number(c.answers?.[cat.key]))))
     .sort((a, b) => String(a.date).localeCompare(String(b.date))
       || (FEELING_CONTEXT_OFFSET[a.context] ?? 0)
        - (FEELING_CONTEXT_OFFSET[b.context] ?? 0))
