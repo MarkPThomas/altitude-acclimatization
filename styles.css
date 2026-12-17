@@ -13,8 +13,10 @@ label{display:block;font-size:.85rem;color:var(--mut);margin:8px 0 2px}
 input,select,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #8886;background:transparent;color:inherit;font:inherit;font-size:max(1rem,16px)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px 12px;align-items:end}
 /* Connect cards: titles top-aligned (Strava/Garmin columns differ in height;
-   .grid bottom-align is for single-line form fields only) */
-#connect-accounts .grid{align-items:start}
+   .grid bottom-align is for single-line form fields only). Columns need
+   ~260px each to be comfortable, so below ~530px they stack one per row
+   instead of squeezing into the generic 140px-minimum grid. */
+#connect-accounts .grid{align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
 #connect-accounts h3{margin-top:0}
 #connect-accounts .service h3{display:flex;align-items:center;gap:.45rem}
 #connect-accounts .service-icon{width:22px;height:22px;flex:none;border-radius:5px}

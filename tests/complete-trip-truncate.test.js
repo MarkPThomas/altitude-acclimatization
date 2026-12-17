@@ -43,5 +43,5 @@ test('app wiring: complete passes today and deletes removed days', () => {
 
 test('sw version bumped', () => {
   const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /altitude-app-v106/);
+  assert.match(sw, /altitude-app-v107/);
 });

@@ -10,7 +10,10 @@ test('Strava/Garmin titles top-aligned in Connect accounts', () => {
   // .grid bottom-aligns form fields; Connect grid must override to start
   // so the shorter Strava column's title is not pushed down to Garmin's height.
   assert.match(css, /\.grid\{[^}]*align-items:end\}/);
-  assert.match(css, /#connect-accounts \.grid\{align-items:start\}/);
+  assert.match(css, /#connect-accounts \.grid\{align-items:start;/);
+  // Stacks to one column when two comfortable (~260px) columns don't fit,
+  // rather than squeezing into the generic 140px-minimum .grid.
+  assert.match(css, /#connect-accounts \.grid\{[^}]*grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,260px\),1fr\)\)\}/);
   assert.match(css, /#connect-accounts h3\{margin-top:0\}/);
-  assert.match(sw, /altitude-app-v106/);
+  assert.match(sw, /altitude-app-v107/);
 });
