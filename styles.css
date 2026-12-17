@@ -63,3 +63,5 @@ canvas.subplot{height:210px}
 #day-slider-handle:focus{outline:3px solid var(--acc);outline-offset:2px}
 
 .trip-picker{display:flex;gap:.5rem;align-items:end}.trip-picker select{flex:1}
+
+button:disabled{opacity:.45;cursor:not-allowed}

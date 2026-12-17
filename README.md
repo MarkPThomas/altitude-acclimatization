@@ -25,7 +25,7 @@ Repo: https://github.com/MarkPThomas/altitude-acclimatization
 | `chart.js` | Canvas: SA/CA/AA smooth (no nodes); sleep ● / highpoint ▲ day nodes (filled recorded, hollow planned, half assumed) — hover query, click pin; 3 stacked aligned panels altitude (min 0) / feeling (stacked/individual, 1–5) / combined blood: SpO2 % left 70–100 (filled PI≥3%, red ✕ PI<3%), HR bpm + HRV ms two right axes side by side, hover any node precise values, shared day divides/ticks/hover line, legend line swatches; day table is accessible alternative |
 | `seed-data.json` | 12 Leadville SpO2 readings |
 | `trips-seed.json` | Planned South America trip (45 days, Itinerary tab) + prior profiles (Denali/Peru/Mexico/CA14ers/Africa workbook tabs), source-labelled, no invented dates |
-| `MODEL.md` / `GARMIN.md` | Model extraction + chart→source map + article alignment; Garmin/barometer realities |
+| `MODEL.md` / `GARMIN.md` / `CONNECT-ACCOUNTS.md` | Model + Garmin realities; Garmin/Strava connect spec (backend required, buttons disabled) |
 | `NATIVE.md` | Optional React Native / Jetpack Compose path: portable pure core, platform adapters (barometer, BLE oximeter, notifications), decision matrix, migration triggers |
 | `tests/` | Model, parsers (GPX/TCX/FIT fixtures), merge, altimeter, store |
 
