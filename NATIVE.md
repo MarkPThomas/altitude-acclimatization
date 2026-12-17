@@ -90,8 +90,10 @@ if Android-only forever and Health Connect/barometer fidelity dominate.
 3. Check-in prompts must fire with app closed.
 4. Background sync / Health Connect import becomes a daily habit.
 
-Until then: PWA stays the product. When triggered, build the RN shell
-around the same core — UI rewrite only, data migrates via export bundle.
+Dec 17, 2026: PWA is the canonical UI on phone too — native shell embeds
+the bundled PWA in a WebView (Altitude tab, default) and keeps Today/Track
+native capture around it, bridged into the PWA store. No divergent native
+UI rewrite.
 
 ## What stays PWA regardless
 

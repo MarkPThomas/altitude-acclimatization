@@ -33,8 +33,12 @@ check-in and capture in the foreground.
 
 ## What's in it
 
-- `App.tsx` — tabs: **Today / Current Trip / Trip Viewer / Trip Builder /
-  Track / Settings** (Dec 15 layout)
+- `App.tsx` — tabs: **Today / Altitude / Track**. Altitude (default) is
+  the canonical PWA UI bundled into a WebView (`scripts/bundle-pwa.js`
+  generates `src/pwaHtml.ts` from the parent PWA; regenerate after PWA
+  changes), so the phone shows exactly the browser product. Today/Track
+  are native-only capture; their check-ins/snapshots/SpO2 bridge into the
+  PWA store.
 - `src/core/` — TypeScript port of the PWA pure core, equations/params
   unchanged: `model.ts` (acclimatization model), `units.ts`, `checkins.ts`
   (1–5 symptom scales, composite, due logic), `trips.ts` (planned/actual

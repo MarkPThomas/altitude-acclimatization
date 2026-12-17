@@ -1,22 +1,18 @@
 // Altitude Acclimatization — offline-first Expo app (Android-first, S24).
-// Tabs (Mark, Dec 15 layout): Today (auto/manual/highpoint altitude
-// snapshots + optional check-ins + SpO2), Current Trip (interactive
-// recorded/planned/AA-SA-CA chart), Trip Viewer (browse trips +
-// model, editable trip title, prior-trip browse), Trip Builder
-// (edit/add planned sleep/max days), Track (optional activity session
-// for day max — never continuous/overnight by default), Settings
-// (units/snapshot notifications/export).
+// Tabs: Altitude = the canonical PWA UI (Current Trip / Trip Viewer /
+// Trip Builder / Log / Settings) bundled into a WebView, so the phone
+// shows exactly the browser product. Today (native barometer/GPS
+// snapshots + check-ins + SpO2) and Track (optional activity session)
+// are the native-only capture the browser can't do; their data bridges
+// into the PWA store. Default tab is the PWA.
 import React, { useEffect, useState } from 'react';
 import { Pressable, SafeAreaView, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import './src/tracking.ts'; // registers the optional activity-session task
 import './src/autoSnapshots.ts'; // registers the scheduled auto-snapshot task
 import Today from './src/screens/Today.tsx';
-import Graph from './src/screens/Graph.tsx';
 import Track from './src/screens/Track.tsx';
-import Trips from './src/screens/Trips.tsx';
-import Builder from './src/screens/Builder.tsx';
-import Settings from './src/screens/Settings.tsx';
+import Pwa from './src/screens/Pwa.tsx';
 import * as Notifications from 'expo-notifications';
 import { getDb, getSetting } from './src/db.ts';
 import { registerAutoSnapshots } from './src/autoSnapshots.ts';
@@ -27,16 +23,13 @@ import { colors } from './src/ui.tsx';
 
 const TABS = [
   { key: 'Today', label: 'Today' },
-  { key: 'Current', label: 'Current\nTrip' },
-  { key: 'Viewer', label: 'Trip\nViewer' },
-  { key: 'Builder', label: 'Trip\nBuilder' },
+  { key: 'Altitude', label: 'Altitude' },
   { key: 'Track', label: 'Track' },
-  { key: 'Settings', label: 'Settings' },
 ] as const;
 type Tab = (typeof TABS)[number]['key'];
 
 export default function App() {
-  const [tab, setTab] = useState<Tab>('Today');
+  const [tab, setTab] = useState<Tab>('Altitude');
   const [units, setUnits] = useState<UnitSystem>('imperial');
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
@@ -99,13 +92,11 @@ export default function App() {
         ) : (
           <>
             {tab === 'Today' && <Today units={units} active={tab === 'Today'} requested={requested} />}
-            {tab === 'Current' && <Graph units={units} active={tab === 'Current'} />}
-            {tab === 'Viewer' && <Trips units={units} active={tab === 'Viewer'} />}
-            {tab === 'Builder' && <Builder units={units} active={tab === 'Builder'} />}
+            {/* PWA stays mounted so its state/scroll survive tab switches. */}
+            <View style={{ flex: 1, display: tab === 'Altitude' ? 'flex' : 'none' }}>
+              <Pwa active={tab === 'Altitude'} />
+            </View>
             {tab === 'Track' && <Track units={units} active={tab === 'Track'} />}
-            {tab === 'Settings' && (
-              <Settings units={units} setUnits={setUnits} active={tab === 'Settings'} />
-            )}
           </>
         )}
       </View>
