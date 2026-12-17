@@ -1,7 +1,11 @@
 # Connect accounts — Garmin + Strava (spec, Dec 16, 2026)
 
-Status: **UI placeholder only, nothing connected.** Buttons in the Log tab are
-disabled on purpose. No fake connection, no secret fields in the PWA.
+Status: **backend scaffolded, not deployed; nothing connected.** The Log tab
+says so in one line ("Account sync isn't available yet…"); tapping Authorize /
+Connect Garmin shows that notice instead of starting a dead-end flow. No fake
+connection, no secret fields in the PWA. When a backend is configured
+(`window.ALTITUDE_BACKEND`), the client probes `backend-status` and reports
+reachable / not reachable.
 
 ## Why a backend is required
 This app is a static PWA (GitHub Pages). Anything in its JS/HTML is public and
@@ -45,10 +49,12 @@ receives normalized data over HTTPS after the user signs in.
 - Offline remains first-class: manual morning fields + FIT/GPX/TCX import
   need no account and no network.
 
-## Implemented in static PWA (Dec 16, 2026)
-- Strava: user-entered public Client ID → OAuth authorize link (read,activity:read_all),
-  callback `?code=` captured into a non-stored field, stripped from URL, copy-for-backend.
-  Code exchange/refresh still backend-only.
-- Garmin: key-creation instructions + do-not-paste warning; daily JSON export parsed
-  locally (summary only, no auto-merge); FIT/GPX/TCX import remains offline route.
+## Implemented (Dec 17, 2026)
+- Client: brief unavailable notice + attempt-triggered notification; backend
+  probe (`backend-sync.js` → `backend-status` function) when configured.
+  Strava/Garmin sync actions stay gated until sign-in + token storage exist.
+- Backend scaffold (`supabase/`): schema+RLS, `backend-status` (public,
+  booleans only), `strava-oauth` start/callback, `strava-sync`/`garmin-sync`
+  501 stubs. Not deployed; no Supabase project, secrets, or users yet.
+- Garmin daily JSON parsed locally (summary only); FIT/GPX/TCX import offline.
 - No secrets stored/logged/committed; no fake connected state.

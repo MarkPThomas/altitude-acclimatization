@@ -6,9 +6,10 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const spec = readFileSync(new URL('../CONNECT-ACCOUNTS.md', import.meta.url), 'utf8');
 test('connect interface honest, no secret fields', () => {
   assert.match(html, /id="connect-accounts"/);
-  assert.match(html, /strava-client-id/); assert.match(html, /Authorize on Strava/);
-  assert.match(html, /Do not paste it into this page/);
-  assert.match(html, /Connect Garmin \(needs backend\)/);
+  assert.match(html, /Authorize on Strava/);
+  assert.match(html, /Do not paste your API key into this page/);
+  assert.match(html, /id="garmin-connect">Connect Garmin</);
+  assert.doesNotMatch(html, /Honest limits/);
   assert.doesNotMatch(html, /type="password"/i);
   assert.match(spec, /static PWA/); assert.match(spec, /refresh token/);
 });

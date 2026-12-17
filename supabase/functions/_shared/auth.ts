@@ -8,3 +8,10 @@ export async function requireUser(req:Request){
   return {user:data.user,sb,admin};
 }
 export const json=(b:unknown,s=200)=>new Response(JSON.stringify(b),{status:s,headers:{"content-type":"application/json"}});
+
+// Run a handler that may throw a Response (e.g. requireUser 401) and
+// return it instead of an uncaught 500.
+export async function guard(fn: () => Promise<Response>): Promise<Response> {
+  try { return await fn(); }
+  catch (e) { if (e instanceof Response) return e; throw e; }
+}

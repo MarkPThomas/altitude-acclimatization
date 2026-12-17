@@ -1,6 +1,6 @@
 // @ts-nocheck Strava OAuth start/callback. Env: STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET, APP_ORIGIN
-import {env,requireUser,json} from "../_shared/auth.ts";
-Deno.serve(async(req)=>{
+import {env,requireUser,json,guard} from "../_shared/auth.ts";
+Deno.serve((req)=>guard(async()=>{
   const url=new URL(req.url);
   if(url.pathname.endsWith("/start")){
     const {user}=await requireUser(req);
@@ -17,4 +17,4 @@ Deno.serve(async(req)=>{
     return Response.redirect(`${env("APP_ORIGIN")}/?strava=connected`);
   }
   return json({error:"not found"},404);
-});
+}));

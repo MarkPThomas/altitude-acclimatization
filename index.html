@@ -181,30 +181,20 @@ same times.</p>
 </section>
 
 <section class="card" id="connect-accounts" data-tab-panel="log"><h2>Connect accounts</h2>
-<p class="mut"><strong>Honest limits:</strong> this static PWA can start sign-in and import files,
-but cannot finish OAuth token exchange or hold secrets — that needs a backend (see CONNECT-ACCOUNTS.md).
-Nothing here fakes a sync; no secret is stored, logged, or committed.</p>
+<p class="mut" id="backend-notice" role="status">Account sync isn't available yet. Manual entry and file import work offline.</p>
 <div class="grid">
 <div><h3>Strava</h3>
-<p class="mut">1) Create your Strava API app at strava.com/settings/api (callback domain = this site's domain).
-2) Enter your <em>public</em> Client ID (not the secret) and authorize. You return here with a one-time
-code; a backend exchanges it for tokens. Without a backend, copy the code to your own server/script promptly — codes expire in minutes.</p>
-<label>Strava Client ID <input id="strava-client-id" inputmode="numeric" placeholder="e.g. 123456"></label>
+<p class="mut">Sync activities from Strava once account sync is set up.</p>
 <button type="button" id="strava-authorize">Authorize on Strava</button>
 <p class="mut" id="strava-status"></p>
-<label>Callback code (captured from URL, not stored) <input id="strava-code" readonly placeholder="—"></label>
-<button type="button" class="secondary" id="strava-copy-code">Copy code for backend</button></div>
+</div>
 <div><h3>Garmin</h3>
-<p class="mut">Create a Personal API key in Garmin Connect Web → Settings → Personal API Key
-(own data, pull-only, shown once). <strong>Do not paste it into this page</strong> — browser storage is
-readable by any script on this origin. Give it only to your own backend over HTTPS, which exchanges it
-for a 24-hour token. Offline route that works today: export FIT/GPX/TCX or daily JSON from Garmin
-Connect and import below / here.</p>
+<p class="mut">Sync daily health from Garmin once account sync is set up. <strong>Do not paste your API key into this page.</strong> File import below works now.</p>
 <label>Garmin daily JSON export <input type="file" id="garmin-json-import" accept=".json"></label>
 <p class="mut" id="garmin-json-status"></p>
-<button type="button" class="secondary" disabled aria-disabled="true" title="Needs backend">Connect Garmin (needs backend)</button></div>
+<button type="button" class="secondary" id="garmin-connect">Connect Garmin</button></div>
 </div>
-<p class="mut">Backend contract: CONNECT-ACCOUNTS.md. Manual entry + file import remain fully offline.</p></section>
+</section>
 
 <section class="card" data-tab-panel="log"><h2>Garmin activity import (offline)</h2>
 <p class="mut">Import a .fit / .gpx / .tcx exported from Garmin Connect (web gear menu → Export Original/TCX/GPX; unzip first) or copied off the watch. Parses on-device; sets that date's actual max. See GARMIN.md.</p>

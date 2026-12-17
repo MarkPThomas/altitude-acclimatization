@@ -1,4 +1,5 @@
-import { stravaAuthorizeUrl, parseOAuthCallback, summarizeGarminJson } from './connect.js';
+import { summarizeGarminJson } from './connect.js';
+import { backendEnabled, backendUnavailableNotice, probeBackend } from './backend-sync.js';
 import { simulate, piQuality } from './model.js';
 import { createAppStore, newId, entriesToCsv, parseCsv, normalizeEntry } from './store.js';
 import { SyncEngine, Outbox, indexedDbStorage } from './sync.js';
@@ -1112,23 +1113,36 @@ if ('serviceWorker' in navigator) {
   renderCheckinForm(); renderDueBanner(); setTab(activeTab);
 })();
 
-// Connect accounts (honest static-PWA flow; no secrets stored/logged)
+// Connect accounts: sync needs the backend; without it, say so briefly
+// and point at manual/file import (no dead-end OAuth, no fake sync).
 try {
-  const cb = parseOAuthCallback(location.search);
-  if (cb.code) { const el=$('#strava-code'); if(el) el.value=cb.code;
-    const st=$('#strava-status'); if(st) st.textContent='Code captured'+(cb.scope?' (scope: '+cb.scope+')':'')+'. Exchange it via your backend promptly; it is not stored here.';
-    history.replaceState(null,'',location.pathname+location.hash); }
-  if (cb.error) { const st=$('#strava-status'); if(st) st.textContent='Strava authorization: '+cb.error; }
-  $('#strava-authorize')?.addEventListener('click',()=>{
-    const url=stravaAuthorizeUrl($('#strava-client-id')?.value, location.origin+location.pathname, Math.random().toString(36).slice(2));
-    if(!url){ $('#strava-status').textContent='Enter your numeric Strava Client ID first.'; return; }
-    location.href=url; });
-  $('#strava-copy-code')?.addEventListener('click',async()=>{
-    const v=$('#strava-code')?.value; if(v) await navigator.clipboard?.writeText(v).catch(()=>{});
-    $('#strava-status').textContent=v?'Copied. Paste only into your own backend/script.':'No code captured yet.'; });
-  $('#garmin-json-import')?.addEventListener('change',async e=>{
-    const f=e.target.files?.[0]; if(!f) return;
-    const s=summarizeGarminJson(await f.text());
-    $('#garmin-json-status').textContent=s.ok?('Parsed '+s.count+' day record(s); fields: '+s.fields.join(', ')+'. Review before merging — not auto-imported.')
-      :('Could not parse: '+s.error); });
+  const notice = () => {
+    const el = $('#backend-notice');
+    const msg = backendUnavailableNotice();
+    if (el && msg) { el.textContent = msg; el.scrollIntoView({ block: 'nearest' }); }
+    return !!msg;
+  };
+  if (backendEnabled()) {
+    probeBackend().then(r => {
+      const el = $('#backend-notice'); if (!el) return;
+      el.textContent = r.state === 'ready'
+        ? 'Account sync backend is reachable. Sign-in is not wired up yet.'
+        : "Account sync backend isn't reachable. Manual entry and file import work offline.";
+    }).catch(() => {});
+  }
+  $('#strava-authorize')?.addEventListener('click', () => {
+    if (notice()) return;
+    $('#strava-status').textContent = 'Sign-in is not wired up yet.';
+  });
+  $('#garmin-connect')?.addEventListener('click', () => {
+    if (notice()) return;
+    $('#garmin-json-status').textContent = 'Garmin sync is not wired up yet.';
+  });
+  $('#garmin-json-import')?.addEventListener('change', async e => {
+    const f = e.target.files?.[0]; if (!f) return;
+    const s = summarizeGarminJson(await f.text());
+    $('#garmin-json-status').textContent = s.ok
+      ? ('Parsed ' + s.count + ' day record(s); fields: ' + s.fields.join(', ') + '. Review before merging — not auto-imported.')
+      : ('Could not parse: ' + s.error);
+  });
 } catch {}
