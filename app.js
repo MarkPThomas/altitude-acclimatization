@@ -1,3 +1,4 @@
+import { stravaAuthorizeUrl, parseOAuthCallback, summarizeGarminJson } from './connect.js';
 import { simulate, piQuality } from './model.js';
 import { createAppStore, newId, entriesToCsv, parseCsv, normalizeEntry } from './store.js';
 import { SyncEngine, Outbox, indexedDbStorage } from './sync.js';
@@ -839,3 +840,24 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
   ciContext = suggestedContext({ checkins, promptTimes });
   renderCheckinForm(); renderDueBanner(); setTab(activeTab);
 })();
+
+// Connect accounts (honest static-PWA flow; no secrets stored/logged)
+try {
+  const cb = parseOAuthCallback(location.search);
+  if (cb.code) { const el=$('#strava-code'); if(el) el.value=cb.code;
+    const st=$('#strava-status'); if(st) st.textContent='Code captured'+(cb.scope?' (scope: '+cb.scope+')':'')+'. Exchange it via your backend promptly; it is not stored here.';
+    history.replaceState(null,'',location.pathname+location.hash); }
+  if (cb.error) { const st=$('#strava-status'); if(st) st.textContent='Strava authorization: '+cb.error; }
+  $('#strava-authorize')?.addEventListener('click',()=>{
+    const url=stravaAuthorizeUrl($('#strava-client-id')?.value, location.origin+location.pathname, Math.random().toString(36).slice(2));
+    if(!url){ $('#strava-status').textContent='Enter your numeric Strava Client ID first.'; return; }
+    location.href=url; });
+  $('#strava-copy-code')?.addEventListener('click',async()=>{
+    const v=$('#strava-code')?.value; if(v) await navigator.clipboard?.writeText(v).catch(()=>{});
+    $('#strava-status').textContent=v?'Copied. Paste only into your own backend/script.':'No code captured yet.'; });
+  $('#garmin-json-import')?.addEventListener('change',async e=>{
+    const f=e.target.files?.[0]; if(!f) return;
+    const s=summarizeGarminJson(await f.text());
+    $('#garmin-json-status').textContent=s.ok?('Parsed '+s.count+' day record(s); fields: '+s.fields.join(', ')+'. Review before merging — not auto-imported.')
+      :('Could not parse: '+s.error); });
+} catch {}

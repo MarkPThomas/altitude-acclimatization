@@ -148,25 +148,30 @@ same times.</p>
 <p class="mut">Sleep/max in <span class="alt-unit">ft</span>. Blank max = sleep. Edits persist on-device and in export.</p></section>
 
 <section class="card" id="connect-accounts" data-tab-panel="log"><h2>Connect accounts</h2>
-<p class="mut"><strong>Not connected.</strong> This static, offline-first PWA cannot safely hold
-Garmin keys or Strava client secrets/tokens — anything shipped to the browser is public.
-Connecting other users needs a small backend that holds secrets server-side, runs the
-sign-in/token exchange, and returns only the health/activity data to the app. Until that
-backend exists these buttons stay disabled; manual entry and file import below work offline.</p>
+<p class="mut"><strong>Honest limits:</strong> this static PWA can start sign-in and import files,
+but cannot finish OAuth token exchange or hold secrets — that needs a backend (see CONNECT-ACCOUNTS.md).
+Nothing here fakes a sync; no secret is stored, logged, or committed.</p>
 <div class="grid">
-<div><h3>Garmin</h3>
-<p class="mut">Personal API key (your own data, pull-only). Backend exchanges the key for a
-24-hour token and pulls Health/Activity JSON+FIT: HRV, resting HR, Body Battery, stress,
-recovery, Training Status/Load, Altitude Acclimation. Never paste a key into this page.</p>
-<button type="button" class="secondary" disabled aria-disabled="true" title="Needs backend — see CONNECT-ACCOUNTS.md">Connect Garmin (needs backend)</button></div>
 <div><h3>Strava</h3>
-<p class="mut">OAuth sign-in per user. Backend holds the Strava client secret and each user's
-refresh token, then pulls activities for day max altitude/highpoints and exertion.
-No Strava password or token is entered or stored in this page.</p>
-<button type="button" class="secondary" disabled aria-disabled="true" title="Needs backend — see CONNECT-ACCOUNTS.md">Connect Strava (needs backend)</button></div>
+<p class="mut">1) Create your Strava API app at strava.com/settings/api (callback domain = this site's domain).
+2) Enter your <em>public</em> Client ID (not the secret) and authorize. You return here with a one-time
+code; a backend exchanges it for tokens. Without a backend, copy the code to your own server/script promptly — codes expire in minutes.</p>
+<label>Strava Client ID <input id="strava-client-id" inputmode="numeric" placeholder="e.g. 123456"></label>
+<button type="button" id="strava-authorize">Authorize on Strava</button>
+<p class="mut" id="strava-status"></p>
+<label>Callback code (captured from URL, not stored) <input id="strava-code" readonly placeholder="—"></label>
+<button type="button" class="secondary" id="strava-copy-code">Copy code for backend</button></div>
+<div><h3>Garmin</h3>
+<p class="mut">Create a Personal API key in Garmin Connect Web → Settings → Personal API Key
+(own data, pull-only, shown once). <strong>Do not paste it into this page</strong> — browser storage is
+readable by any script on this origin. Give it only to your own backend over HTTPS, which exchanges it
+for a 24-hour token. Offline route that works today: export FIT/GPX/TCX or daily JSON from Garmin
+Connect and import below / here.</p>
+<label>Garmin daily JSON export <input type="file" id="garmin-json-import" accept=".json"></label>
+<p class="mut" id="garmin-json-status"></p>
+<button type="button" class="secondary" disabled aria-disabled="true" title="Needs backend">Connect Garmin (needs backend)</button></div>
 </div>
-<p class="mut">Spec: CONNECT-ACCOUNTS.md in the repo. Disconnect/revoke and data deletion
-must be backend actions too, shown here only once they really work.</p></section>
+<p class="mut">Backend contract: CONNECT-ACCOUNTS.md. Manual entry + file import remain fully offline.</p></section>
 
 <section class="card" data-tab-panel="log"><h2>Garmin activity import (offline)</h2>
 <p class="mut">Import a .fit / .gpx / .tcx exported from Garmin Connect (web gear menu → Export Original/TCX/GPX; unzip first) or copied off the watch. Parses on-device; sets that date's actual max. See GARMIN.md.</p>

@@ -44,3 +44,11 @@ receives normalized data over HTTPS after the user signs in.
   disconnected — only enable a button when its endpoint really works.
 - Offline remains first-class: manual morning fields + FIT/GPX/TCX import
   need no account and no network.
+
+## Implemented in static PWA (Dec 16, 2026)
+- Strava: user-entered public Client ID → OAuth authorize link (read,activity:read_all),
+  callback `?code=` captured into a non-stored field, stripped from URL, copy-for-backend.
+  Code exchange/refresh still backend-only.
+- Garmin: key-creation instructions + do-not-paste warning; daily JSON export parsed
+  locally (summary only, no auto-merge); FIT/GPX/TCX import remains offline route.
+- No secrets stored/logged/committed; no fake connected state.
