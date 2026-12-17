@@ -468,7 +468,9 @@ function tripDays(tripId, kind) {
 }
 
 function tripOptions(selectedId, { list = trips, empty = 'No trips yet', kind = false } = {}) {
-  return list.map(t => `<option value="${esc(t.id)}">${esc(tripDisplayName(t))}${kind ? ` (${normalizeTripKind(t.kind)})` : ''}</option>`).join('')
+  // No "(completed)" in titles — the date is sufficient (Mark, Dec 17).
+  return list.map(t => { const k = normalizeTripKind(t.kind);
+    return `<option value="${esc(t.id)}">${esc(tripDisplayName(t))}${kind && k !== 'completed' ? ` (${k})` : ''}</option>`; }).join('')
     || `<option value="">${esc(empty)}</option>`;
 }
 function mergedForTrip(trip) {
@@ -538,7 +540,7 @@ function renderViewer() {
   if ($('#viewer-trip-edit-row').hidden) $('#viewer-trip-title').value = trip?.name || '';
   if (!trip) return;
   const { merged, plannedModel, warpedModel } = mergedForTrip(trip);
-  const win = displayWindow(merged, { prior: !trip.startDate });
+  const win = displayWindow(merged, { prior: !trip.startDate, trimTail: true });
   if (activeTab === 'viewer')
     drawTripChart($('#viewer-chart'), win.merged, plannedModel, warpedModel, entries, checkins,
       { layers, units, today: localDateStr(), displayStartIndex: win.startIndex, solidLines: true, selectedIndex: pinnedDay['viewer-chart'] ?? viewerHoverDay, selectedPinned: pinnedDay['viewer-chart'] != null });

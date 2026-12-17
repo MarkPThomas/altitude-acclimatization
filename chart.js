@@ -236,32 +236,50 @@ export function grayish(color, mix = PAST_FUTURE_STYLE.futureGrayMix) {
  *  Model computation still runs the FULL series (prior state internal);
  *  only display starts at the first meaningful altitude/travel day and
  *  ends at the last meaningful day. Meaningful = sleep or max > 300 ft.
- *  Trailing/leading run of >=3 identical sleep==max days keeps one.
+ *  Leading run of >=3 identical sleep==max days keeps one.
+ *  Trailing end (Mark, Dec 17): empty days (both altitudes null/zero)
+ *  drop entirely; a constant-altitude tail working back from the end
+ *  keeps at most 3 data points — enough to show completion and the
+ *  return to base altitude, not weeks of flat padding. A low base
+ *  point (e.g. home 50/50) is real data, not empty, and stays.
+ *  opts.trailingOnly skips the leading trim (dated Viewer trips).
  *  @param {{sleepFt?: number|null, maxFt?: number|null,
  *    plannedSleepFt?: number|null, plannedMaxFt?: number|null,
- *    actualSleepFt?: number|null, actualMaxFt?: number|null}[]} days
+ *    actualSleepFt?: number|null, actualMaxFt?: number|null,
+ *    instanceSleepFt?: number|null, instanceMaxFt?: number|null}[]} days
+ *  @param {{trailingOnly?: boolean}} [opts]
  *  @returns {{start: number, end: number, trimmedLeading: number,
  *    trimmedTrailing: number}} end exclusive */
-export function smartTrimRange(days) {
+export function smartTrimRange(days, opts = {}) {
   const vals = (days || []).map(d => {
-    const sleep = d.actualSleepFt ?? d.plannedSleepFt ?? d.sleepFt ?? null;
-    const max = d.actualMaxFt ?? d.plannedMaxFt ?? d.maxFt ?? null;
-    return { sleep, max, meaningful: Math.max(sleep ?? 0, max ?? 0) > 300 };
+    const sleep = d.instanceSleepFt ?? d.actualSleepFt
+      ?? d.plannedSleepFt ?? d.sleepFt ?? null;
+    const max = d.instanceMaxFt ?? d.actualMaxFt
+      ?? d.plannedMaxFt ?? d.maxFt ?? null;
+    return { sleep, max, meaningful: Math.max(sleep ?? 0, max ?? 0) > 300,
+      empty: !(sleep > 0) && !(max > 0) };
   });
-  let start = vals.findIndex(v => v.meaningful);
+  let start = opts.trailingOnly ? 0 : vals.findIndex(v => v.meaningful);
   if (start < 0) return { start: 0, end: vals.length,
     trimmedLeading: 0, trimmedTrailing: 0 };
   let end = vals.length;
-  while (end > start && !vals[end - 1].meaningful) end--;
-  const run = (from, dir) => { let n = 0; const v = vals[from];
-    if (!v || v.sleep == null || v.sleep !== v.max) return 0;
+  if (opts.trailingOnly) {
+    while (end > start && vals[end - 1].empty) end--;
+  } else {
+    while (end > start && !vals[end - 1].meaningful) end--;
+  }
+  const run = (from, dir, sameOnly = false) => { let n = 0; const v = vals[from];
+    if (!v || v.sleep == null || v.max == null || v.empty) return 0;
+    if (sameOnly && v.sleep !== v.max) return 0;
     for (let i = from; i >= start && i < end; i += dir) {
       if (vals[i].sleep !== v.sleep || vals[i].max !== v.max) break; n++; }
     return n; };
-  const leadRun = run(start, 1);
-  if (leadRun >= 3) start += leadRun - 1;
+  if (!opts.trailingOnly) {
+    const leadRun = run(start, 1, true);
+    if (leadRun >= 3) start += leadRun - 1;
+  }
   const trailRun = run(end - 1, -1);
-  if (trailRun >= 3) end -= trailRun - 1;
+  if (trailRun > 3) end -= trailRun - 3;
   return { start, end, trimmedLeading: start,
     trimmedTrailing: vals.length - end };
 }
@@ -273,8 +291,11 @@ export function displayWindow(merged, opts = {}) {
   if (start < 0) start = merged.findIndex(d => d.date);
   if (start < 0) start = 0;
   let end = merged.length, trimmedTrailing = 0;
-  if (opts.prior) {
-    const trim = smartTrimRange(merged.slice(start));
+  if (opts.prior || opts.trimTail) {
+    // Viewer graphs (planned + completed) truncate the empty/constant
+    // tail (Mark, Dec 17); Current Trip keeps its full future plan.
+    const trim = smartTrimRange(merged.slice(start),
+      { trailingOnly: !opts.prior });
     end = start + trim.end; trimmedTrailing = trim.trimmedTrailing;
     start += trim.start;
   }

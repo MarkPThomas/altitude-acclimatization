@@ -38,10 +38,11 @@ test('today label sits below horizontal date labels, no overlap', () => {
 test('smart trim prior trips: placeholder ends + repeated home tail', () => {
   const seed = JSON.parse(readFileSync(
     new URL('../trips-seed.json', import.meta.url), 'utf8'));
-  const expect = { denali: [26, 24, 2], peru: [50, 41, 9],
-    'mexico-orizaba': [26, 16, 10], ca14ers: [48, 43, 5],
-    africa: [50, 41, 9] };
-  for (const t of seed.trips.filter(t => t.kind === 'planned' && !t.startDate)) {
+  // Constant tail keeps at most 3 points (Mark, Dec 17).
+  const expect = { denali: [26, 26, 0], peru: [50, 43, 7],
+    'mexico-orizaba': [26, 18, 8], ca14ers: [48, 43, 5],
+    africa: [50, 43, 7] };
+  for (const t of seed.trips.filter(t => expect[t.id])) {
     const trim = smartTrimRange(t.plannedDays);
     const [total, shown, trail] = expect[t.id];
     assert.equal(t.plannedDays.length, total, t.id);
@@ -56,11 +57,14 @@ test('smart trim prior trips: placeholder ends + repeated home tail', () => {
     { sleepFt: 9000, maxFt: 9000 }]);
   assert.deepEqual([trim.start, trim.end], [2, 5]);
   // Current trip display not prior-trimmed (Santiago repeat stays).
-  const merged = Array.from({ length: 5 }, (_, i) => ({
-    date: `2027-01-${20 + i}`, planned: true,
-    plannedSleepFt: 1870, plannedMaxFt: 1870 }));
-  assert.equal(displayWindow(merged).merged.length, 5);
-  assert.equal(displayWindow(merged, { prior: true }).merged.length, 1); // identical run keeps one
+  const merged = [{ date: '2027-01-19', planned: true,
+      plannedSleepFt: 1870, plannedMaxFt: 8465 },
+    ...Array.from({ length: 5 }, (_, i) => ({
+      date: `2027-01-${20 + i}`, planned: true,
+      plannedSleepFt: 1870, plannedMaxFt: 1870 }))];
+  assert.equal(displayWindow(merged).merged.length, 6);
+  // Constant tail keeps at most 3 points (Mark, Dec 17).
+  assert.equal(displayWindow(merged, { prior: true }).merged.length, 4);
 });
 
 test('SF final day seed is home 50/50, not cabin 0/8000', () => {
