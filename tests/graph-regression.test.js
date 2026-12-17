@@ -32,7 +32,7 @@ const checkins = [...SEED_GARMIN_CHECKINS,
   { date: '2026-12-15', context: 'evening', answers: { headache: 2, fatigue: 3, sleepQuality: 4, mood: 2 }, composite: 2.75 },
   { date: '2026-12-16', context: 'morning', answers: { headache: 1, fatigue: 2, sleepQuality: 2, mood: 1 }, composite: 1.5 }];
 
-function mockCanvas() {
+function mockCanvas(width = 800) {
   const texts = [], dashes = [], strokes = [];
   const ctx = new Proxy({ texts, dashes, strokes,
     measureText: t => ({ width: String(t).length * 6 }),
@@ -40,11 +40,12 @@ function mockCanvas() {
     setLineDash: d => dashes.push([...d]),
     stroke: () => strokes.push(ctx.strokeStyle),
   }, { get: (o, k) => k in o ? o[k] : () => {}, set: (o, k, v) => (o[k] = v, true) });
-  return { clientWidth: 800, clientHeight: 260, width: 0, height: 0,
+  return { clientWidth: width, clientHeight: 260, width: 0, height: 0,
     getContext: () => ctx, _ctx: ctx };
 }
 const drawAll = (opts = {}) => {
-  const c = { alt: mockCanvas(), spo2: mockCanvas(), strain: mockCanvas(), feeling: mockCanvas() };
+  const w = opts.width || 800;
+  const c = { alt: mockCanvas(w), spo2: mockCanvas(w), strain: mockCanvas(w), feeling: mockCanvas(w) };
   const o = { today: '2026-12-17', selectedIndex: 3, showDateAxis: true, ...opts };
   C.drawTripChart(c.alt, merged, model, model, entries, checkins, o);
   C.drawSpo2Chart(c.spo2, merged, entries, { ...o, checkins });
@@ -54,7 +55,7 @@ const drawAll = (opts = {}) => {
 };
 
 test('regression: SW version + shell includes every panel module', () => {
-  assert.match(sw, /altitude-app-v51/);
+  assert.match(sw, /altitude-app-v52/);
   for (const f of ['chart.js', 'app.js', 'seed-actuals.js', 'seed-garmin.js', 'connect.js'])
     assert.ok(sw.includes(f), f);
 });
@@ -249,4 +250,35 @@ test('regression: axis ranges', () => {
   assert.deepEqual(C.spo2AxisRange([90, 97]), { min: 70, max: 100, ticks: [70, 80, 90, 100], label: 'SpO2 % (70–100)' });
   assert.ok(C.spo2AxisRange([62]).min <= 60);
   assert.ok(chartSrc.includes('W - pad.r + 8')); // right scales drawn
+});
+
+test('regression: balanced margins; narrow drops right axes except HRV', () => {
+  // Wide: right pad no longer dwarfs left (was 92 vs 52).
+  assert.deepEqual(
+    (({ l, r, narrow, showRightAxis }) => ({ l, r, narrow, showRightAxis }))(C.chartPad(800)),
+    { l: 52, r: 56, narrow: false, showRightAxis: true });
+  assert.deepEqual(
+    (({ l, r, narrow, showRightAxis }) => ({ l, r, narrow, showRightAxis }))(C.chartPad(390)),
+    { l: 52, r: 40, narrow: true, showRightAxis: false });
+  assert.equal(C.chartPad(C.NARROW_CHART_MAX_WIDTH).narrow, true);
+  assert.equal(C.chartPad(C.NARROW_CHART_MAX_WIDTH + 1).narrow, false);
+  const wide = drawAll(), narrow = drawAll({ width: 390 });
+  const texts = (c, k) => c[k]._ctx.texts;
+  // All panels share one pad at each width (day axis stays aligned).
+  for (const c of [wide, narrow]) {
+    const pads = [c.alt._chartGeom.pad, c.spo2._spo2Geom.pad,
+      c.strain._strainGeom.pad, c.feeling._feelingGeom.pad];
+    assert.ok(pads.every(p => p.l === pads[0].l && p.r === pads[0].r));
+  }
+  // Narrow altitude: ft ticks only on left (5), not duplicated right.
+  assert.ok(!texts(narrow, 'alt').some(t => /k ft/.test(t.t) && t.x > 390 - 40));
+  assert.ok(texts(wide, 'alt').filter(t => /ft|k/.test(t.t)).length >= 8);
+  // Narrow strain/feeling: no right scale values/title; left labels remain.
+  assert.ok(!texts(narrow, 'strain').some(t => t.t === '● RHR bpm'));
+  assert.ok(texts(wide, 'strain').some(t => t.t === '● RHR bpm'));
+  assert.ok(texts(narrow, 'feeling').some(t => t.t === 'worst 5'));
+  assert.ok(!texts(narrow, 'feeling').some(t => t.x > 390 - 40));
+  // HRV right axis kept narrow: title + values right of plot edge.
+  assert.ok(texts(narrow, 'spo2').some(t => t.t === 'HRV ms ◆'));
+  assert.ok(texts(narrow, 'spo2').some(t => /^\d+$/.test(t.t) && t.x >= 390 - 40 + 8));
 });

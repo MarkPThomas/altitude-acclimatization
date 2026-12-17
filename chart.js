@@ -25,6 +25,17 @@
  *   label: string|null, step: number}} DayDivide
  */
 import { formatAltitudeAxisFt, formatAltitudeFt } from './units.js';
+/** Responsive pads (Mark, Dec 17): ONE pad for every stacked panel so the
+ *  day axis stays aligned. Wide: left 52 / right 56 (was right 92 — far
+ *  more space right than left). Narrow (phone, canvas <= 640, matching the
+ *  styles.css breakpoint): right pad shrinks to 40 and right-side axes are
+ *  dropped, except HRV (small numbers, kept). */
+export const NARROW_CHART_MAX_WIDTH = 640;
+export function chartPad(W, opts = {}) {
+  const narrow = W <= NARROW_CHART_MAX_WIDTH;
+  return { l: 52, r: narrow ? 40 : 56, t: opts.t ?? 26,
+    b: opts.showDateAxis === false ? 16 : 54, narrow, showRightAxis: !narrow };
+}
 /** Emphasis (Mark, Dec 15): SA/CA are the decision curves — thick, default
  *  on. AA_effective thin/faded, visible by default.
  *  SA = altitude you can sleep at; CA = altitude you can climb to. */
@@ -658,7 +669,7 @@ export function drawFeelingChart(canvas, merged, checkins, opts = {}) {
   const W = canvas.clientWidth || 640, H = canvas.clientHeight || 180;
   canvas.width = W * dpr; canvas.height = H * dpr;
   const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
-  const pad = { l: 52, r: 92, t: 26, b: opts.showDateAxis === false ? 16 : 54 }, iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+  const pad = chartPad(W, opts), iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
   const n = Math.max(merged.length, 2);
   const x = i => pad.l + iw * (n === 1 ? 0.5 : i / (n - 1));
   const y = v => pad.t + ih * (1 - (v - 1) / 4); // 1 bottom … 5 top
@@ -671,8 +682,8 @@ export function drawFeelingChart(canvas, merged, checkins, opts = {}) {
     ctx.textAlign = 'right';
     ctx.fillText(v === 5 ? 'worst 5' : v === 1 ? 'best 1' : String(v),
       pad.l - 6, y(v) + 3);
-    ctx.textAlign = 'left';
-    ctx.fillText(String(v), W - pad.r + 8, y(v) + 3); // right-side scale
+    if (pad.showRightAxis) { ctx.textAlign = 'left';
+      ctx.fillText(String(v), W - pad.r + 8, y(v) + 3); } // right-side scale
   }
   // No Altitude label here (Mark Dec 17): this panel's axis is feeling.
   drawAxisLegends(ctx, pad, W, { leftLabel: 'feeling', rightLabel: null });
@@ -1092,7 +1103,7 @@ export function drawStrainChart(canvas, merged, entries, opts = {}) {
   const W = canvas.clientWidth || 640, H = canvas.clientHeight || 110;
   canvas.width = W * dpr; canvas.height = H * dpr;
   const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
-  const pad = { l: 52, r: 92, t: 26, b: opts.showDateAxis === false ? 16 : 54 };
+  const pad = chartPad(W, opts);
   const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
   const n = Math.max(merged.length, 2);
   const x = i => pad.l + iw * (n === 1 ? 0.5 : i / (n - 1));
@@ -1105,11 +1116,12 @@ export function drawStrainChart(canvas, merged, entries, opts = {}) {
     ctx.strokeStyle = '#8886'; ctx.beginPath();
     ctx.moveTo(pad.l, y(v)); ctx.lineTo(W - pad.r, y(v)); ctx.stroke();
     ctx.fillStyle = '#e80'; ctx.fillText(String(Math.round(v)), pad.l - 30, y(v) + 3);
-    ctx.fillText(String(Math.round(v)), W - pad.r + 8, y(v) + 3); // right-side RHR scale
+    if (pad.showRightAxis)
+      ctx.fillText(String(Math.round(v)), W - pad.r + 8, y(v) + 3); // right-side RHR scale
   }
   ctx.font = 'bold 11px system-ui'; ctx.fillStyle = '#e80';
   ctx.fillText(`Resting HR bpm${baseline != null ? ` · baseline ${Math.round(baseline)}` : ''}`, pad.l, 14);
-  { const t = '● RHR bpm'; // right scale title, right-justified to its values
+  if (pad.showRightAxis) { const t = '● RHR bpm'; // right scale title, right-justified to its values
     ctx.fillText(t, W - pad.r + 8 + ctx.measureText('65').width - ctx.measureText(t).width, 14); }
   ctx.font = '11px system-ui';
   drawDayDivides(ctx, dates, x, pad, iw, ih, opts);
@@ -1155,7 +1167,7 @@ export function drawSpo2Chart(canvas, merged, entries, opts = {}) {
   const W = canvas.clientWidth || 640, H = canvas.clientHeight || 210;
   canvas.width = W * dpr; canvas.height = H * dpr;
   const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
-  const pad = { l: 52, r: 92, t: 26, b: opts.showDateAxis === false ? 16 : 54 };
+  const pad = chartPad(W, opts);
   const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
   const n = Math.max(merged.length, 2);
   const x = i => pad.l + iw * (n === 1 ? 0.5 : i / (n - 1));
@@ -1173,7 +1185,7 @@ export function drawSpo2Chart(canvas, merged, entries, opts = {}) {
     ctx.moveTo(pad.l, y(v)); ctx.lineTo(W - pad.r, y(v)); ctx.stroke();
     if (showSpo2) { ctx.fillStyle = '#cbd5e1'; ctx.fillText(`${v}%`, pad.l - 34, y(v) + 3); }
   }
-  if (showWatch) for (let i = 0; i <= 4; i++) {
+  if (showWatch) for (let i = 0; i <= 4; i++) { // HRV right axis kept even narrow (small #)
     const vv = hrvRange.min + (hrvRange.max - hrvRange.min) * i / 4;
     ctx.fillStyle = '#cbd5e1'; ctx.fillText(String(Math.round(vv)), W - pad.r + 8, yHrv(vv) + 3);
   }
@@ -1259,7 +1271,7 @@ export function drawChart(canvas, modelRows, entries, opts = {}) {
   const W = canvas.clientWidth || 640, H = canvas.clientHeight || 320;
   canvas.width = W * dpr; canvas.height = H * dpr;
   const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
-  const pad = { l: 52, r: 92, t: 30, b: opts.showDateAxis === false ? 16 : 54 }, iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+  const pad = chartPad(W, { ...opts, t: 30 }), iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
   const merged = overlay?.merged || [];
   const n = Math.max(overlay ? merged.length : modelRows.length,
     overlay ? 0 : entries.length, 2);
@@ -1381,7 +1393,7 @@ export function drawTripChart(canvas, merged, plannedModel, mergedModel, entries
   const W = canvas.clientWidth || 640, H = canvas.clientHeight || 320;
   canvas.width = W * dpr; canvas.height = H * dpr;
   const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
-  const pad = { l: 52, r: 92, t: 30, b: opts.showDateAxis === false ? 16 : 54 }, iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+  const pad = chartPad(W, { ...opts, t: 30 }), iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
   const n = Math.max(merged.length, 2);
   const alts = [...merged.flatMap(r => [layers.sleep ? (r.instanceSleepFt ?? r.actualSleepFt) : null,
       layers.highpoint ? (r.instanceMaxFt ?? r.actualMaxFt) : null]),
@@ -1395,7 +1407,8 @@ export function drawTripChart(canvas, merged, plannedModel, mergedModel, entries
   for (let i = 0; i <= 4; i++) { const v = lo + (hi - lo) * i / 4, yy = y(v);
     ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(W - pad.r, yy); ctx.stroke();
     ctx.fillText(formatAltitudeAxisFt(v, opts.units), 6, yy + 3);
-    ctx.fillText(formatAltitudeAxisFt(v, opts.units), W - pad.r + 8, yy + 3); }
+    if (pad.showRightAxis)
+      ctx.fillText(formatAltitudeAxisFt(v, opts.units), W - pad.r + 8, yy + 3); }
   drawAxisLegends(ctx, pad, W, { ...opts, rightLabel: null });
   canvas._chartGeom = { pad, iw, n, dates: merged.map(r => r.date ?? null) };
   drawDayDivides(ctx, merged.map(r => r.date ?? null), x, pad, iw, ih, opts);
