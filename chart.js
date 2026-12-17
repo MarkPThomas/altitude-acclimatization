@@ -209,10 +209,11 @@ export const FUTURE_LINE_STYLE = {
 };
 /** Trip Viewer (Mark, Dec 17): planned/completed trips are not
  *  past-vs-future — every line full size, solid, full color, no
- *  dashed/dotted future styling and no fill. */
+ *  dashed/dotted future styling. Same light fill below the sleep /
+ *  highpoint curves as Current Trip (Mark, Dec 17). */
 export const VIEWER_LINE_STYLE = {
-  sleep: { dash: [], width: 2.25, alpha: 1 },
-  highpoint: { dash: [], width: 2.5, alpha: 1 },
+  sleep: { dash: [], width: 2.25, alpha: 1, fillAlpha: 0.10 },
+  highpoint: { dash: [], width: 2.5, alpha: 1, fillAlpha: 0.07 },
 };
 /** Blend a #rgb/#rrggbb color toward gray (future, grayscale-ish). */
 export function grayish(color, mix = PAST_FUTURE_STYLE.futureGrayMix) {
@@ -562,6 +563,20 @@ function smoothPastFuture(ctx, vals, x, y, color, width, alpha, todayIdx, dash =
   smoothLine(ctx, past, x, y, color, dash,
     width * PAST_FUTURE_STYLE.pastWidthScale, alpha);
 }
+/** Light fill below a curve, down to fillToY (plot bottom). Gaps break
+ *  the fill into runs, same as the line. */
+function fillBelowCurve(ctx, vals, x, y, color, fillAlpha, fillToY) {
+  if (!fillAlpha || fillToY == null) return;
+  let run = [];
+  const flush = () => { if (run.length > 1) { ctx.beginPath();
+      ctx.moveTo(run[0][0], fillToY);
+      run.forEach(([px, py]) => ctx.lineTo(px, py));
+      ctx.lineTo(run.at(-1)[0], fillToY); ctx.closePath();
+      ctx.fillStyle = color; ctx.globalAlpha = fillAlpha; ctx.fill();
+      ctx.globalAlpha = 1; } run = []; };
+  vals.forEach((v, i) => { if (v == null) flush(); else run.push([x(i), y(v)]); });
+  flush();
+}
 function linePastFuture(ctx, vals, x, y, color, width, alpha, todayIdx, dash = [], future = null) {
   const seg = (list, c, w, a, d = dash, cap = 'butt') => { ctx.strokeStyle = c; ctx.lineWidth = w;
     ctx.globalAlpha = a; ctx.setLineDash(d); ctx.lineCap = cap; ctx.beginPath();
@@ -569,20 +584,11 @@ function linePastFuture(ctx, vals, x, y, color, width, alpha, todayIdx, dash = [
     list.forEach((v, i) => { if (v == null) { started = false; return; }
       started ? ctx.lineTo(x(i), y(v)) : ctx.moveTo(x(i), y(v)); started = true; });
     ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; ctx.lineCap = 'butt'; };
-  const fillBelow = (list) => {
-    if (!future?.fillAlpha || future.fillToY == null) return;
-    let run = [];
-    const flush = () => { if (run.length > 1) { ctx.beginPath();
-        ctx.moveTo(run[0][0], future.fillToY);
-        run.forEach(([px, py]) => ctx.lineTo(px, py));
-        ctx.lineTo(run.at(-1)[0], future.fillToY); ctx.closePath();
-        ctx.fillStyle = color; ctx.globalAlpha = future.fillAlpha; ctx.fill();
-        ctx.globalAlpha = 1; } run = []; };
-    list.forEach((v, i) => { if (v == null) flush(); else run.push([x(i), y(v)]); });
-    flush(); };
   const futureVals = todayIdx < 0 ? vals
     : vals.map((v, i) => i >= todayIdx ? v : null);
-  fillBelow(futureVals);
+  // Fill under the WHOLE curve, past included (Mark, Dec 17) — only the
+  // line style changes at today, not the fill.
+  fillBelowCurve(ctx, vals, x, y, color, future?.fillAlpha, future?.fillToY);
   if (future) seg(futureVals, color, future.width, future.alpha,
     future.dash, future.lineCap || 'butt');
   else seg(futureVals, grayish(color),
@@ -1495,7 +1501,17 @@ export function drawTripChart(canvas, merged, plannedModel, mergedModel, entries
   const ti = todayIndexOf(merged.map(r => r.date ?? null), opts);
   if (opts.solidLines) {
     // Trip Viewer: full-size solid lines (Mark, Dec 17) — no
-    // past/future thinning, graying, dash/dot, or fill.
+    // past/future thinning, graying, or dash/dot. Same light fill
+    // below sleep/highpoint as Current Trip (Mark, Dec 17), drawn
+    // first so no fill washes over a line.
+    if (layers.highpoint) fillBelowCurve(ctx,
+      merged.map(r => r.instanceMaxFt ?? r.actualMaxFt), x, y,
+      NODE_STYLE.highpoint.color, VIEWER_LINE_STYLE.highpoint.fillAlpha,
+      pad.t + ih);
+    if (layers.sleep) fillBelowCurve(ctx,
+      merged.map(r => r.instanceSleepFt ?? r.actualSleepFt), x, y,
+      NODE_STYLE.sleep.color, VIEWER_LINE_STYLE.sleep.fillAlpha,
+      pad.t + ih);
     if (show.showAA) smoothLine(ctx, align(mergedModel, 'aaEffectiveFt'), x, y,
       SERIES_STYLE.aa.color, [], SERIES_STYLE.aa.width, SERIES_STYLE.aa.alpha);
     if (show.showSA) smoothLine(ctx, align(mergedModel, 'saFt'), x, y,
