@@ -38,9 +38,11 @@ test('panel tooltips max 4 lines, future heart fields —', () => {
   const future = panelTooltip('spo2-hrv', { date: '2027-01-12' }, ctx);
   assert.deepEqual(future.lines, ['○ SpO2 —', '◆ HRV —']);
   const dec14 = panelTooltip('spo2-hrv', { date: '2026-12-14' }, ctx);
-  assert.match(dec14.lines[1], /◆ HRV 31 ms · RHR med \(\+7\)/);
+  assert.match(dec14.lines[1], /◆ HRV 31 ms · RHR elevated \(\+4–7\) \(\+7 vs baseline\)/);
   const strain = panelTooltip('strain', { date: '2026-12-14' }, ctx);
-  assert.match(strain.lines[0], /● Resting HR 61 bpm · \+7 vs baseline 55 \(amber\)/);
+  assert.match(strain.lines[0], /● Resting HR 61 bpm · \+7 vs baseline 55 — elevated \(\+4–7\)/);
+  // Mark Dec 17: strain text states meaning, never the color name.
+  assert.doesNotMatch(dec14.lines[1] + strain.lines[0], /amber|\bred\b|\bmed\b/);
   for (const panel of MERGED_PANELS) {
     const d = panelTooltip(panel, { date: '2026-12-14' },
       { ...ctx, altitudeDetail: { title: 'x', lines: ['a','b','c','d','e'] } });

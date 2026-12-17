@@ -1031,6 +1031,10 @@ export function strainLevel(elevation) {
 export const STRAIN_COLORS = { normal: '#4ade80', amber: '#fb923c', red: '#ef4444', unknown: '#888' };
 /** Node pattern by strain (Mark Dec 17): normal hollow, elevated half/filled, high filled — color is not the only signal. */
 export const STRAIN_PATTERNS = { normal: 'hollow', amber: 'half', red: 'filled', unknown: 'hollow' };
+/** User-facing strain meaning (Mark Dec 17): say what the color indicates,
+ *  never the color name itself ('amber'/'red' stay internal level keys). */
+export const STRAIN_LABELS = { normal: 'normal (<+4)', amber: 'elevated (+4–7)',
+  red: 'high (≥+8)', unknown: 'unknown' };
 export function strainSeries(checkins, entries, dates) {
   const watch = watchSeries(checkins, entries, dates);
   const baseline = rhrBaseline(watch.points);
@@ -1066,7 +1070,7 @@ export function panelTooltip(panel, day, ctx = {}) {
         `${nodeSwatch(spo2.shape, spo2.suspect)} SpO2 ${spo2.spo2}% · PI ${spo2.pi ?? '–'}% (${piReliability(spo2.pi).replace('PI ','')}) · pulse HR ${spo2.hr ?? '–'} · ${spo2.contextLabel}`)
         : ['○ SpO2 —']),
       watch?.overnightHrvMs != null
-        ? `◆ HRV ${watch.overnightHrvMs} ms${strain ? ` · RHR ${strain.level === 'red' ? 'high' : strain.level === 'amber' ? 'med' : strain.level} (+${Math.round(strain.elevation)})` : ''}`
+        ? `◆ HRV ${watch.overnightHrvMs} ms${strain ? ` · RHR ${STRAIN_LABELS[strain.level]} (+${Math.round(strain.elevation)} vs baseline)` : ''}`
         : '◆ HRV —',
     ];
     // Show ALL data points (Mark, Dec 17): cap sized to the day's
@@ -1092,7 +1096,7 @@ export function panelTooltip(panel, day, ctx = {}) {
     const pt = points.find(p => p.date === date);
     return limitTooltip({ title: `${date} · resting-HR strain`, lines: [
       pt?.overnightRestingHrBpm != null
-        ? `● Resting HR ${pt.overnightRestingHrBpm} bpm · ${pt.elevation >= 0 ? '+' : ''}${Math.round(pt.elevation)} vs baseline ${Math.round(baseline)} (${pt.level})`
+        ? `● Resting HR ${pt.overnightRestingHrBpm} bpm · ${pt.elevation >= 0 ? '+' : ''}${Math.round(pt.elevation)} vs baseline ${Math.round(baseline)} — ${STRAIN_LABELS[pt.level]}`
         : '○ Resting HR —',
     ], swatches: [pt?.overnightRestingHrBpm != null
       // Same strain color + hollow/half/filled pattern as drawn.
