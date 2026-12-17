@@ -36,4 +36,4 @@ test('graph title arrow wraps whole section, Legend is indented child', () => {
   assert.match(app, /addEventListener\('toggle'/);
 });
 
-test('sw version bumped', () => assert.ok(sw.includes('altitude-app-v94')));
+test('sw version bumped', () => assert.ok(sw.includes('altitude-app-v95')));

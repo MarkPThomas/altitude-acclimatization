@@ -33,7 +33,7 @@
 // turns that copy into a Completed trip (dated name), back in the Viewer.
 // Current trips never appear in the Viewer, and neither does a planned
 // original once its current/completed copy exists — one visible entry
-// per trip, not planned + copy duplicates (Mark, Dec 17). The Colorado
+// per trip, not planned + copy duplicates (Mark, Dec 17). The California
 // 14ers entry is a simulation of summer weekend cycles, not a planned
 // trip, and carries no kind label in the UI. Pure functions; storage
 // in store.js, UI in app.js.
@@ -158,9 +158,12 @@ export function migrateTrips(trips = [], days = [], currentTripId = null) {
     const mine = days.filter(d => d.tripId === t.id);
     if (t.id === 'ca14ers') {
       // Summer weekend-cycle simulation, not planned; no labeling.
-      const name = plannedTripName(t.name)
+      // CA = California (not Colorado/CO): correct the legacy name.
+      const stripped = plannedTripName(t.name)
         .replace(/\s+repeated-weekend scenario$/i, '')
         .replace(/\s+scenario$/i, '');
+      const name = /^(colorado|ca) 14ers$/i.test(stripped)
+        ? 'California 14ers' : stripped;
       if (t.kind !== 'simulation' || t.name !== name)
         outTrips.push(normalizeTrip({ ...t, kind: 'simulation', name }));
       continue;

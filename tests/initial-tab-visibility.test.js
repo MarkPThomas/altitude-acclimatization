@@ -36,5 +36,5 @@ test('graph section reopen redraws after layout; SW reload loop guarded', () => 
 
 test('Save day preserved, sw v91', () => {
   assert.ok(html.includes('>Save day</button>'));
-  assert.ok(sw.includes('altitude-app-v94'));
+  assert.ok(sw.includes('altitude-app-v95'));
 });

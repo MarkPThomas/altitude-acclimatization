@@ -156,7 +156,7 @@ app keeps ω only as a documented unused param); the EXP(-B/τ)→EXP(-1/τ)
 recurrence correction is structural and the workbook is still uncorrected.
 Scenario logic per article: Denali = positive monotonic case (sleep plateau
 ~17,000 ft); Peru = higher-altitude extension (slept ~18,000 ft); Mexico/Pico de
-Orizaba motivated climb-high; Colorado 14ers = repeated-weekend memory check
+Orizaba motivated climb-high; California 14ers = repeated-weekend memory check
 (qualitative, informed development — not independent validation); South America
 `Itinerary-g Long` = non-monotonic full-chain test. Prior-trip profiles seeded in
 `trips-seed.json` come from the workbook tabs (Denali-g, Peru-g, Mexico-g,

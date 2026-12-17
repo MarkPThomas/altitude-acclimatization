@@ -5,17 +5,17 @@ const seed = JSON.parse(fs.readFileSync(new URL('../trips-seed.json', import.met
 const app = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 
-test('Colorado 14ers is an unlabeled simulation, not planned', () => {
+test('California 14ers is an unlabeled simulation, not planned', () => {
   const ca = seed.trips.find(t => t.id === 'ca14ers');
   assert.equal(ca.kind, 'simulation');
-  assert.equal(ca.name, 'Colorado 14ers');
+  assert.equal(ca.name, 'California 14ers');
   assert.equal(normalizeTripKind('simulation'), 'simulation');
   // Existing DBs migrate off planned + scenario labeling, idempotently.
   const legacy = [{ id: 'ca14ers', name: 'Colorado 14ers repeated-weekend scenario',
     kind: 'planned', startDate: null, endDate: null }];
   const m = migrateTrips(legacy, [], null);
   assert.equal(m.trips[0].kind, 'simulation');
-  assert.equal(m.trips[0].name, 'Colorado 14ers');
+  assert.equal(m.trips[0].name, 'California 14ers');
   assert.deepEqual(migrateTrips(m.trips, [], null), { trips: [], days: [] });
   // No selector suffix for simulations; no Start-as-Current for them.
   assert.match(app, /k === 'planned' \|\| k === 'current'/);
@@ -31,4 +31,4 @@ test('South America planned original deduped once current copy exists', () => {
   assert.match(app, /const selectable = selectorTrips\(trips\)/);
 });
 
-test('sw version bumped', () => assert.match(sw, /altitude-app-v94/));
+test('sw version bumped', () => assert.match(sw, /altitude-app-v95/));

@@ -16,7 +16,7 @@ test('seed audit: viewer planned/completed only, current separate copy', () => {
   const view = viewerTrips(seed.trips, 'south-america-2026-27');
   assert.ok(!view.some(t => t.id === 'south-america-2026-27'));
   // Planned South America original is deduped out while its current
-  // copy exists; Colorado is a simulation, not planned.
+  // copy exists; California is a simulation, not planned.
   assert.deepEqual(view.map(t => t.kind),
     ['completed','completed','completed','simulation','completed']);
   assert.ok(!view.some(t => t.id === 'south-america-planned'));
@@ -30,7 +30,7 @@ test('seed audit: viewer planned/completed only, current separate copy', () => {
     assert.equal(t.plannedDays.at(-1).date, t.endDate, t.id);
   }
   assert.equal(view.find(t=>t.id==='ca14ers').kind, 'simulation');
-  assert.equal(view.find(t=>t.id==='ca14ers').name, 'Colorado 14ers');
+  assert.equal(view.find(t=>t.id==='ca14ers').name, 'California 14ers');
   assert.ok(view.filter(t=>t.kind==='planned' || t.kind==='simulation')
     .every(t => !/\b(19|20)\d{2}\b/.test(t.name)));
   const cur = currentTrips(seed.trips);
