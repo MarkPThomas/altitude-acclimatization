@@ -25,7 +25,7 @@
 </nav>
 <div id="due-banner" class="banner" role="status" hidden></div>
 
-<section class="card" id="checkin-card" data-tab-panel="log"><h2>Feeling check-in</h2>
+<section class="card" id="checkin-card" data-tab-panel="log" hidden><h2>Feeling check-in</h2>
 <div class="segmented" id="checkin-context" role="group" aria-label="Check-in time of day">
 <button type="button" data-context="morning">Morning</button>
 <button type="button" data-context="midday">Midday</button>
@@ -183,7 +183,7 @@ worst on everything. Sleep quality is morning-only.</p>
 <button id="builder-edit-save">Save day edits</button>
 </section>
 
-<section class="card" id="connect-accounts" data-tab-panel="log"><h2>Connect accounts</h2>
+<section class="card" id="connect-accounts" data-tab-panel="log" hidden><h2>Connect accounts</h2>
 <p class="mut" id="backend-notice" role="status">Account sync isn't available yet. Manual entry and file import work offline.</p>
 <div class="grid">
 <div class="service" id="strava-section"><h3><svg class="service-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="24" height="24" rx="5" fill="#fc4c02"/><path d="M7 15.5 12 6l5 9.5h-3.1L12 11.8l-1.9 3.7z" fill="#fff"/><path d="M9.8 19.5 12 15.4l2.2 4.1h-1.7L12 18.5l-.5 1z" fill="#ffd9cc"/></svg>Strava</h3>
@@ -203,7 +203,7 @@ worst on everything. Sleep quality is morning-only.</p>
 </div>
 </section>
 
-<section class="card" data-tab-panel="log"><h2>Phone altimeter</h2>
+<section class="card" data-tab-panel="log" hidden><h2>Phone altimeter</h2>
 <p class="mut" id="altimeter-status"></p>
 <button id="gps-alt" class="secondary">Use GPS altitude</button>
 <button id="baro-alt" class="secondary">Try barometer</button>
@@ -211,7 +211,7 @@ worst on everything. Sleep quality is morning-only.</p>
 <input type="number" step="0.1" id="qnh" value="1013.25"></div></div>
 <p class="mut">GPS altitude is WGS84 ellipsoid height (not exactly sea level) with the accuracy shown. Chrome does not expose the S24 barometer to web pages — the button feature-detects and falls back. Manual entry always works.</p></section>
 
-<section class="card" data-tab-panel="log"><h2>Log entry</h2><form id="entry-form"><div class="grid">
+<section class="card" data-tab-panel="log" hidden><h2>Log entry</h2><form id="entry-form"><div class="grid">
 <div><label>Timestamp</label><input type="datetime-local" name="timestamp" required></div>
 <div><label>Location / camp</label><input name="location" placeholder="Leadville"></div>
 <div><label>Context</label><select name="contextCategory">
@@ -235,11 +235,11 @@ worst on everything. Sleep quality is morning-only.</p>
 <label>Notes</label><textarea name="notes" rows="2"></textarea>
 <button type="submit">Save entry</button></form></section>
 
-<section class="card" data-tab-panel="log"><details class="collapsible" open><summary>Entries</summary><ul id="entries"></ul></details>
+<section class="card" data-tab-panel="log" hidden><details class="collapsible" open><summary>Entries</summary><ul id="entries"></ul></details>
 <button id="export-json" class="secondary">Export everything (JSON)</button>
 <button id="export-csv" class="secondary">Export entries (CSV)</button>
 <button id="export-checkins-csv" class="secondary">Export check-ins (CSV)</button>
 <p class="mut">Import a file exported above: everything (JSON), entries (JSON or CSV), or check-ins (CSV).</p>
 <button type="button" class="secondary" data-file-for="import">Import file</button><input type="file" id="import" accept=".json,.csv" hidden>
 </section>
-</main><script type="module" src="app.js"></script><script src="preview/mock-native.js" defer></script></body></html>
+</main><script>(function(){try{var t=localStorage.getItem('altitude-tab');if(['current','viewer','builder','log'].indexOf(t)<0)t='current';document.querySelectorAll('[data-tab-panel]').forEach(function(p){p.hidden=p.getAttribute('data-tab-panel')!==t});document.querySelectorAll('#app-tabs [data-tab]').forEach(function(b){b.setAttribute('aria-selected',String(b.getAttribute('data-tab')===t))})}catch(e){}})();</script><script type="module" src="app.js"></script><script src="preview/mock-native.js" defer></script></body></html>

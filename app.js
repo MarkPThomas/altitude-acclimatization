@@ -396,7 +396,7 @@ attachMergedPanel('#trip-chart', '#trip-tooltip', 'altitude', '_chartGeom');
 // Graph-section title arrow hides/shows the whole panel (legend child
 // arrow inside); redraw on reopen so canvas sizing recovers.
 document.querySelectorAll('.graph-section').forEach(d =>
-  d.addEventListener('toggle', () => { if (d.open) { drawPanels(); renderTrip(); } }));
+  d.addEventListener('toggle', () => { if (d.open) requestAnimationFrame(() => { drawPanels(); renderTrip(); }); }));
 attachMergedPanel('#spo2-chart', '#spo2-tooltip', 'spo2-hrv', '_spo2Geom');
 attachMergedPanel('#strain-chart', '#strain-tooltip', 'strain', '_strainGeom');
 attachMergedPanel('#feeling-chart', '#feeling-tooltip', 'feeling', '_feelingGeom');
@@ -602,6 +602,7 @@ function setTab(tab) {
 }
 document.querySelectorAll('#app-tabs [data-tab]').forEach(b =>
   b.onclick = () => setTab(b.dataset.tab));
+setTab(activeTab); // visibility/order now; async init only fills data
 
 // --- Feeling check-ins ---
 function ciAltitudeAutofill() {
@@ -1014,8 +1015,12 @@ if ('serviceWorker' in navigator) {
   // New SW taking control means new code is cached: reload once so the
   // running page matches it (Dec 17 stale-shell tooltip miss).
   let swReloaded = false;
+  const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (swReloaded || !navigator.serviceWorker.controller) return;
+    if (!hadController || swReloaded || !navigator.serviceWorker.controller) return;
+    try { const last = +sessionStorage.getItem('altitude-sw-reload') || 0;
+      if (Date.now() - last < 30000) return;
+      sessionStorage.setItem('altitude-sw-reload', String(Date.now())); } catch {}
     swReloaded = true; location.reload();
   });
   navigator.serviceWorker.register('sw.js')
