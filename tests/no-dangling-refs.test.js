@@ -24,3 +24,23 @@ test('banned: offline-first/spreadsheet-model header text removed everywhere UI'
     assert.ok(!app.includes(banned), `app.js still has: ${banned}`);
   }
 });
+
+test('banned: Sleep/max ft blank-max edits-persist text removed everywhere UI', () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const app = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  for (const banned of ['Sleep/max in', 'Blank max = sleep', 'Edits persist on-device']) {
+    assert.ok(!html.includes(banned), `index.html still has: ${banned}`);
+    assert.ok(!app.includes(banned), `app.js still has: ${banned}`);
+  }
+});
+
+test('banned: Edit Day explanatory paragraph removed everywhere UI', () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const app = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  for (const banned of ['Actual overrides planned for that date in the merged model',
+      'Click a day in the graph to pin it and fill this form',
+      'SpO2/HR/PI/HRV/resting-HR edits save as manual']) {
+    assert.ok(!html.includes(banned), `index.html still has: ${banned}`);
+    assert.ok(!app.includes(banned), `app.js still has: ${banned}`);
+  }
+});
