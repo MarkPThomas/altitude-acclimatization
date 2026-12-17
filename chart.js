@@ -695,7 +695,7 @@ export function drawFeelingChart(canvas, merged, checkins, opts = {}) {
   canvas._feelingPoints = points.map(pt => ({ ...pt, x: x(pt.xIndex) }));
   canvas._feelingGeom = { pad, iw, n, dates: merged.map(r => r.date ?? null) };
   // No points = same no-data disclaimer as SpO2/HRV/RHR panels (Mark Dec 17).
-  if (!points.length) { ctx.fillStyle = '#888';
+  if (!points.length) { ctx.fillStyle = '#888'; ctx.textAlign = 'left';
     ctx.fillText('No feeling readings in this trip range yet.', pad.l + 8, pad.t + ih / 2); }
   const runs = feelingRuns(points);
   if (mode === 'stacked') {

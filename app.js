@@ -165,7 +165,9 @@ function drawPanels() {
   const selectedIndex = hoverDay ?? pinnedDay['trip-chart'];
   const common = { selectedIndex, selectedPinned: selectedPinned(),
     today: localDateStr() };
-  const feelingVisible = layers.symptoms && lastMerged.length;
+  // Panel 4 always visible when trip data exists (Mark Dec 17): no
+  // saved pref may hide it — disclaimer shows until feeling data lands.
+  const feelingVisible = !!lastMerged.length;
   const oWrap = $('#spo2-subplot');
   oWrap.hidden = !lastMerged.length;
   if (!oWrap.hidden)
@@ -940,7 +942,7 @@ $('#import').addEventListener('change', async ev => {
     for (const c of b.checkins) await store.checkins.put(normalizeCheckin(c));
     if (b.prefs) { currentTripId = b.prefs.currentTripId ?? currentTripId;
       viewerTripId = b.prefs.viewerTripId ?? viewerTripId;
-      if (b.prefs.layers) { layers = normalizeLayers(b.prefs.layers); syncLayerInputs(); } }
+      if (b.prefs.layers) { layers = { ...normalizeLayers(b.prefs.layers), planned: true, symptoms: true }; syncLayerInputs(); } }
     if (b.promptTimes) { promptTimes = normalizePromptTimes(b.promptTimes);
       await store.settings.put({ id: 'prompt-times', promptTimes }); syncPromptInputs(); }
   }
@@ -969,7 +971,7 @@ if ('serviceWorker' in navigator) {
     const savedUnits = settings.find(s => s.id === 'units');
     if (savedUnits) units = normalizeUnitSystem(savedUnits.units);
     const prefs = settings.find(s => s.id === 'graph-prefs');
-    if (prefs) { layers = normalizeLayers(prefs.layers);
+    if (prefs) { layers = { ...normalizeLayers(prefs.layers), planned: true, symptoms: true };
       if (prefs.tripId) currentTripId = prefs.tripId; syncLayerInputs(); }
   } catch { /* defaults */ }
   syncPromptInputs(); applyUnitsUI();

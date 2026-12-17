@@ -36,7 +36,7 @@ function mockCanvas(width = 800) {
   const texts = [], dashes = [], strokes = [];
   const ctx = new Proxy({ texts, dashes, strokes,
     measureText: t => ({ width: String(t).length * 6 }),
-    fillText: (t, x, y) => texts.push({ t: String(t), x, y }),
+    fillText: (t, x, y) => texts.push({ t: String(t), x, y, align: ctx.textAlign }),
     setLineDash: d => dashes.push([...d]),
     stroke: () => strokes.push(ctx.strokeStyle),
   }, { get: (o, k) => k in o ? o[k] : () => {}, set: (o, k, v) => (o[k] = v, true) });
@@ -251,6 +251,19 @@ test('regression: feeling stacked + individual, gaps, no-data empty', () => {
   assert.ok(empty._ctx.texts.some(x =>
     x.t === 'No feeling readings in this trip range yet.'));
   assert.equal(empty._feelingPoints.length, 0);
+  // Narrow/phone: right axis dropped, so axis labels leave textAlign
+  // 'right' — disclaimer must reset to left or it clips off-plot.
+  const narrowEmpty = mockCanvas(390);
+  C.drawFeelingChart(narrowEmpty, merged, SEED_GARMIN_CHECKINS, { today: '2026-12-17' });
+  const disc = narrowEmpty._ctx.texts.find(x =>
+    x.t === 'No feeling readings in this trip range yet.');
+  assert.ok(disc && disc.align === 'left' && disc.x >= 52, JSON.stringify(disc));
+  // Panel 4 always visible: drawPanels must not gate on saved symptoms
+  // pref, and async prefs/import loads must re-force symptoms on.
+  assert.match(app, /const feelingVisible = !!lastMerged\.length;/);
+  assert.ok(!app.includes('layers.symptoms && lastMerged.length'));
+  assert.equal((app.match(/planned: true, symptoms: true/g) || []).length, 3);
+  assert.match(css, /canvas\.subplot\{height:210px\}/);
 });
 
 test('regression: axis ranges', () => {
