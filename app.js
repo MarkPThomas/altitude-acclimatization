@@ -15,6 +15,7 @@ import { normalizeTrip, normalizeDay, mergePlannedActual, modelForDays,
          tripDisplayName, renameTrip, editDayAltitudes, buildTrip } from './trips.js';
 import { parseActivityFile } from './importers.js';
 import { seedActualsToApply } from './seed-actuals.js';
+import { seedGarminToApply } from './seed-garmin.js';
 import { detectBarometer, readBarometerOnce, readGpsAltitude,
          pressureToAltitudeM } from './altimeter.js';
 import { normalizeUnitSystem, toggleUnitSystem, unitLabels, formatAltitudeFt,
@@ -837,6 +838,14 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
       await refresh();
     }
   } catch { /* seed backfill is best-effort */ }
+  // Garmin Dec 10-16 seed (idempotent; manual Garmin values win).
+  try {
+    const gApply = seedGarminToApply(checkins);
+    if (gApply.length) {
+      for (const c of gApply) await store.checkins.put(normalizeCheckin(c));
+      await refresh();
+    }
+  } catch { /* garmin seed backfill is best-effort */ }
   ciContext = suggestedContext({ checkins, promptTimes });
   renderCheckinForm(); renderDueBanner(); setTab(activeTab);
 })();

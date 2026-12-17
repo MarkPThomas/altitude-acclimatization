@@ -14,7 +14,8 @@
  *   garminRecoveryHours: number|null, garminTrainingStatus: string,
  *   garminTrainingLoad: number|null, garminBodyBattery: number|null,
  *   garminStress: number|null, garminRest: string,
- *   garminAltitudeAcclimationFt: number|null, garminSource: string,
+ *   garminAltitudeAcclimationFt: number|null, garminSleepHours: number|null,
+ *   garminSleepScore: number|null, garminSpo2Avg: number|null, garminSource: string,
  *   note: string, createdAt: string, updatedAt: string} & CheckinScore} Checkin
  * @typedef {Record<string, string>} PromptTimes
  */
@@ -120,6 +121,9 @@ export function normalizeCheckin(raw = {}) {
     garminStress: num(raw.garminStress ?? raw.stress),
     garminRest: String(raw.garminRest ?? raw.rest ?? ''),
     garminAltitudeAcclimationFt: num(raw.garminAltitudeAcclimationFt ?? raw.altitudeAcclimationFt),
+    garminSleepHours: num(raw.garminSleepHours ?? raw.sleepHours),
+    garminSleepScore: num(raw.garminSleepScore ?? raw.sleepScore),
+    garminSpo2Avg: num(raw.garminSpo2Avg ?? raw.spo2Avg ?? raw.averageSpo2),
     garminSource: String(raw.garminSource ?? (raw.garminRecoveryHours!=null||raw.garminBodyBattery!=null?'manual':'')),
     tripId: raw.tripId || null, note: raw.note || '',
     createdAt: raw.createdAt || now, updatedAt: raw.updatedAt || now };
@@ -214,7 +218,8 @@ export const CHECKIN_FIELDS = ['id', 'date', 'context', 'timestamp', 'altitudeFt
   'complete', ...CHECKIN_ITEMS.map(i => i.key),
   'overnightHrvMs', 'overnightRestingHrBpm', 'garminRecoveryHours',
   'garminTrainingStatus', 'garminTrainingLoad', 'garminBodyBattery',
-  'garminStress', 'garminRest', 'garminAltitudeAcclimationFt', 'garminSource', 'note', 'createdAt', 'updatedAt'];
+  'garminStress', 'garminRest', 'garminAltitudeAcclimationFt', 'garminSleepHours',
+  'garminSleepScore', 'garminSpo2Avg', 'garminSource', 'note', 'createdAt', 'updatedAt'];
 /** @param {Checkin[]} checkins @returns {string} */
 export function checkinsToCsv(checkins) {
   return toCsv(checkins.map(c => ({ ...c, ...c.answers })), CHECKIN_FIELDS);
