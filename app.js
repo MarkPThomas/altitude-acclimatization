@@ -7,8 +7,8 @@ const renderSyncStatus = () => { const el = document.querySelector('#sync-status
   if (el) el.textContent = 'Sync: ' + syncEngine.status().label; };
 syncEngine.init().then(renderSyncStatus).catch(() => {});
 import { drawChart, drawTripChart, drawFeelingChart, drawSpo2Chart,
-         normalizeLayers, hitTestNode, hitTestSpo2Point, spo2PointDetail,
-         bloodPointDetail, FEELING_CATEGORIES, displayWindow, daySliderX,
+         drawStrainChart, panelTooltip, limitTooltip,
+         normalizeLayers, FEELING_CATEGORIES, displayWindow, daySliderX,
          indexAtSliderX } from './chart.js';
 import { normalizeTrip, normalizeDay, mergePlannedActual, modelForDays,
          entriesForDate, applyActivityToDay, exportBundle, parseBundle, warpedTripModel,
@@ -84,20 +84,31 @@ const params = () => ({ correctedDecay: $('#corrected').checked });
 const pinnedDay = { 'trip-chart': null, 'viewer-chart': null };
 let feelingMode = localStorage.getItem('altitude-feeling-mode') || 'stacked';
 let feelingCats = JSON.parse(localStorage.getItem('altitude-feeling-cats') || '{}');
-let lastMerged = [], hoverDay = null;
+let lastMerged = [], hoverDay = null, pinnedPanel = null;
+const selectedPinned = () => pinnedDay['trip-chart'] != null
+  && (hoverDay == null || hoverDay === pinnedDay['trip-chart']);
 function drawPanels() {
   const selectedIndex = hoverDay ?? pinnedDay['trip-chart'];
-  const fWrap = $('#feeling-subplot');
-  fWrap.hidden = !layers.symptoms || !lastMerged.length;
-  if (!fWrap.hidden)
-    drawFeelingChart($('#feeling-chart'), lastMerged, checkins,
-      { feelingMode, feelingCategories: feelingCats, selectedIndex, today: localDateStr() });
+  const common = { selectedIndex, selectedPinned: selectedPinned(),
+    today: localDateStr() };
+  const feelingVisible = layers.symptoms && lastMerged.length;
   const oWrap = $('#spo2-subplot');
   oWrap.hidden = !(layers.spo2 || layers.watch) || !lastMerged.length;
   if (!oWrap.hidden)
     drawSpo2Chart($('#spo2-chart'), lastMerged, entries,
       { checkins, showSpo2: layers.spo2, showWatch: layers.watch,
-        selectedIndex, today: localDateStr() });
+        showDateAxis: false, ...common });
+  const sWrap = $('#strain-subplot');
+  sWrap.hidden = !layers.watch || !lastMerged.length;
+  if (!sWrap.hidden)
+    drawStrainChart($('#strain-chart'), lastMerged, entries,
+      { checkins, showDateAxis: !feelingVisible, ...common });
+  const fWrap = $('#feeling-subplot');
+  fWrap.hidden = !feelingVisible;
+  if (!fWrap.hidden)
+    drawFeelingChart($('#feeling-chart'), lastMerged, checkins,
+      { feelingMode, feelingCategories: feelingCats,
+        showDateAxis: true, ...common });
   updateDaySlider();
 }
 const drawFeeling = drawPanels;
@@ -117,7 +128,8 @@ function updateDaySlider() {
   slider.hidden = false;
   line.style.left = x + 'px'; handle.style.left = x + 'px';
   const date = lastMerged[idx]?.date || `Day ${idx + 1}`;
-  handle.textContent = date.slice(5);
+  line.classList.toggle('pinned', selectedPinned());
+  handle.textContent = (selectedPinned() ? '📌 ' : '') + date.slice(5);
   handle.setAttribute('aria-valuemax', String(lastMerged.length - 1));
   handle.setAttribute('aria-valuenow', String(idx));
   handle.setAttribute('aria-valuetext', date);
@@ -171,115 +183,124 @@ document.querySelectorAll('[name="feeling-mode"]').forEach(el => {
   el.addEventListener('change', () => { feelingMode = el.value;
     localStorage.setItem('altitude-feeling-mode', feelingMode); drawFeeling(); });
 });
-// Stacked panels (feeling + blood oxygen) hover/click sync the day
-// with the altitude chart — one vertical cross-reference line.
-function attachPanelQuery(canvasId, tooltipId, geomKey) {
+// Merged stacked chart (gDoc Dec 16): hover ANYWHERE in any panel snaps
+// to nearest day, matched line in all panels (dashed hover / solid
+// pinned), tooltip = hovered panel only, max 4 lines. Click day pins,
+// click same day / pinned tooltip unpins.
+const detailHtml = d => { d = limitTooltip(d); return d
+  ? `<div class="tt-title">${esc(d.title)}</div>`
+    + d.lines.map(l => `<div>${esc(l)}</div>`).join('') : ''; };
+function panelDetail(panel, idx) {
+  const day = lastMerged[idx]; if (!day) return null;
+  return panelTooltip(panel, day, { entries, checkins,
+    dates: lastMerged.map(d => d.date ?? null),
+    altitudeDetail: ($('#trip-chart')._dayDetails || [])[idx] });
+}
+function showPanelTooltip(tooltip, canvas, panel, idx, clientX, clientY) {
+  const d = panelDetail(panel, idx); if (!d) { tooltip.hidden = true; return; }
+  const r = canvas.getBoundingClientRect();
+  tooltip.innerHTML = detailHtml(d); tooltip.hidden = false;
+  tooltip.classList.toggle('pinned',
+    pinnedDay['trip-chart'] === idx && pinnedPanel === panel);
+  tooltip.style.left = Math.max(0, Math.min(clientX - r.left + 14,
+    r.width - tooltip.offsetWidth - 4)) + 'px';
+  tooltip.style.top = Math.max(0, Math.min(clientY - r.top - tooltip.offsetHeight - 12,
+    canvas.clientHeight - tooltip.offsetHeight - 4)) + 'px';
+}
+function hideTooltipsExcept(keep) {
+  document.querySelectorAll('.node-tooltip').forEach(t => {
+    if (t !== keep) { t.hidden = true; t.classList.remove('pinned'); } });
+}
+function unpin() {
+  pinnedDay['trip-chart'] = null; pinnedPanel = null;
+  hideTooltipsExcept(null); drawPanels(); renderTrip();
+}
+function attachMergedPanel(canvasId, tooltipId, panel, geomKey) {
   const canvas = $(canvasId), tooltip = $(tooltipId);
   if (!canvas || !tooltip) return;
   const dayAt = ev => { const r = canvas.getBoundingClientRect();
     const g = canvas[geomKey]; if (!g) return null;
-    const frac = (ev.clientX - r.left - g.pad.l) / g.iw;
-    return Math.min(g.n - 1, Math.max(0, Math.round(frac * (g.n - 1)))); };
+    return indexAtSliderX(ev.clientX - r.left, g.n, g.pad.l, g.iw); };
   canvas.addEventListener('pointermove', ev => {
     const idx = dayAt(ev); if (idx == null) return;
     if (idx !== hoverDay) { hoverDay = idx; drawPanels(); renderTrip(); }
-    const d = ($('#trip-chart')._dayDetails || [])[idx];
-    if (d) { const r = canvas.getBoundingClientRect();
-      tooltip.innerHTML = detailHtml(d); tooltip.hidden = false;
-      tooltip.style.left = Math.max(0, Math.min(ev.clientX - r.left + 14,
-        r.width - tooltip.offsetWidth - 4)) + 'px';
-      tooltip.style.top = Math.max(0, ev.clientY - r.top - tooltip.offsetHeight - 12) + 'px';
-    }
+    hideTooltipsExcept(tooltip);
+    showPanelTooltip(tooltip, canvas, panel, idx, ev.clientX, ev.clientY);
   });
   canvas.addEventListener('pointerleave', () => {
-    hoverDay = null; tooltip.hidden = true; drawPanels(); renderTrip(); });
-  canvas.addEventListener('pointerdown', ev => {
-    const idx = dayAt(ev); if (idx == null) return;
-    pinnedDay['trip-chart'] = idx; 
-    drawPanels(); 
-    renderTrip();
-  });
-}
-attachPanelQuery('#feeling-chart', '#feeling-tooltip', '_feelingGeom');
-// Combined blood panel: hover ANY node (SpO2/HR/HRV) for its own tooltip
-// (SpO2 + pulse + PI + time/context/symptoms), day sync as before.
-function attachPointQuery(canvasId, tooltipId, geomKey, pointsKey, detailFn) {
-  const canvas = $(canvasId), tooltip = $(tooltipId);
-  if (!canvas || !tooltip) return;
-  canvas.addEventListener('pointermove', ev => {
-    const r = canvas.getBoundingClientRect();
-    const x = ev.clientX - r.left, y = ev.clientY - r.top;
-    const pt = hitTestSpo2Point(canvas[pointsKey], x, y, 34);
-    canvas.style.cursor = pt ? 'pointer' : 'crosshair';
-    if (pt) {
-      tooltip.innerHTML = detailHtml(detailFn(pt)); tooltip.hidden = false;
-      tooltip.style.left = Math.max(0, Math.min(x + 14,
-        r.width - tooltip.offsetWidth - 4)) + 'px';
-      tooltip.style.top = Math.max(0, y - tooltip.offsetHeight - 12) + 'px';
-      if (pt.index !== hoverDay) { hoverDay = pt.index; drawPanels(); renderTrip(); }
+    hoverDay = null; drawPanels(); renderTrip();
+    if (pinnedDay['trip-chart'] != null && pinnedPanel === panel) {
+      const g = canvas[geomKey], r = canvas.getBoundingClientRect();
+      showPanelTooltip(tooltip, canvas, panel, pinnedDay['trip-chart'],
+        r.left + daySliderX(pinnedDay['trip-chart'], g.n, g.pad.l, g.iw),
+        r.top + 60);
     } else tooltip.hidden = true;
   });
-  canvas.addEventListener('pointerleave', () => {
-    tooltip.hidden = true; hoverDay = null; drawPanels(); renderTrip(); });
   canvas.addEventListener('pointerdown', ev => {
-    const r = canvas.getBoundingClientRect();
-    const pt = hitTestSpo2Point(canvas[pointsKey],
-      ev.clientX - r.left, ev.clientY - r.top, 40);
-    if (pt) { pinnedDay['trip-chart'] = pt.index; 
-      }
+    const idx = dayAt(ev); if (idx == null) return;
+    if (pinnedDay['trip-chart'] === idx && pinnedPanel === panel) { unpin(); return; }
+    pinnedDay['trip-chart'] = idx; pinnedPanel = panel; hoverDay = idx;
+    drawPanels(); renderTrip();
+    hideTooltipsExcept(tooltip);
+    showPanelTooltip(tooltip, canvas, panel, idx, ev.clientX, ev.clientY);
+  });
+  tooltip.addEventListener('click', unpin);
+  canvas.addEventListener('keydown', ev => {
+    if (!lastMerged.length || !['ArrowLeft', 'ArrowRight', 'Enter'].includes(ev.key)) return;
+    ev.preventDefault();
+    const cur = hoverDay ?? pinnedDay['trip-chart'] ?? lastMerged.length - 1;
+    if (ev.key === 'Enter') {
+      if (pinnedDay['trip-chart'] === cur && pinnedPanel === panel) { unpin(); return; }
+      pinnedDay['trip-chart'] = cur; pinnedPanel = panel;
+    } else hoverDay = Math.min(lastMerged.length - 1,
+      Math.max(0, cur + (ev.key === 'ArrowLeft' ? -1 : 1)));
     drawPanels(); renderTrip();
   });
 }
-attachPointQuery('#spo2-chart', '#spo2-tooltip', '_spo2Geom', '_spo2Points', bloodPointDetail);
-const detailHtml = d => d ? `<div class="tt-title">${esc(d.title)}</div>`
-  + d.lines.map(l => `<div>${esc(l)}</div>`).join('') : '';
+attachMergedPanel('#trip-chart', '#trip-tooltip', 'altitude', '_chartGeom');
+attachMergedPanel('#spo2-chart', '#spo2-tooltip', 'spo2-hrv', '_spo2Geom');
+attachMergedPanel('#strain-chart', '#strain-tooltip', 'strain', '_strainGeom');
+attachMergedPanel('#feeling-chart', '#feeling-tooltip', 'feeling', '_feelingGeom');
+// Trip Viewer: single altitude panel, same snap + pin/unpin, 4-line cap.
 function attachNodeQuery(canvas, tooltip) {
   if (!canvas || !tooltip) return;
-  const pos = ev => { const r = canvas.getBoundingClientRect();
-    return { x: ev.clientX - r.left, y: ev.clientY - r.top, w: r.width }; };
-  const showTip = (node, x, y, w) => {
-    const d = (canvas._dayDetails || [])[node.index];
+  const dayAt = ev => { const r = canvas.getBoundingClientRect();
+    const g = canvas._chartGeom; if (!g) return null;
+    return indexAtSliderX(ev.clientX - r.left, g.n, g.pad.l, g.iw); };
+  const showTip = (idx, ev) => {
+    const d = (canvas._dayDetails || [])[idx];
     if (!d) { tooltip.hidden = true; return; }
-    tooltip.innerHTML = detailHtml(d);
-    tooltip.hidden = false;
-    tooltip.style.left = Math.max(0, Math.min(x + 14, w - tooltip.offsetWidth - 4)) + 'px';
-    tooltip.style.top = Math.max(0, Math.min(y - tooltip.offsetHeight - 12, canvas.clientHeight - tooltip.offsetHeight - 4)) + 'px';
+    const r = canvas.getBoundingClientRect();
+    tooltip.innerHTML = detailHtml(d); tooltip.hidden = false;
+    tooltip.classList.toggle('pinned', pinnedDay[canvas.id] === idx);
+    tooltip.style.left = Math.max(0, Math.min(ev.clientX - r.left + 14,
+      r.width - tooltip.offsetWidth - 4)) + 'px';
+    tooltip.style.top = Math.max(0, Math.min(
+      ev.clientY - r.top - tooltip.offsetHeight - 12,
+      canvas.clientHeight - tooltip.offsetHeight - 4)) + 'px';
   };
   canvas.addEventListener('pointermove', ev => {
-    const { x, y, w } = pos(ev);
-    let node = hitTestNode(canvas._dayNodes, x, y, 36);
-    if (!node && canvas._dayNodes?.length) {
-      // Fallback: nearest node column within 18px horizontally, so
-      // hovering near a day (not pixel-perfect on the node) still queries it.
-      const near = canvas._dayNodes.filter(n2 => n2.x != null && Math.abs(n2.x - x) <= 18)
-        .sort((a, b) => Math.abs(a.y - y) - Math.abs(b.y - y))[0];
-      if (near) node = near;
-    }
-    canvas.style.cursor = node ? 'pointer' : 'crosshair';
-    if (node) showTip(node, x, y, w); else tooltip.hidden = true;
-    const hd = node ? node.index : null;
-    if (hd !== hoverDay) { hoverDay = hd; drawPanels(); if (canvas.id === 'trip-chart') renderTrip(); }
-  });
-  canvas.addEventListener('pointerleave', () => { tooltip.hidden = true;
-    hoverDay = null; drawPanels(); if (canvas.id === 'trip-chart') renderTrip(); });
+    const idx = dayAt(ev); if (idx != null) showTip(idx, ev); });
+  canvas.addEventListener('pointerleave', () => {
+    if (pinnedDay[canvas.id] == null) tooltip.hidden = true; });
   canvas.addEventListener('pointerdown', ev => {
-    const { x, y, w } = pos(ev);
-    const node = hitTestNode(canvas._dayNodes, x, y, 28);
-    pinnedDay[canvas.id] = node ? node.index : null;
-    if (node) showTip(node, x, y, w);
-    renderTrip(); // redraw with selection ring (no-op redraw if no trips)
-    if (!trips.length) render();
+    const idx = dayAt(ev); if (idx == null) return;
+    pinnedDay[canvas.id] = pinnedDay[canvas.id] === idx ? null : idx;
+    if (pinnedDay[canvas.id] == null) tooltip.hidden = true; else showTip(idx, ev);
+    renderViewer();
   });
+  tooltip.addEventListener('click', () => {
+    pinnedDay[canvas.id] = null; tooltip.hidden = true; renderViewer(); });
   canvas.addEventListener('keydown', ev => {
     const details = canvas._dayDetails || [];
-    if (!details.length || !['ArrowLeft', 'ArrowRight', 'Enter'].includes(ev.key)) return;
+    if (!details.length || !['ArrowLeft', 'ArrowRight'].includes(ev.key)) return;
     ev.preventDefault();
     const cur = pinnedDay[canvas.id] ?? (details.length - 1);
-    if (ev.key === 'ArrowLeft') pinnedDay[canvas.id] = Math.max(0, cur - 1);
-    if (ev.key === 'ArrowRight') pinnedDay[canvas.id] = Math.min(details.length - 1, cur + 1); renderTrip(); if (!trips.length) render();
+    pinnedDay[canvas.id] = Math.min(details.length - 1,
+      Math.max(0, cur + (ev.key === 'ArrowLeft' ? -1 : 1)));
+    renderViewer();
   });
 }
-attachNodeQuery($('#trip-chart'), $('#trip-tooltip'));
 attachNodeQuery($('#viewer-chart'), $('#viewer-tooltip'));
 
 
@@ -336,7 +357,7 @@ function renderTrip() {
   // Display starts at trip start; pre-trip baseline remains in computation.
   const win = displayWindow(merged, { prior: trip.kind === 'prior' });
   drawTripChart($('#trip-chart'), win.merged, plannedModel, mergedModel, entries, checkins,
-    { layers, units, today: localDateStr(), displayStartIndex: win.startIndex, selectedIndex: hoverDay ?? pinnedDay['trip-chart'] });
+    { layers, units, today: localDateStr(), displayStartIndex: win.startIndex, selectedIndex: hoverDay ?? pinnedDay['trip-chart'], selectedPinned: selectedPinned(), showDateAxis: !(layers.spo2 || layers.watch || layers.symptoms) });
   lastMerged = win.merged; drawPanels();
   
   renderViewer(); renderBuilder();
@@ -353,7 +374,7 @@ function renderViewer() {
   const win = displayWindow(merged, { prior: trip.kind === 'prior' });
   if (activeTab === 'viewer')
     drawTripChart($('#viewer-chart'), win.merged, plannedModel, warpedModel, entries, checkins,
-      { layers, units, today: localDateStr(), displayStartIndex: win.startIndex, selectedIndex: pinnedDay['viewer-chart'] });
+      { layers, units, today: localDateStr(), displayStartIndex: win.startIndex, selectedIndex: pinnedDay['viewer-chart'], selectedPinned: pinnedDay['viewer-chart'] != null });
   
 }
 // --- Trip Builder: new trips + edit sleep/max on existing days ---

@@ -78,7 +78,7 @@ same times.</p>
 <label><input type="checkbox" id="show-aa" data-layer="aa" checked style="width:auto"> <span class="legend-swatch" data-swatch="aa" style="--sw:#5b8db8;--sww:1.25px;opacity:.45" aria-hidden="true"></span> AA effective (secondary)</label>
 <label><input type="checkbox" data-layer="spo2" checked style="width:auto"> <span class="legend-swatch" data-swatch="spo2" style="--sw:#2a7;--sww:2px" aria-hidden="true"></span><span class="legend-marker" style="color:#2a7" aria-hidden="true">●</span> SpO2 % (left axis)</label>
 <label><input type="checkbox" data-layer="symptoms" checked style="width:auto"> <span class="legend-swatch area" data-swatch="symptoms" style="--sw:#ff6b6b;--sww:2px" aria-hidden="true"></span> Feeling panel</label>
-<label><input type="checkbox" data-layer="watch" checked style="width:auto"> <span class="legend-swatch" data-swatch="watch" style="--sw:#e8b13a;--sww:2px" aria-hidden="true"></span><span class="legend-marker" style="color:#e8b13a" aria-hidden="true">●</span> HR bpm + HRV ms (right axes)</label>
+<label><input type="checkbox" data-layer="watch" checked style="width:auto"> <span class="legend-swatch" data-swatch="watch" style="--sw:#e8b13a;--sww:2px" aria-hidden="true"></span><span class="legend-marker" style="color:#e8b13a" aria-hidden="true">●</span> HRV + resting-HR strain</label>
 </div>
 <label><input type="checkbox" id="corrected" checked style="width:auto">
  Corrected decay EXP(-1/τ) per day (default). Uncheck for legacy sheet EXP(-B/τ) — see MODEL.md.</label>
@@ -86,17 +86,22 @@ same times.</p>
 <div id="day-slider" hidden><div id="day-slider-line"></div>
 <button type="button" id="day-slider-handle" role="slider" aria-label="Day slider — drag to scrub days across all panels" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-valuetext=""></button></div>
 <p class="panel-head"><strong>1 · Altitude</strong> — sleep/highpoint nodes, SA/CA/AA curves</p>
-<div class="chart-wrap"><canvas id="trip-chart" tabindex="0" aria-label="Altitude panel. Hover or tap a day node to query it; click to pin; drag the day slider; arrow keys move between days."></canvas>
+<div class="chart-wrap"><canvas id="trip-chart" tabindex="0" aria-label="Altitude panel. Hover anywhere to snap to a day; click to pin or unpin; arrow keys move between days."></canvas>
 <div class="node-tooltip" id="trip-tooltip" role="tooltip" hidden></div></div>
-<div id="feeling-subplot">
-<p class="panel-head"><strong>2 · Feeling</strong> — same day axis, 1 = best (bottom) → 5 = worst (top)</p>
-<div class="chart-wrap"><canvas id="feeling-chart" class="subplot" tabindex="0" aria-label="Feeling panel, aligned day axis, 1 to 5 rating. Hover, tap or drag the day slider to sync the day across panels."></canvas>
-<div class="node-tooltip" id="feeling-tooltip" role="tooltip" hidden></div></div>
-</div>
 <div id="spo2-subplot">
-<p class="panel-head"><strong>3 · Blood oxygen / HR / HRV</strong> — same day axis · <span style="color:#2a7">SpO2 % left (70–100), filled = PI ≥ 3%, red ✕ = PI &lt; 3% suspect</span> · <span style="color:#e80">● pulse HR / ■ resting HR bpm (right)</span> · <span style="color:#e8b13a">◆ HRV ms (far right)</span> · hover any node</p>
-<div class="chart-wrap"><canvas id="spo2-chart" class="subplot" tabindex="0" aria-label="Blood oxygen panel, aligned day axis, SpO2 percent. Hover, tap or drag the day slider."></canvas>
+<p class="panel-head"><strong>2 · SpO2 + HRV</strong> — same day axis · <span style="color:#2a7">SpO2 % left (70–100), filled = PI ≥ 3%, red ✕ = PI &lt; 3% suspect</span> · <span style="color:#e8b13a">◆ HRV ms right, color = resting-HR strain</span> · pulse HR in tooltip</p>
+<div class="chart-wrap"><canvas id="spo2-chart" class="subplot" tabindex="0" aria-label="SpO2 and HRV panel, aligned day axis. Hover anywhere to snap to a day; click to pin or unpin."></canvas>
 <div class="node-tooltip" id="spo2-tooltip" role="tooltip" hidden></div></div>
+</div>
+<div id="strain-subplot">
+<p class="panel-head"><strong>3 · Resting-HR strain</strong> — bpm vs own baseline · amber +4 · red +8</p>
+<div class="chart-wrap"><canvas id="strain-chart" class="subplot thin" tabindex="0" aria-label="Resting heart rate strain panel, aligned day axis. Hover anywhere to snap to a day; click to pin or unpin."></canvas>
+<div class="node-tooltip" id="strain-tooltip" role="tooltip" hidden></div></div>
+</div>
+<div id="feeling-subplot">
+<p class="panel-head"><strong>4 · Feeling</strong> — same day axis, 1 = best (bottom) → 5 = worst (top)</p>
+<div class="chart-wrap"><canvas id="feeling-chart" class="subplot" tabindex="0" aria-label="Feeling panel, aligned day axis, 1 to 5 rating. Hover anywhere to snap to a day; click to pin or unpin."></canvas>
+<div class="node-tooltip" id="feeling-tooltip" role="tooltip" hidden></div></div>
 </div>
 </div>
 <div role="group" aria-label="Feeling display mode">

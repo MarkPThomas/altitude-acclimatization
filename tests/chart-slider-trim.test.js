@@ -20,7 +20,7 @@ test('day slider geometry round-trips across panels', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   // Contiguous stacked panels in order, slider overlay, no readout block.
   const order = ['id="stacked-panels"', 'id="day-slider-handle"',
-    'id="trip-chart"', 'id="feeling-chart"', 'id="spo2-chart"'].map(x => html.indexOf(x));
+    'id="trip-chart"', 'id="spo2-chart"', 'id="strain-chart"', 'id="feeling-chart"'].map(x => html.indexOf(x));
   assert.ok(order.every((v, i) => v >= 0 && (i === 0 || v > order[i - 1])));
   assert.ok(!html.includes('node-readout'));
   const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
@@ -32,7 +32,7 @@ test('today label sits below horizontal date labels, no overlap', () => {
   assert.ok(TODAY_LABEL.boxY >= TODAY_LABEL.dateLabelBaseline + 4);
   assert.ok(TODAY_LABEL.textBaseline > TODAY_LABEL.dateLabelBaseline);
   const chart = readFileSync(new URL('../chart.js', import.meta.url), 'utf8');
-  assert.ok(chart.includes('b: 54')); // room for second label row
+  assert.ok(chart.includes('showDateAxis === false ? 16 : 54')); // date axis bottom panel only
 });
 
 test('smart trim prior trips: placeholder ends + repeated home tail', () => {

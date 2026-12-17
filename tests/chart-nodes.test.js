@@ -96,7 +96,7 @@ test('UI wiring: tooltip + pin slider, NO readout block, accessible table', () =
   assert.ok(!html.includes('node-readout')); // Mark: no persistent text block
   assert.ok(!app.includes('showReadout'));
   assert.doesNotMatch(html, /Day table/);
-    assert.match(app, /hitTestNode\(canvas\._dayNodes/);
+    assert.match(app, /attachMergedPanel\('#trip-chart'/); // hover anywhere snaps day
   assert.match(app, /pinnedDay\[canvas\.id\]/);
   assert.match(app, /<table>/);
   assert.doesNotMatch(app, /trip-days'\)\.innerHTML = '<ul>'/);
