@@ -885,8 +885,10 @@ $('#viewer-make-current').onclick = async () => {
   localStorage.removeItem('altitude-trip-none'); persistGraphPrefs(); setTab('current'); };
 $('#current-trip-complete').onclick = async () => {
   const trip = trips.find(t => t.id === currentTripId); if (!trip) return;
-  const done = completeTrip(trip, days.filter(d => d.tripId === trip.id));
+  const { trip: done, removedDays } = completeTrip(trip,
+    days.filter(d => d.tripId === trip.id), localDateStr());
   await store.trips.put(done);
+  for (const d of removedDays) await store.days.remove(d.id);
   viewerTripId = done.id; currentTripId = null;
   localStorage.setItem('altitude-viewer-trip-id', done.id);
   persistGraphPrefs(); await refresh(); setTab('viewer'); };

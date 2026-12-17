@@ -89,4 +89,4 @@ test('core load functions defined (init must not die at refresh)', () => {
   assert.match(app, /patch\.highpointLabel = sd\.highpointLabel/);
 });
 
-test('sw version bumped', () => assert.ok(sw.includes('altitude-app-v100')));
+test('sw version bumped', () => assert.ok(sw.includes('altitude-app-v101')));

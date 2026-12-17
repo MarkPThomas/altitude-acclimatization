@@ -132,13 +132,28 @@ export function startCurrentTrip(source, sourceDays = [], opts = {}) {
     ...d, id: newId(), tripId: trip.id, kind: 'planned', basedOnDayId: d.id }));
   return { trip, days };
 }
-/** Finish the current copy: it becomes the completed, dated trip. */
-export function completeTrip(trip, tripDays = []) {
+/** Finish the current copy: it becomes the completed, dated trip.
+ *  Completing truncates at today (Mark, Dec 17): actuals through today
+ *  are preserved, future planned days are removed — an early ending
+ *  does not keep the un-walked remainder of the plan. Completing after
+ *  the planned end keeps the planned end (no extension).
+ *  Returns { trip, days: kept, removedDays } for the caller to persist. */
+export function completeTrip(trip, tripDays = [], today = null) {
   const dates = tripDays.map(d => d.date).filter(Boolean).sort();
   const startDate = trip.startDate || dates[0] || null;
-  const endDate = trip.endDate || dates.at(-1) || startDate;
-  return normalizeTrip({ ...trip, kind: 'completed', startDate, endDate,
-    name: datedTripName(trip.name, startDate, endDate) });
+  const plannedEnd = trip.endDate || dates.at(-1) || startDate;
+  let endDate = plannedEnd;
+  if (today && (!endDate || today < endDate)) endDate = today;
+  if (startDate && endDate && endDate < startDate) endDate = startDate;
+  const keep = d => !d.date || !endDate || d.date <= endDate;
+  const days = tripDays.filter(keep);
+  const removedDays = tripDays.filter(d => !keep(d));
+  const done = { ...trip, kind: 'completed', startDate, endDate,
+    name: datedTripName(trip.name, startDate, endDate) };
+  // Seed records can carry embedded day lists; truncate those too.
+  if (Array.isArray(done.plannedDays)) done.plannedDays = done.plannedDays.filter(keep);
+  if (Array.isArray(done.actualDays)) done.actualDays = done.actualDays.filter(keep);
+  return { trip: normalizeTrip(done), days, removedDays };
 }
 /** Seed trips that are actual itineraries, not plans (Mark Dec 17):
  *  id -> chart start date. Suffix name with start date, completed. */

@@ -52,7 +52,7 @@ test('planned -> current copy -> completed flow, original untouched', () => {
   assert.equal(days[0].tripId, cur.id); assert.notEqual(days[0].id, 'd1');
   assert.equal(pDays[0].tripId, 'p');
   assert.equal(viewerTrips([planned, cur], cur.id).length, 0); // deduped
-  const done = completeTrip(cur, days);
+  const { trip: done } = completeTrip(cur, days, '2027-01-03');
   assert.equal(done.kind, 'completed'); assert.equal(done.id, cur.id);
   assert.equal(viewerTrips([planned, done], null).length, 1); // deduped
 });
