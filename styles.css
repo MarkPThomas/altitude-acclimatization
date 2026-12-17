@@ -78,9 +78,15 @@ canvas.subplot.thin{height:110px}
 #viewer-days table{border-collapse:collapse;width:100%;font-size:.88rem}
 #viewer-days th,#viewer-days td{border-bottom:1px solid #8885;padding:6px 8px;text-align:left}
 
-.panel-legend{margin:10px 0 2px}
-.panel-legend summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;
+.graph-section{margin:10px 0 2px}
+.graph-section>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;
  font-size:1rem;font-weight:700;color:var(--fg);list-style:none}
+.graph-section>summary::-webkit-details-marker{display:none}
+.graph-section>summary::before{content:'\25B6';display:inline-block;font-size:.72em;transition:transform .15s ease}
+.graph-section[open]>summary::before{transform:rotate(90deg)}
+.panel-legend{margin:0 0 2px 22px}
+.panel-legend summary{cursor:pointer;min-height:36px;display:flex;align-items:center;gap:8px;
+ font-size:.9rem;font-weight:600;color:var(--fg);list-style:none}
 .panel-legend summary::-webkit-details-marker{display:none}
 .panel-legend summary::before{content:'\25B6';display:inline-block;font-size:.72em;transition:transform .15s ease}
 .panel-legend[open] summary::before{transform:rotate(90deg)}

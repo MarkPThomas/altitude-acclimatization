@@ -170,10 +170,10 @@ test('per-panel accordion legends with descriptions + checkboxes', () => {
   for (const name of ['1 - Altitudes','2 - SpO2 + HRV','3 - Resting-HR strain','4 - Feeling'])
     assert.ok(html.includes(`<summary>${name}</summary>`), name);
   for (const panel of ['altitude', 'spo2-hrv', 'strain', 'feeling']) {
-    assert.match(html, new RegExp(`<details class="panel-legend" data-panel-legend="${panel}"><summary>`));
+    assert.match(html, new RegExp(`<details class="graph-section" data-graph-section="${panel}" open><summary>[^<]+</summary><details class="panel-legend" data-panel-legend="${panel}"><summary>Legend</summary>`));
   }
-  // Title is the accordion summary; legend expands between title and graph,
-  // no separate panel-head / legend bars (Mark Dec 17).
+  // Title arrow hides/shows whole graph section; indented Legend child
+  // arrow expands display options between title and graph (Mark Dec 17).
   assert.ok(!html.includes('panel-head'));
   assert.ok(!html.includes('legend</summary>'));
   const pos = x => html.indexOf(x);
@@ -196,7 +196,8 @@ test('per-panel accordion legends with descriptions + checkboxes', () => {
   assert.ok(html.indexOf('data-layer="aa"') < html.indexOf('data-layer="sleep"')); // SA/CA/AA grouped
   assert.ok(html.includes('SA — sleeping allowance') && html.includes('CA — climbing allowance') && html.includes('AA — acclimatization altitude'));
   const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
-  assert.match(css, /\.panel-legend summary\{[^}]*min-height:44px/);
+  assert.match(css, /\.graph-section>summary\{[^}]*min-height:44px/);
+  assert.match(css, /\.panel-legend\{margin:0 0 2px 22px\}/);
   assert.match(css, /\.panel-legend summary::before\{[^}]*transition:transform/);
   assert.match(css, /\.panel-legend\[open\] summary::before\{transform:rotate\(90deg\)\}/);
 });

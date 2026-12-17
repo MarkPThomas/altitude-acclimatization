@@ -393,6 +393,10 @@ function attachMergedPanel(canvasId, tooltipId, panel, geomKey) {
   });
 }
 attachMergedPanel('#trip-chart', '#trip-tooltip', 'altitude', '_chartGeom');
+// Graph-section title arrow hides/shows the whole panel (legend child
+// arrow inside); redraw on reopen so canvas sizing recovers.
+document.querySelectorAll('.graph-section').forEach(d =>
+  d.addEventListener('toggle', () => { if (d.open) { drawPanels(); renderTrip(); } }));
 attachMergedPanel('#spo2-chart', '#spo2-tooltip', 'spo2-hrv', '_spo2Geom');
 attachMergedPanel('#strain-chart', '#strain-tooltip', 'strain', '_strainGeom');
 attachMergedPanel('#feeling-chart', '#feeling-tooltip', 'feeling', '_feelingGeom');
