@@ -104,7 +104,10 @@ canvas.subplot.thin{height:110px}
 #trip-chart{height:358px}
 #spo2-chart{height:248px}
 #strain-chart{height:176px}
-.node-tooltip.pinned{pointer-events:auto;cursor:pointer}
+/* Pinned tooltip must not block canvas pointer events (Dec 17: the
+   flag at the panel edge ate hover moves, slice looked dead).
+   Unpin by clicking the slice/day again. */
+.node-tooltip.pinned{pointer-events:none}
 #day-slider-line.pinned{width:3px}
 #feeling-categories{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 12px}
 #feeling-categories label{display:flex;align-items:center;gap:6px;margin:4px 0;font-size:.92rem;color:var(--fg)}

@@ -23,5 +23,5 @@ test('two-column layouts: text stacks on phones, numeric stays paired', () => {
   assert.match(css, /@media\(max-width:640px\)\{\.builder-row\{grid-template-columns:1fr 1fr\}\s*\.builder-row>:nth-child\(1\),\.builder-row>:nth-child\(2\),\.builder-row>:nth-child\(3\),\s*\.builder-row>button\{grid-column:span 2\}\}/);
   // No stale two-column phone layout remains for feeling categories.
   assert.doesNotMatch(css, /#feeling-categories\{grid-template-columns:repeat\(2,/);
-  assert.match(sw, /altitude-app-v113/);
+  assert.match(sw, /altitude-app-v114/);
 });

@@ -10,7 +10,7 @@ const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 // screen — cache-first SW served the stale shell on refresh while the new
 // SW installed in the background; running page stayed old until 2nd reload.
 test('SW is network-first with cache fallback (no stale shell)', () => {
-  assert.match(sw, /altitude-app-v113/);
+  assert.match(sw, /altitude-app-v114/);
   const fetchBody = sw.slice(sw.indexOf("addEventListener('fetch'"));
   assert.ok(fetchBody.indexOf('fetch(e.request') <
     fetchBody.indexOf('caches.match'), 'network before cache');
@@ -46,4 +46,46 @@ test('altitude tooltip: separate SA/CA/AA lines, swatches, altitude then source'
     ['circle', 'triangle', 'line', 'line', 'line']);
   assert.equal(p.swatches[0].pattern, 'filled');
   assert.equal(p.swatches[1].color, '#e80');
+});
+
+// Dec 17 console: "Failed to execute 'put' on 'Cache': Request scheme
+// 'chrome-extension' is unsupported" — the SW intercepted extension
+// requests and tried to cache them. It must pass non-http(s) and
+// cross-origin requests through untouched, cache only good
+// same-origin responses, and swallow cache-write failures.
+test('SW ignores non-http and cross-origin, cache put cannot reject', async () => {
+  const { runInNewContext } = await import('node:vm');
+  const handlers = {};
+  let putCalls = 0;
+  const sandbox = {
+    URL, Promise, console,
+    location: { origin: 'https://markpthomas.github.io' },
+    addEventListener: (name, fn) => { handlers[name] = fn; },
+    skipWaiting() {}, clients: { claim() {} },
+    caches: {
+      open: async () => ({ addAll: async () => {},
+        put: async () => { putCalls++;
+          throw new TypeError("Request scheme 'chrome-extension' is unsupported"); } }),
+      keys: async () => [], delete: async () => true,
+      match: async () => undefined,
+    },
+    fetch: async () => ({ ok: true, type: 'basic', clone() { return this; } }),
+  };
+  sandbox.self = sandbox;
+  runInNewContext(sw, sandbox);
+  const fire = url => {
+    let responded = null;
+    handlers.fetch({ request: { method: 'GET', url },
+      respondWith: p => { responded = p; } });
+    return responded;
+  };
+  // Extension + cross-origin: not intercepted at all.
+  assert.equal(fire('chrome-extension://abc/frame.js'), null);
+  assert.equal(fire('https://example.com/x.js'), null);
+  // Same-origin: served, and the rejecting cache put is swallowed
+  // (no uncaught rejection, response still resolves).
+  const res = await fire('https://markpthomas.github.io/altitude-acclimatization/app.js');
+  assert.equal(res.ok, true);
+  await new Promise(r => setTimeout(r, 10));
+  assert.equal(putCalls, 1);
 });

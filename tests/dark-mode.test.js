@@ -49,4 +49,4 @@ test('dark and light palettes meet WCAG AA text contrast', () => {
   assert.ok(contrast('#888888', dark.card) >= 4.5, 'axis gray on dark card');
 });
 
-test('sw version bumped', () => assert.match(read('sw.js'), /altitude-app-v113/));
+test('sw version bumped', () => assert.match(read('sw.js'), /altitude-app-v114/));

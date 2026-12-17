@@ -22,5 +22,5 @@ test('touch tap pins, press-and-hold hovers, no scroll conflict', () => {
   assert.match(css, /\.chart-wrap canvas\{[^}]*touch-action:pan-y/);
   assert.match(css, /-webkit-touch-callout:none/);
   assert.match(app, /contextmenu.*preventDefault/);
-  assert.match(sw, /altitude-app-v113/);
+  assert.match(sw, /altitude-app-v114/);
 });

@@ -44,7 +44,7 @@ test('both chart paths anchor to slice and flip (no right-edge clamp)', () => {
   assert.match(app, /tooltipFlag\(anchorX, clientY - r\.top/);
   assert.doesNotMatch(app,
     /clientX - r\.left \+ 14,\s*\n?\s*r\.width - tooltip\.offsetWidth/);
-  assert.match(sw, /altitude-app-v113/);
+  assert.match(sw, /altitude-app-v114/);
 });
 
 test('tooltip background translucent, text haloed readable', () => {
@@ -91,4 +91,14 @@ test('mobile flag compact CSS with pole pointer', () => {
   assert.match(css, /\[data-side="bottom"\]::after\{bottom:100%;border-bottom-color:#888a/);
   assert.match(app, /classList\.toggle\('flag', mobile\)/);
   assert.match(app, /setProperty\('--pole-x', f\.poleX/);
+});
+
+// Dec 17: hover slice "stopped working" with the flag tooltip — the
+// pinned tooltip had pointer-events:auto, so the flag strip at the
+// panel edge ate canvas pointer moves (pointerleave + no move events
+// while over the tooltip). Tooltip must never block the canvas.
+test('tooltip never blocks canvas pointer events, pinned or not', () => {
+  assert.match(css, /\.node-tooltip\{[^}]*pointer-events:none/);
+  assert.match(css, /\.node-tooltip\.pinned\{pointer-events:none\}/);
+  assert.doesNotMatch(css, /\.node-tooltip[^{]*\{[^}]*pointer-events:auto/);
 });
