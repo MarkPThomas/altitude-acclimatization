@@ -149,7 +149,7 @@ test('per-panel accordion legends with descriptions + checkboxes', () => {
   assert.ok(pos('data-panel-legend="feeling"') < pos('id="feeling-chart"'));
   assert.ok(pos('data-panel-legend="feeling"') < pos('id="feeling-categories"'));
   for (const layer of ['sa', 'ca', 'sleep', 'highpoint', 'aa', 'spo2', 'watch'])
-    assert.match(html, new RegExp(`data-layer="${layer}"[^>]*>[\\s\\S]{0,600}<strong>`));
+    assert.match(html, new RegExp(`data-layer="${layer}"[^>]*>[\\s\\S]{0,1200}<strong>`));
   // Feeling: mode radios, no redundant Feeling checkbox toggle.
   assert.match(html, /name="feeling-mode" value="stacked"[^>]*>[\s\S]{0,600}<strong>Stacked areas<\/strong>/);
   assert.match(html, /name="feeling-mode" value="individual"[^>]*>[\s\S]{0,600}<strong>Individual lines<\/strong>/);

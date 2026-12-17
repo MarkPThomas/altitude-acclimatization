@@ -55,7 +55,7 @@ const drawAll = (opts = {}) => {
 };
 
 test('regression: SW version + shell includes every panel module', () => {
-  assert.match(sw, /altitude-app-v53/);
+  assert.match(sw, /altitude-app-v54/);
   for (const f of ['chart.js', 'app.js', 'seed-actuals.js', 'seed-garmin.js', 'connect.js'])
     assert.ok(sw.includes(f), f);
 });
@@ -85,6 +85,14 @@ test('regression: legends exact, no dropped/renamed items', () => {
     'circle fill/color = strain vs baseline', 'data-layer="symptoms"',
     'data-layer="planned"'])
     assert.ok(!html.includes(s), s);
+  // Altitudes legend rows vertically centered; highpoint SVG = graph node
+  assert.match(css, /\[data-panel-legend="altitude"\] label\{align-items:center\}/);
+  for (const s of ['class="sample filled-triangle" viewBox="-7 -7 14 13"',
+    'points="0,-6 6,5 -6,5" fill="#e80" stroke="#101418"',
+    'points="0,-6 0,5 -6,5" fill="#e80"',
+    'class="sample hollow-triangle" viewBox="-7 -7 14 13"'])
+    assert.ok(html.includes(s), s);
+  assert.ok(!css.includes('clip-path:polygon(50% 0,100% 100%,0 100%)'));
   assert.deepEqual(C.FEELING_CATEGORIES.map(c => c.label),
     ['Headache', 'Nausea/appetite', 'Dizziness', 'Fatigue', 'Poor sleep',
      'Breathlessness at rest', 'Cough', 'Low mood/overall']);
