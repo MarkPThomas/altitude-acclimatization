@@ -65,7 +65,7 @@ test('entries link to a day by date; bundle export/import roundtrip', () => {
   assert.equal(parseBundle(entries).entries.length, 2); // legacy bare array
   assert.throws(() => parseBundle('{"nope":1}'), /Unrecognized/);
 });
-test('seeded trips: planned SA trip + prior profiles, source-labelled, no invented dates', () => {
+test('seeded trips: planned SA + completed actual itineraries dated, Colorado planned', () => {
   const sa = tripsSeed.trips.find(t => t.id === 'south-america-2026-27');
   assert.equal(sa.plannedDays.length, 45);
   assert.equal(sa.plannedDays[0].date, '2026-12-11');
@@ -73,7 +73,8 @@ test('seeded trips: planned SA trip + prior profiles, source-labelled, no invent
   const chimbo = sa.plannedDays.find(d => d.date === '2027-01-04');
   assert.equal(chimbo.maxFt, 20548); assert.equal(chimbo.modelLongMaxFt, 20702);
   const denali = tripsSeed.trips.find(t => t.id === 'denali');
-  assert.equal(denali.startDate, null); assert.ok(denali.plannedDays.every(d => d.date === null));
+  assert.equal(denali.kind, 'completed'); assert.equal(denali.startDate, '2008-06-01');
+  assert.equal(denali.plannedDays[17].date, '2008-06-18'); // summit day 18
   assert.equal(tripSummary(denali, denali.plannedDays).maxSleepFt, 17200);
   for (const t of tripsSeed.trips) assert.ok(t.source.length > 10, t.id);
 });

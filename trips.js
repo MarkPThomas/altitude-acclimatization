@@ -66,6 +66,7 @@ const MONTH_RE = '(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:
 export function plannedTripName(name) {
   let n = String(name || 'Untitled trip')
     .replace(/\s*\(workbook[^)]*\)/gi, '')
+    .replace(/\s+\d{4}-\d{2}-\d{2}\b/g, '')
     .replace(new RegExp(`\\b${MONTH_RE}\\.?\\s+\\d{4}\\s*[\u2013\u2014-]\\s*(?:${MONTH_RE}\\.?\\s+)?\\d{4}\\b`, 'gi'), '')
     .replace(new RegExp(`\\b${MONTH_RE}\\.?\\s+\\d{4}\\b`, 'gi'), '')
     .replace(/\b(?:19|20)\d{2}\s*[\u2013\u2014-]\s*(?:(?:19|20)\d{2}|\d{2})\b/g, '')
@@ -113,6 +114,14 @@ export function completeTrip(trip, tripDays = []) {
   return normalizeTrip({ ...trip, kind: 'completed', startDate, endDate,
     name: datedTripName(trip.name, startDate, endDate) });
 }
+/** Seed trips that are actual itineraries, not plans (Mark Dec 17):
+ *  id -> chart start date. Suffix name with start date, completed. */
+export const COMPLETED_SEED_TRIPS = {
+  denali: '2008-06-01', 'mexico-orizaba': '2022-11-14',
+  peru: '2023-06-21', africa: '2024-07-08',
+};
+const addDays = (iso, n) => { const d = new Date(iso + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 /** Migrate legacy stores: a current-planned trip (or the selected trip
  *  carrying actuals) splits into undated planned original + dated
  *  current copy holding copies of the planned days and the actuals.
@@ -121,6 +130,22 @@ export function migrateTrips(trips = [], days = [], currentTripId = null) {
   const outTrips = [], outDays = [];
   for (const t of trips) {
     const mine = days.filter(d => d.tripId === t.id);
+    const seedStart = COMPLETED_SEED_TRIPS[t.id];
+    if (seedStart && normalizeTripKind(t.kind) !== 'current') {
+      const name = `${plannedTripName(t.name)} ${seedStart}`;
+      const maxIdx = Math.max(0, ...mine.map(d => d.dayIndex || 0));
+      const endDate = maxIdx ? addDays(seedStart, maxIdx - 1) : t.endDate;
+      if (t.kind !== 'completed' || t.name !== name || t.startDate !== seedStart
+          || t.endDate !== endDate)
+        outTrips.push(normalizeTrip({ ...t, kind: 'completed', name,
+          startDate: seedStart, endDate }));
+      for (const d of mine) {
+        if (d.dayIndex == null) continue;
+        const date = addDays(seedStart, d.dayIndex - 1);
+        if (d.date !== date) outDays.push(normalizeDay({ ...d, date }));
+      }
+      continue;
+    }
     const isLegacyCurrent = t.kind === 'current-planned'
       || (t.id === currentTripId && normalizeTripKind(t.kind) !== 'current'
           && mine.some(d => d.kind === 'actual'));

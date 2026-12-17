@@ -15,8 +15,20 @@ test('naming: planned undated, current/completed dated', () => {
 test('seed audit: viewer planned/completed only, current separate copy', () => {
   const view = viewerTrips(seed.trips, 'south-america-2026-27');
   assert.ok(!view.some(t => t.id === 'south-america-2026-27'));
-  assert.deepEqual(view.map(t => t.kind), Array(6).fill('planned'));
-  assert.ok(view.every(t => !/\b(19|20)\d{2}\b/.test(t.name)));
+  assert.deepEqual(view.map(t => t.kind),
+    ['planned','completed','completed','completed','planned','completed']);
+  const done = Object.fromEntries(view.filter(t=>t.kind==='completed').map(t=>[t.id,t]));
+  assert.equal(done.denali.name, 'Denali 2008-06-01');
+  assert.equal(done['mexico-orizaba'].name, 'Mexico / Pico de Orizaba 2022-11-14');
+  assert.equal(done.peru.name, 'Peru 2023-06-21');
+  assert.equal(done.africa.name, 'Africa 2024-07-08');
+  for (const t of Object.values(done)) {
+    assert.equal(t.plannedDays[0].date, t.startDate, t.id);
+    assert.equal(t.plannedDays.at(-1).date, t.endDate, t.id);
+  }
+  assert.equal(view.find(t=>t.id==='ca14ers').kind, 'planned');
+  assert.ok(view.filter(t=>t.kind==='planned')
+    .every(t => !/\b(19|20)\d{2}\b/.test(t.name)));
   const cur = currentTrips(seed.trips);
   assert.equal(cur.length, 1);
   assert.equal(cur[0].basedOnTripId, 'south-america-planned');
@@ -54,7 +66,8 @@ test('legacy current-planned migrates to planned original + current copy', () =>
   assert.equal(cur.kind, 'current'); assert.equal(cur.basedOnTripId, 'sa-planned');
   assert.ok(m.days.some(d => d.id === 'pd' && d.tripId === 'sa-planned'));
   assert.ok(m.days.some(d => d.tripId === 'sa' && d.kind === 'planned' && d.basedOnDayId === 'pd'));
-  assert.equal(m.trips.find(t => t.id === 'denali').name, 'Denali');
+  assert.equal(m.trips.find(t => t.id === 'denali').name, 'Denali 2008-06-01');
+  assert.equal(m.trips.find(t => t.id === 'denali').kind, 'completed');
   // idempotent on migrated state
   const all = [planned, cur, m.trips.find(t => t.id === 'denali')];
   assert.equal(migrateTrips(all, [...days, ...m.days], 'sa').trips.length, 0);
@@ -75,4 +88,19 @@ test('app wiring: viewer excludes current, start copies, complete returns', () =
   assert.doesNotMatch(app, /currentTripId = viewerTripId/);
   assert.match(html, /Planned trips \(no date\) and completed trips \(dated\)/);
   assert.match(html, /id="current-trip-complete"/);
+});
+
+test('legacy planned seed profiles migrate to completed dated actuals', () => {
+  const trips = ['denali','peru','mexico-orizaba','africa','ca14ers'].map(id =>
+    ({ id, name: id, kind: 'planned', startDate: null, endDate: null }));
+  const days = trips.map(t => ({ id: t.id+'-d1', tripId: t.id, kind: 'prior',
+    dayIndex: 1, date: null, sleepFt: 5000 }));
+  const m = migrateTrips(trips, days, null);
+  assert.equal(m.trips.length, 4);
+  assert.ok(m.trips.every(t => t.kind === 'completed' && / \d{4}-\d{2}-\d{2}$/.test(t.name)));
+  assert.equal(m.days.length, 4);
+  assert.ok(m.days.every(d => d.date));
+  const all = trips.map(t => m.trips.find(x=>x.id===t.id) || t);
+  const allDays = days.map(d => m.days.find(x=>x.id===d.id) || d);
+  assert.deepEqual(migrateTrips(all, allDays, null), { trips: [], days: [] });
 });
