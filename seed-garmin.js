@@ -5,6 +5,8 @@
 // Idempotent: fills missing dates, upgrades own seed rows, and merges into an
 // existing morning check-in only where Garmin fields are still empty
 // (manual values win; answers/notes never touched).
+import { findCheckinFor, mergeSyncedWatchFields } from './checkins.js';
+
 export const SEED_GARMIN_CHECKINS = [
  { id: 'seed-garmin-2026-12-10', date: '2026-12-10', context: 'morning',
    timestamp: '2026-12-10T07:30:00', answers: {}, altitudeFt: 50,
@@ -83,4 +85,17 @@ export function seedGarminToApply(existing = []) {
         garminSource: cur.garminSource || 'garmin-api' });
   }
   return out;
+}
+
+/** Merge seed rows into existing check-ins. Synced fields pre-fill/update;
+ *  differing manual values stay and come back as conflicts to resolve. */
+export function seedGarminMerges(existing = []) {
+  const records = [], conflicts = [];
+  for (const seed of SEED_GARMIN_CHECKINS) {
+    const cur = findCheckinFor(existing, seed.date, 'morning');
+    const m = mergeSyncedWatchFields(cur, seed, { source: 'garmin-api' });
+    conflicts.push(...m.conflicts);
+    if (!cur || m.applied.length) records.push(m.record);
+  }
+  return { records, conflicts };
 }

@@ -60,6 +60,13 @@ worst on everything. Sleep quality is morning-only.</p>
 </div>
 <button id="notify-permission" class="secondary">Enable notifications</button>
 <p class="mut" id="notify-status" role="status"></p>
+<dialog id="sync-conflicts" aria-labelledby="sync-conflicts-title">
+<h3 id="sync-conflicts-title">Synced values differ from your entries</h3>
+<p class="mut">Your manual entries govern unless you choose the synced value.</p>
+<div id="sync-conflicts-list"></div>
+<button type="button" id="sync-conflicts-apply">Apply choices</button>
+<button type="button" class="secondary" id="sync-conflicts-later">Keep mine</button>
+</dialog>
 <details class="collapsible" open><summary>Recent check-ins</summary><ul id="checkins"></ul></details></section>
 
 <section class="card" data-tab-panel="current"><h2>Current Trip</h2>

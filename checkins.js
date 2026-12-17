@@ -122,6 +122,8 @@ export function normalizeCheckin(raw = {}) {
     garminSpo2Avg: num(raw.garminSpo2Avg ?? raw.spo2Avg ?? raw.averageSpo2),
     garminSource: String(raw.garminSource ?? (raw.garminRecoveryHours!=null||raw.garminBodyBattery!=null?'manual':'')),
     watchManual: raw.watchManual === true || raw.watchManual === 'true',
+    fieldSources: (raw.fieldSources && typeof raw.fieldSources === 'object'
+      && !Array.isArray(raw.fieldSources)) ? { ...raw.fieldSources } : {},
     tripId: raw.tripId || null, note: raw.note || '',
     createdAt: raw.createdAt || now, updatedAt: raw.updatedAt || now };
 }
@@ -151,7 +153,7 @@ export function dueCheckins({ now = new Date(), checkins = [], promptTimes } = {
   const times = normalizePromptTimes(promptTimes);
   const today = localDateStr(now);
   const nowMin = now.getHours() * 60 + now.getMinutes();
-  const doneCtx = new Set(checkins.filter(c => c.date === today).map(c => c.context));
+  const doneCtx = new Set(checkins.filter(c => c.date === today && answeredCount(c) > 0).map(c => c.context));
   return CONTEXTS.map((context, i) => {
     const at = times[context], atMin = timeToMin(at);
     const nextMin = i + 1 < CONTEXTS.length ? timeToMin(times[CONTEXTS[i + 1]]) : 24 * 60;
@@ -207,6 +209,78 @@ export function overlayByDate(merged = [], mergedModel = [], entries = [], check
       .map(e => ({ spo2: e.spo2, pi: e.pi, contextCategory: e.contextCategory || null })),
     checkins: checkinsForDate(checkins, r.date)
       .map(c => ({ context: c.context, composite: c.composite, answers: c.answers })) }));
+}
+
+// --- Persistence / fill state / synced-field merge ---
+export const answeredCount = c =>
+  Object.keys(cleanAnswers(c?.answers || {}, c?.context)).length;
+/** The check-in governing a date+context: most answers, then manual watch
+ *  data, then latest update. Synced-only morning rows (Garmin seed, no
+ *  answers) are still found so their fields pre-fill the form. */
+export function findCheckinFor(checkins = [], date, context) {
+  const rows = checkins.filter(c => c.date === date && c.context === context);
+  return rows.sort((a, b) => answeredCount(b) - answeredCount(a)
+    || Number(!!b.watchManual) - Number(!!a.watchManual)
+    || String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')))[0] || null;
+}
+/** Per-context fill state for the Morning/Midday/Evening buttons. */
+export function checkinFillState(checkins = [], date) {
+  return Object.fromEntries(CONTEXTS.map(context => {
+    const c = findCheckinFor(checkins, date, context);
+    const answered = c ? answeredCount(c) : 0;
+    const total = itemsForContext(context).length;
+    return [context, { answered, total, filled: answered > 0,
+      complete: answered === total }];
+  }));
+}
+// Fields a watch/account sync can supply. Feeling answers (incl. mood) are
+// manual-only and are never touched by a merge.
+export const WATCH_FIELDS = [
+  ['overnightHrvMs', 'Overnight HRV (ms)'],
+  ['overnightRestingHrBpm', 'Overnight resting HR (bpm)'],
+  ['garminRecoveryHours', 'Garmin recovery (hours)'],
+  ['garminTrainingStatus', 'Garmin Training Status'],
+  ['garminTrainingLoad', 'Garmin Training Load'],
+  ['garminBodyBattery', 'Garmin Body Battery'],
+  ['garminStress', 'Garmin stress (avg)'],
+  ['garminRest', 'Garmin rest'],
+  ['garminAltitudeAcclimationFt', 'Garmin Altitude Acclimation (ft)'],
+  ['garminSleepHours', 'Garmin sleep (hours)'],
+  ['garminSleepScore', 'Garmin sleep score'],
+  ['garminSpo2Avg', 'Garmin SpO2 avg (%)'],
+];
+const blank = v => v == null || v === '';
+/** Merge synced watch fields into an existing check-in (or create one).
+ *  Empty/synced fields pre-fill or update; a differing MANUAL value is kept
+ *  and reported as a conflict for the user to resolve — choices[field] is
+ *  'manual' (default) or 'synced'. Answers/note are never overwritten. */
+export function mergeSyncedWatchFields(existing, synced = {},
+    { source = 'garmin-api', choices = {} } = {}) {
+  const base = existing ? normalizeCheckin(existing) : normalizeCheckin(synced);
+  const fieldSources = { ...base.fieldSources };
+  const conflicts = [], applied = [];
+  const out = { ...base, answers: { ...base.answers } };
+  for (const [field, label] of WATCH_FIELDS) {
+    const incoming = synced[field];
+    if (blank(incoming)) continue;
+    const current = base[field];
+    const isManual = fieldSources[field] === 'manual'
+      || (!fieldSources[field] && (base.watchManual || base.garminSource === 'manual')
+          && !blank(current));
+    if (!blank(current) && String(current) !== String(incoming) && isManual
+        && choices[field] !== 'synced') {
+      conflicts.push({ field, label, manual: current, synced: incoming, source,
+        date: base.date, context: base.context, checkinId: base.id });
+      fieldSources[field] = 'manual';
+      continue;
+    }
+    if (String(current ?? '') !== String(incoming)) applied.push(field);
+    out[field] = incoming;
+    fieldSources[field] = source;
+  }
+  out.fieldSources = fieldSources;
+  if (applied.length && !out.watchManual) out.garminSource = source;
+  return { record: normalizeCheckin(out), conflicts, applied };
 }
 
 // --- CSV (flat: one column per item) ---

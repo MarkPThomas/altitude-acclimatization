@@ -1,4 +1,4 @@
-import { summarizeGarminJson } from './connect.js';
+import { parseGarminDailyJson } from './connect.js';
 import { backendEnabled, backendUnavailableNotice, probeBackend } from './backend-sync.js';
 import { simulate, piQuality } from './model.js';
 import { createAppStore, newId, entriesToCsv, parseCsv, normalizeEntry } from './store.js';
@@ -18,7 +18,7 @@ import { normalizeTrip, normalizeDay, mergePlannedActual, modelForDays,
          normalizeTripKind } from './trips.js';
 import { parseActivityFile } from './importers.js';
 import { seedActualsToApply } from './seed-actuals.js';
-import { seedGarminToApply } from './seed-garmin.js';
+import { seedGarminMerges } from './seed-garmin.js';
 import { seedSpo2ToApply } from './seed-spo2.js';
 import { detectBarometer, readBarometerOnce, readGpsAltitude,
          pressureToAltitudeM } from './altimeter.js';
@@ -28,7 +28,9 @@ import { normalizeUnitSystem, toggleUnitSystem, unitLabels, formatAltitudeFt,
 import { GRAPH_FIELDS, dayEditGraphValues, applyDayEditGraph } from './day-edit.js';
 import { CONTEXTS, CHECKIN_ITEMS, itemsForContext, scoreCheckin, normalizeCheckin,
          normalizePromptTimes, dueCheckins, suggestedContext, altitudeForDate,
-         checkinsForDate, checkinsToCsv, isCheckinCsvHeader, localDateStr } from './checkins.js';
+         checkinsForDate, checkinsToCsv, isCheckinCsvHeader, localDateStr,
+         findCheckinFor, checkinFillState, mergeSyncedWatchFields,
+         WATCH_FIELDS } from './checkins.js';
 
 const store = createAppStore();
 const $ = s => document.querySelector(s);
@@ -81,6 +83,8 @@ async function setUnits(next, { convertInputs = true } = {}) {
 $('#units-toggle').onclick = () => setUnits(toggleUnitSystem(units));
 applyUnitsUI();
 let ciContext = 'morning', ciAnswers = {}, ciEditingId = null, ciAltitudeTouched = false;
+let ciLoaded = null; // snapshot of the saved record in the form (provenance)
+const ciDrafts = new Map(); // unsaved date|context -> form snapshot
 const notifiedDue = new Set();
 const esc = s => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -605,9 +609,58 @@ function ciAltitudeAutofill() {
     ? ''
     : 'No planned/actual day for this date — altitude optional, type it if known.';
 }
+
+const CI_WATCH_INPUTS = { overnightHrvMs: '#checkin-hrv',
+  overnightRestingHrBpm: '#checkin-rhr', garminRecoveryHours: '#checkin-garmin-recovery',
+  garminTrainingStatus: '#checkin-garmin-status', garminTrainingLoad: '#checkin-garmin-load',
+  garminBodyBattery: '#checkin-garmin-battery', garminStress: '#checkin-garmin-stress',
+  garminRest: '#checkin-garmin-rest', garminAltitudeAcclimationFt: '#checkin-garmin-acclimation' };
+function ciSnapshot() {
+  return { answers: { ...ciAnswers }, editingId: ciEditingId, loaded: ciLoaded,
+    altitudeTouched: ciAltitudeTouched, altitude: $('#checkin-altitude').value,
+    note: $('#checkin-note').value,
+    watch: Object.fromEntries(Object.entries(CI_WATCH_INPUTS).map(([f, id]) => [f, $(id).value])) };
+}
+function ciApplySnapshot(snap) {
+  ciAnswers = { ...snap.answers }; ciEditingId = snap.editingId; ciLoaded = snap.loaded;
+  ciAltitudeTouched = snap.altitudeTouched;
+  $('#checkin-altitude').value = snap.altitude; $('#checkin-note').value = snap.note;
+  for (const [f, id] of Object.entries(CI_WATCH_INPUTS)) $(id).value = snap.watch[f] ?? '';
+}
+/** Load the saved check-in for date+context into the form (selections hold
+ *  on revisit), else an unsaved draft, else blank with synced fields
+ *  pre-filled when a synced-only row exists. */
+function loadCheckinForm(date, context) {
+  ciContext = context;
+  const draft = ciDrafts.get(`${date}|${context}`);
+  if (draft) { ciApplySnapshot(draft); renderCheckinForm(); return; }
+  const c = findCheckinFor(checkins, date, context);
+  ciAnswers = c ? { ...c.answers } : {};
+  ciEditingId = c?.id || null; ciLoaded = c || null;
+  ciAltitudeTouched = !!c;
+  if (c) $('#checkin-altitude').value = ftToAltitudeInput(c.altitudeFt, units);
+  $('#checkin-note').value = c?.note || '';
+  for (const [f, id] of Object.entries(CI_WATCH_INPUTS)) $(id).value = c?.[f] ?? '';
+  renderCheckinForm();
+}
+function switchCheckin(date, context) {
+  const curDate = $('#checkin-date').value || localDateStr();
+  if (curDate !== date || ciContext !== context)
+    ciDrafts.set(`${curDate}|${ciContext}`, ciSnapshot());
+  $('#checkin-date').value = date;
+  loadCheckinForm(date, context);
+}
 function renderCheckinForm() {
-  document.querySelectorAll('#checkin-context button').forEach(b =>
-    b.setAttribute('aria-pressed', String(b.dataset.context === ciContext)));
+  const fill = checkinFillState(checkins, $('#checkin-date').value || localDateStr());
+  document.querySelectorAll('#checkin-context button').forEach(b => {
+    const f = fill[b.dataset.context];
+    const name = b.dataset.context[0].toUpperCase() + b.dataset.context.slice(1);
+    b.setAttribute('aria-pressed', String(b.dataset.context === ciContext));
+    b.classList.toggle('filled', !!f?.filled);
+    b.textContent = f?.filled ? `${name} ✓ ${f.answered}/${f.total}` : name;
+    b.setAttribute('aria-label', f?.filled
+      ? `${name} check-in, filled ${f.answered} of ${f.total}` : `${name} check-in, not filled`);
+  });
   $('#checkin-items').innerHTML = itemsForContext(ciContext).map(item => `
     <div class="checkin-row"><span class="row-label">${esc(item.label)}</span>
     <div class="scale-btns">${[1, 2, 3, 4, 5].map(v =>
@@ -632,12 +685,10 @@ function renderDueBanner() {
     `${r.status === 'missed' ? 'Missed' : 'Due'}: ${r.context} check-in (${r.promptTime})
      <button type="button" data-due="${r.context}">Do it now</button>`).join(' ');
   banner.querySelectorAll('[data-due]').forEach(b => b.onclick = () => {
-    ciContext = b.dataset.due; ciAnswers = {}; ciEditingId = null; ciAltitudeTouched = false;
-    $('#checkin-date').value = localDateStr(); $('#checkin-note').value = '';
+    switchCheckin(localDateStr(), b.dataset.due);
     // Banner shows on every tab but the form lives on Log — switch first,
     // else scrollIntoView targets a hidden panel and nothing visibly happens.
     setTab('log');
-    renderCheckinForm();
     $('#checkin-card').scrollIntoView({ behavior: 'smooth' });
     document.querySelector('#checkin-items button')?.focus({ preventScroll: true }); });
   // Optional Notification API: fires while the app is open.
@@ -666,104 +717,10 @@ function renderCheckins() {
     await store.checkins.remove(b.dataset.ciDel); await refresh(); });
   document.querySelectorAll('[data-ci-edit]').forEach(b => b.onclick = () => {
     const c = checkins.find(x => x.id === b.dataset.ciEdit); if (!c) return;
-    ciContext = c.context; ciAnswers = { ...c.answers }; ciEditingId = c.id;
-    ciAltitudeTouched = true;
-    $('#checkin-date').value = c.date; $('#checkin-altitude').value = ftToAltitudeInput(c.altitudeFt, units);
-    $('#checkin-note').value = c.note || '';
-    $('#checkin-hrv').value = c.overnightHrvMs ?? '';
-    $('#checkin-rhr').value = c.overnightRestingHrBpm ?? '';
-    $('#checkin-garmin-recovery').value = c.garminRecoveryHours ?? '';
-    $('#checkin-garmin-status').value = c.garminTrainingStatus ?? '';
-    $('#checkin-garmin-load').value = c.garminTrainingLoad ?? '';
-    $('#checkin-garmin-battery').value = c.garminBodyBattery ?? '';
-    $('#checkin-garmin-stress').value = c.garminStress ?? '';
-    $('#checkin-garmin-rest').value = c.garminRest ?? '';
-    $('#checkin-garmin-acclimation').value = c.garminAltitudeAcclimationFt ?? '';
+    ciDrafts.delete(`${c.date}|${c.context}`);
+    switchCheckin(c.date, c.context);
     $('#checkin-status').textContent = `Editing ${c.date} ${c.context} — save overwrites it.`;
-    renderCheckinForm();
     $('#checkin-card').scrollIntoView({ behavior: 'smooth' }); });
-}
-function render() {
-  const rows = modelRows();
-  $('#entries').innerHTML = entries.map(e => `<li><strong>${esc(e.timestamp || e.datetimeLabel || '')}</strong>
-    ${esc(e.location || '')} ${esc(e.contextCategory || '')} — SpO2 ${e.spo2 ?? '–'}%
-    PI ${e.pi ?? '–'}% ${piQuality(e.pi) === 'suspect' ? '<span class="suspect">PI suspect (&lt;3%)</span>' : ''}
-    HR ${e.hr ?? '–'} · ${fmtAlt(e.altitudeFt)} ${e.symptoms ? '· ' + esc(e.symptoms) : ''}
-    ${e.notes ? '<br><span class="mut">' + esc(e.notes) + '</span>' : ''}
-    <button class="secondary" data-del="${esc(e.id)}">Delete</button></li>`).join('')
-    || '<li class="mut">None yet.</li>';
-  document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
-    await store.entries.remove(b.dataset.del); await refresh(); });
-  $('#activities').innerHTML = activities.map(a => `<li><strong>${esc(a.date || '')}</strong>
-    ${esc(a.name)} (${esc(a.format)}) — max ${fmtAlt(a.maxFt)},
-    ${a.durationMin != null ? Math.round(a.durationMin) + ' min' : '–'},
-    gain ~${formatAltitudeM(a.gainM, units)} (approx), ${a.pointCount} pts</li>`).join('');
-  renderCheckins();
-  renderTrip();
-}
-async function applyTripMigration() {
-  const m = migrateTrips(trips, days, currentTripId);
-  if (!m.trips.length && !m.days.length) return;
-  for (const t of m.trips) await store.trips.put(t);
-  for (const d of m.days) await store.days.put(d);
-  await refresh();
-}
-async function refresh() {
-  [entries, trips, days, activities, checkins] = await Promise.all(
-    [store.entries.all(), store.trips.all(), store.days.all(),
-     store.activities.all(), store.checkins.all()]);
-  render();
-}
-async function loadSeed() {
-  const seed = await (await fetch('seed-data.json')).json();
-  for (const e of seed) await store.entries.put(normalizeEntry(e));
-  await refresh();
-}
-async function loadTripSeed() {
-  const seed = await (await fetch('trips-seed.json')).json();
-  for (const t of seed.trips) {
-    const { plannedDays, actualDays, ...trip } = t;
-    await store.trips.put(normalizeTrip(trip));
-    for (const d of plannedDays || []) await store.days.put(normalizeDay(d));
-    // Actual seed (Dec 1-15 SF->Leadville) is idempotent: fill missing
-    // dates / upgrade earlier seed rows only, never overwrite Mark's log.
-    const existing = (await store.days.all())
-      .filter(d => d.tripId === t.id && d.kind === 'actual');
-    for (const d of seedActualsToApply(existing)) await store.days.put(normalizeDay(d));
-  }
-  currentTripId = 'south-america-2026-27';
-  await refresh();
-}
-for (const id of ['#model-trip-select'])
-  $(id).addEventListener('change', e => {
-    currentTripId = e.target.value || null;
-    if (currentTripId) localStorage.removeItem('altitude-trip-none');
-    else localStorage.setItem('altitude-trip-none', '1');
-    persistGraphPrefs(); ciAltitudeAutofill(); renderTrip(); });
-// Title UX (Mark, Dec 15 02:17): combo box + Edit beside it; Edit reveals
-// title input + Save title below. Duplicate title stops with an alert.
-async function saveTripTitle(tripId, titleEl, rowEl) {
-  const trip = trips.find(t => t.id === tripId);
-  if (!trip) { alert('Select a trip first, then Edit its title.'); return; }
-  try {
-    await store.trips.put(renameTrip(trip, { name: titleEl.value }, trips));
-  } catch (err) { alert(err.message); titleEl.focus(); titleEl.select(); return; }
-  rowEl.hidden = true;
-  await refresh();
-}
-function wireTitleEdit(prefix, getTripId) {
-  const row = $(`#${prefix}-trip-edit-row`), input = $(`#${prefix}-trip-title`);
-  $(`#${prefix}-trip-edit`).onclick = () => {
-    const trip = trips.find(t => t.id === getTripId());
-    if (!trip) { alert('Select a trip first, then Edit its title.'); return; }
-    input.value = trip.name; row.hidden = false; input.focus(); input.select();
-  };
-  $(`#${prefix}-trip-edit-cancel`).onclick = () => { row.hidden = true; };
-  $(`#${prefix}-trip-rename`).onclick = () => saveTripTitle(getTripId(), input, row);
-  input.addEventListener('keydown', e => {
-    if (e.key === 'Enter') saveTripTitle(getTripId(), input, row);
-    if (e.key === 'Escape') row.hidden = true;
-  });
 }
 wireTitleEdit('current', () => currentTripId);
 wireTitleEdit('viewer', () => viewerTripId);
@@ -842,40 +799,43 @@ document.querySelectorAll('[data-layer]').forEach(el =>
   }));
 syncLayerInputs();
 // Check-in form events
-document.querySelectorAll('#checkin-context button').forEach(b => b.onclick = () => {
-  ciContext = b.dataset.context; ciEditingId = null;
-  ciAnswers = Object.fromEntries(Object.entries(ciAnswers)
-    .filter(([k]) => itemsForContext(ciContext).some(i => i.key === k)));
-  renderCheckinForm(); });
-$('#checkin-date').addEventListener('change', () => { ciAltitudeTouched = false; ciAltitudeAutofill(); });
+document.querySelectorAll('#checkin-context button').forEach(b => b.onclick = () =>
+  switchCheckin($('#checkin-date').value || localDateStr(), b.dataset.context));
+$('#checkin-date').addEventListener('change', e =>
+  switchCheckin(e.target.value || localDateStr(), ciContext));
 $('#checkin-altitude').addEventListener('input', () => { ciAltitudeTouched = true; });
 $('#checkin-save').onclick = async () => {
   const date = $('#checkin-date').value || localDateStr();
-  const existing = ciEditingId ? checkins.find(c => c.id === ciEditingId) : null;
-  const alt = $('#checkin-altitude').value;
-  const rec = normalizeCheckin({ id: existing?.id || newId(), date, context: ciContext,
+  const existing = (ciEditingId && checkins.find(c => c.id === ciEditingId))
+    || findCheckinFor(checkins, date, ciContext);
+  const watch = Object.fromEntries(Object.entries(CI_WATCH_INPUTS)
+    .map(([f, id]) => [f, $(id).value]));
+  // Provenance: a watch value the user typed/changed is manual and governs
+  // over later syncs; an untouched synced value keeps its source.
+  const fieldSources = { ...(existing?.fieldSources || {}) };
+  let watchManual = !!existing?.watchManual;
+  for (const [f, v] of Object.entries(watch)) {
+    if (v === '' || v == null) { delete fieldSources[f]; continue; }
+    if (!existing || String(existing[f] ?? '') !== String(v)) {
+      fieldSources[f] = 'manual'; watchManual = true;
+    }
+  }
+  const rec = normalizeCheckin({ ...(existing || {}),
+    id: existing?.id || newId(), date, context: ciContext,
     timestamp: existing?.timestamp || new Date().toISOString(), answers: ciAnswers,
-    altitudeFt: altitudeInputToFt(alt, units),
-    altitudeSource: ciAltitudeTouched ? 'manual' : altitudeForDate(days, date, currentTripId).altitudeSource,
-    tripId: currentTripId, note: $('#checkin-note').value.trim(),
-    overnightHrvMs: $('#checkin-hrv').value, overnightRestingHrBpm: $('#checkin-rhr').value,
-    garminRecoveryHours: $('#checkin-garmin-recovery').value,
-    garminTrainingStatus: $('#checkin-garmin-status').value.trim(),
-    garminTrainingLoad: $('#checkin-garmin-load').value,
-    garminBodyBattery: $('#checkin-garmin-battery').value,
-    garminStress: $('#checkin-garmin-stress').value,
-    garminRest: $('#checkin-garmin-rest').value.trim(),
-    garminAltitudeAcclimationFt: $('#checkin-garmin-acclimation').value,
-    garminSource: 'manual',
+    altitudeFt: altitudeInputToFt($('#checkin-altitude').value, units),
+    altitudeSource: ciAltitudeTouched ? 'manual'
+      : altitudeForDate(days, date, currentTripId).altitudeSource,
+    tripId: currentTripId, note: $('#checkin-note').value.trim(), ...watch,
+    garminSource: watchManual ? 'manual' : (existing?.garminSource || ''),
+    watchManual, fieldSources,
     createdAt: existing?.createdAt, updatedAt: new Date().toISOString() });
   await store.checkins.put(rec);
+  ciDrafts.delete(`${date}|${ciContext}`);
   $('#checkin-status').textContent =
     `Saved ${rec.date} ${rec.context}: composite ${rec.composite?.toFixed(1)}/5 (${rec.answered}/${rec.total}).`;
-  ciAnswers = {}; ciEditingId = null; ciAltitudeTouched = false; $('#checkin-note').value = '';
-  $('#checkin-hrv').value = ''; $('#checkin-rhr').value = '';
-  for (const id of ['#checkin-garmin-recovery','#checkin-garmin-status','#checkin-garmin-load','#checkin-garmin-battery','#checkin-garmin-stress','#checkin-garmin-rest','#checkin-garmin-acclimation']) $(id).value = '';
-  ciContext = suggestedContext({ checkins: [...checkins, rec], promptTimes });
-  await refresh(); renderCheckinForm();
+  await refresh();
+  loadCheckinForm(date, ciContext); // stay: selections + ✓ show it held
 };
 for (const c of CONTEXTS) $(`#prompt-${c}`).addEventListener('change', async e => {
   promptTimes = normalizePromptTimes({ ...promptTimes, [c]: e.target.value });
@@ -1121,17 +1081,72 @@ if ('serviceWorker' in navigator) {
       await refresh();
     }
   } catch { /* seed backfill is best-effort */ }
-  // Garmin Dec 10-16 seed (idempotent; manual Garmin values win).
+  // Garmin Dec 10-16 seed: synced fields pre-fill/merge; differing manual
+  // values govern and surface once in the conflict dialogue.
   try {
-    const gApply = seedGarminToApply(await store.checkins.all());
-    if (gApply.length) {
-      for (const c of gApply) await store.checkins.put(normalizeCheckin(c));
-      await refresh();
+    const { records, conflicts } = seedGarminMerges(await store.checkins.all());
+    for (const c of records) await store.checkins.put(normalizeCheckin(c));
+    if (records.length) await refresh();
+    if (conflicts.length) {
+      const fp = conflicts.map(c => `${c.date}|${c.field}|${c.manual}|${c.synced}`).join(';');
+      const seen = (await store.settings.all()).find(x => x.id === 'sync-conflicts-seen');
+      if (seen?.fingerprint !== fp) showSyncConflicts(conflicts, async () =>
+        store.settings.put({ id: 'sync-conflicts-seen', fingerprint: fp }));
     }
   } catch { /* garmin seed backfill is best-effort */ }
-  ciContext = suggestedContext({ checkins, promptTimes });
-  renderCheckinForm(); renderDueBanner(); setTab(activeTab);
+  loadCheckinForm(localDateStr(), suggestedContext({ checkins, promptTimes }));
+  renderDueBanner(); setTab(activeTab);
 })();
+
+// Manual vs synced discrepancy dialogue: manual governs by default; the
+// user picks per field which value stands. No backend involved — this runs
+// on imported/seeded sync data already on-device.
+let pendingSyncConflicts = [], pendingSyncDone = null;
+function showSyncConflicts(conflicts, onDone = null) {
+  pendingSyncConflicts = conflicts; pendingSyncDone = onDone;
+  const dlg = $('#sync-conflicts'); if (!dlg) return;
+  $('#sync-conflicts-list').innerHTML = conflicts.map((c, i) => `
+    <fieldset><legend>${esc(c.date)} ${esc(c.context)} — ${esc(c.label)}</legend>
+    <label><input type="radio" name="sc-${i}" value="manual" checked>
+      Keep mine: <strong>${esc(c.manual)}</strong></label>
+    <label><input type="radio" name="sc-${i}" value="synced">
+      Use synced (${esc(c.source)}): <strong>${esc(c.synced)}</strong></label>
+    </fieldset>`).join('');
+  if (typeof dlg.showModal === 'function' && !dlg.open) dlg.showModal();
+  else dlg.setAttribute('open', '');
+}
+async function applySyncConflictChoices() {
+  const byCheckin = new Map();
+  pendingSyncConflicts.forEach((c, i) => {
+    const choice = document.querySelector(`input[name="sc-${i}"]:checked`)?.value || 'manual';
+    if (!byCheckin.has(c.checkinId)) byCheckin.set(c.checkinId, {});
+    byCheckin.get(c.checkinId)[c.field] = { choice, synced: c.synced, source: c.source };
+  });
+  for (const [id, fields] of byCheckin) {
+    const cur = (await store.checkins.all()).find(c => c.id === id);
+    if (!cur) continue;
+    const syncedRow = { date: cur.date, context: cur.context };
+    const choices = {};
+    for (const [field, v] of Object.entries(fields)) {
+      syncedRow[field] = v.synced; choices[field] = v.choice;
+    }
+    const m = mergeSyncedWatchFields(cur, syncedRow,
+      { source: Object.values(fields)[0].source, choices });
+    await store.checkins.put(m.record);
+  }
+  pendingSyncConflicts = [];
+  await refresh();
+  loadCheckinForm($('#checkin-date').value || localDateStr(), ciContext);
+  if (pendingSyncDone) { const done = pendingSyncDone; pendingSyncDone = null; await done(); }
+}
+$('#sync-conflicts-apply')?.addEventListener('click', async () => {
+  $('#sync-conflicts')?.close?.(); await applySyncConflictChoices();
+});
+$('#sync-conflicts-later')?.addEventListener('click', async () => {
+  $('#sync-conflicts')?.close?.();
+  pendingSyncConflicts = []; // manual values govern
+  if (pendingSyncDone) { const done = pendingSyncDone; pendingSyncDone = null; await done(); }
+});
 
 // Connect accounts: sync needs the backend; without it, say so briefly
 // and point at manual/file import (no dead-end OAuth, no fake sync).
@@ -1160,9 +1175,24 @@ try {
   });
   $('#garmin-json-import')?.addEventListener('change', async e => {
     const f = e.target.files?.[0]; if (!f) return;
-    const s = summarizeGarminJson(await f.text());
-    $('#garmin-json-status').textContent = s.ok
-      ? ('Parsed ' + s.count + ' day record(s); fields: ' + s.fields.join(', ') + '. Review before merging — not auto-imported.')
-      : ('Could not parse: ' + s.error);
+    const parsed = parseGarminDailyJson(await f.text());
+    if (!parsed.ok) {
+      $('#garmin-json-status').textContent = 'Could not import: ' + parsed.error; return;
+    }
+    // Synced fields pre-fill/merge into each morning check-in; differing
+    // manual values govern unless resolved in the conflict dialogue.
+    const conflicts = []; let merged = 0;
+    for (const row of parsed.rows) {
+      const cur = findCheckinFor(await store.checkins.all(), row.date, 'morning');
+      const m = mergeSyncedWatchFields(cur, row, { source: 'garmin-import' });
+      conflicts.push(...m.conflicts);
+      if (!cur || m.applied.length) { await store.checkins.put(m.record); merged++; }
+    }
+    await refresh();
+    loadCheckinForm($('#checkin-date').value || localDateStr(), ciContext);
+    $('#garmin-json-status').textContent =
+      `Merged ${merged} day(s) from Garmin export.` +
+      (conflicts.length ? ` ${conflicts.length} value(s) differ from your manual entries.` : '');
+    if (conflicts.length) showSyncConflicts(conflicts);
   });
 } catch {}

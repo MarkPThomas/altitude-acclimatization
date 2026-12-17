@@ -75,3 +75,21 @@ recalculate from the copy. Completing it turns the copy into the
 Completed trip (dated name), which returns to the Viewer. The Current
 Trip never appears in the Viewer, so the same trip is never shown twice
 as if planned and current were one record.
+
+## Check-in fields: manual vs synced (Dec 17, 2026)
+
+- Feeling answers — headache, nausea, dizziness, fatigue, sleep quality,
+  breathlessness, cough, mood/overall — are **manual only**. No sync source
+  supplies them; a merge never touches answers or the note.
+- Watch fields (overnight HRV, resting HR, recovery, Training Status/Load,
+  Body Battery, stress, rest, Altitude Acclimation, sleep hours/score,
+  SpO2 avg) can come from Garmin sync/import. Strava supplies activities
+  (highpoint/duration), not these daily health fields.
+- Merge rule (`mergeSyncedWatchFields` in checkins.js): empty or previously
+  synced fields pre-fill/update from sync; a differing **manual** value
+  governs and is reported as a conflict. The app shows a dialogue listing
+  each discrepancy (Keep mine / Use synced); choosing synced re-sources
+  that field so later syncs update it without prompting. Per-field
+  provenance is kept in `fieldSources`.
+- This runs today on on-device data (Garmin daily JSON import, Garmin seed);
+  account sync still needs the backend, which will feed the same merge.

@@ -25,3 +25,39 @@ export function summarizeGarminJson(text) {
   const fields = new Set(); rows.forEach(r => Object.keys(r || {}).forEach(k => fields.add(k)));
   return { ok: true, count: rows.length, fields: [...fields].sort() };
 }
+// Parse a Garmin daily-health JSON export into morning check-in watch fields.
+// Accepts an array or {days|health|records:[...]}; each row needs a date.
+const GARMIN_ALIASES = {
+  overnightHrvMs: ['overnightHrvMs','hrvMs','hrv','HRV','lastNightAvgHrv','hrvLastNightAvg'],
+  overnightRestingHrBpm: ['overnightRestingHrBpm','restingHrBpm','restingHr','restingHeartRate','restingHR'],
+  garminRecoveryHours: ['garminRecoveryHours','recoveryHours','recoveryTimeHours'],
+  garminTrainingStatus: ['garminTrainingStatus','trainingStatus'],
+  garminTrainingLoad: ['garminTrainingLoad','trainingLoad'],
+  garminBodyBattery: ['garminBodyBattery','bodyBattery','bodyBatteryAtWake'],
+  garminStress: ['garminStress','stress','avgStress','averageStress'],
+  garminRest: ['garminRest','rest'],
+  garminAltitudeAcclimationFt: ['garminAltitudeAcclimationFt','altitudeAcclimationFt','altitudeAcclimation'],
+  garminSleepHours: ['garminSleepHours','sleepHours'],
+  garminSleepScore: ['garminSleepScore','sleepScore'],
+  garminSpo2Avg: ['garminSpo2Avg','spo2Avg','averageSpo2','avgSpo2'],
+};
+export function parseGarminDailyJson(text) {
+  let data; try { data = JSON.parse(text); } catch { return { ok: false, error: 'Not JSON', rows: [] }; }
+  const raw = Array.isArray(data) ? data : (data.days || data.health || data.records || []);
+  if (!Array.isArray(raw) || !raw.length)
+    return { ok: false, error: 'No day records found (expected array or {days:[...]})', rows: [] };
+  const rows = [];
+  for (const r of raw) {
+    const date = String(r?.date || r?.day || r?.calendarDate || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+    const row = { date, context: 'morning', answers: {} };
+    for (const [field, aliases] of Object.entries(GARMIN_ALIASES)) {
+      const v = aliases.map(a => r[a]).find(v => v != null && v !== '');
+      if (v != null) row[field] = typeof v === 'string' && field !== 'garminTrainingStatus'
+        && field !== 'garminRest' && !Number.isNaN(Number(v)) ? Number(v) : v;
+    }
+    if (Object.keys(row).length > 3) rows.push(row);
+  }
+  return rows.length ? { ok: true, rows }
+    : { ok: false, error: 'No dated Garmin health fields found', rows: [] };
+}

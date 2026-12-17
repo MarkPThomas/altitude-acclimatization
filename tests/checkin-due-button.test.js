@@ -9,11 +9,11 @@ test('"Do it now" opens the check-in form (Mark Dec 17)', () => {
   // so the handler must switch tabs before scrolling or it looks dead.
   assert.match(html, /id="checkin-card" data-tab-panel="log"/);
   const handler = app.match(/banner\.querySelectorAll\('\[data-due\]'\)[\s\S]*?\}\); \}\);/)[0];
-  assert.match(handler, /ciContext = b\.dataset\.due/);
+  assert.match(handler, /switchCheckin\(localDateStr\(\), b\.dataset\.due\)/);
   assert.ok(handler.indexOf("setTab('log')") > -1, 'switches to Log tab');
   assert.ok(handler.indexOf("setTab('log')") < handler.indexOf("$('#checkin-card').scrollIntoView"),
     'tab switch before scroll (form unhidden first)');
-  assert.match(handler, /renderCheckinForm\(\)/);
+  assert.match(app, /function switchCheckin[\s\S]*?loadCheckinForm\(date, context\)/); // renders saved/draft
   assert.match(handler, /#checkin-card'\)\.scrollIntoView/);
   assert.match(handler, /#checkin-items button'\)\?\.focus\(\{ preventScroll: true \}\)/);
 });

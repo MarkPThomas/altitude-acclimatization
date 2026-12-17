@@ -56,8 +56,8 @@ test('due-prompt logic: upcoming/due/missed/done, custom times, suggestion', () 
   assert.deepEqual(st(at(7, 30)), { morning: 'due', midday: 'upcoming', evening: 'upcoming' });
   assert.deepEqual(st(at(13, 5)), { morning: 'missed', midday: 'due', evening: 'upcoming' });
   assert.deepEqual(st(at(22, 0)), { morning: 'missed', midday: 'missed', evening: 'due' });
-  const done = [{ date: '2026-12-15', context: 'morning' },
-                { date: '2026-12-14', context: 'midday' }]; // yesterday does not count
+  const done = [{ date: '2026-12-15', context: 'morning', answers: { headache: 1 } },
+                { date: '2026-12-14', context: 'midday', answers: { headache: 1 } }]; // yesterday does not count
   assert.deepEqual(st(at(13, 5), done), { morning: 'done', midday: 'due', evening: 'upcoming' });
   assert.equal(suggestedContext({ now: at(13, 5), checkins: done }), 'midday');
   assert.equal(suggestedContext({ now: at(6, 0) }), 'morning');
