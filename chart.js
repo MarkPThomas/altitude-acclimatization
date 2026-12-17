@@ -352,7 +352,11 @@ export function dayNodes(merged, opts = {}) {
         // assumed/planned node variants (Mark, Dec 17).
         kind: opts.solidLines ? 'recorded' : kind,
         valueFt: instanceFt, plannedFt, actualFt,
-        source: day.source ?? null, label: day.label || '', primary: true });
+        source: day.source ?? null,
+        label: series === 'sleep' ? (day.campLabel || day.label || '')
+          : (day.highpointLabel || ''),
+        campLabel: day.campLabel || day.label || '',
+        highpointLabel: day.highpointLabel || '', primary: true });
     }
   });
   return nodes;
@@ -385,7 +389,7 @@ export function buildDayDetail(day, ctx = {}) {
   const uniform = !!ctx.solidLines; // Viewer: no provenance variants
   const kindLabel = uniform ? '' : kinds.includes('recorded') ? 'recorded'
     : kinds.includes('assumed') ? 'assumed' : 'planned';
-  const field = (label, actualFt, plannedFt, series) => {
+  const field = (label, actualFt, plannedFt, series, place, placeSource) => {
     const kind = nodeKindFor(day, series, ctx.today);
     const instanceFt = series === 'sleep'
       ? (day.instanceSleepFt ?? actualFt ?? plannedFt)
@@ -398,14 +402,20 @@ export function buildDayDetail(day, ctx = {}) {
       ? tooltipSwatch(NODE_STYLE[series].shape, '#888', 'hollow')
       : tooltipSwatch(NODE_STYLE[series].shape, NODE_STYLE[series].color,
           uniform || kind === 'recorded' ? 'filled' : kind === 'assumed' ? 'half' : 'hollow');
-    if (instanceFt == null) return { line: `${glyph} ${label}: –`, swatch };
+    // Camp and high-point labels are separate (Mark, Dec 17); an
+    // inferred place is tagged assumed, a spreadsheet/manual place
+    // stands untagged (validated).
+    const where = place ? ` — ${place}${placeSource === 'inferred' && (uniform || kind !== 'assumed') ? ' (assumed)' : ''}` : '';
+    if (instanceFt == null) return { line: `${glyph} ${label}: –${where}`, swatch };
     // Altitude THEN source (Mark, Dec 17): "10,152 ft recorded".
-    return { line: uniform ? `${glyph} ${label}: ${fmt(instanceFt)}`
+    return { line: uniform ? `${glyph} ${label}: ${fmt(instanceFt)}${where}`
       : `${glyph} ${label}: ${fmt(instanceFt)} ${kind === 'assumed' && actualFt == null
-      ? 'assumed from plan' : kind}`, swatch };
+      ? 'assumed from plan' : kind}${where}`, swatch };
   };
-  const sleepF = field('Sleep', day.actualSleepFt, day.plannedSleepFt, 'sleep');
-  const highF = field('Highpoint', day.actualMaxFt, day.plannedMaxFt, 'highpoint');
+  const sleepF = field('Sleep', day.actualSleepFt, day.plannedSleepFt, 'sleep',
+    day.campLabel || day.label || '', day.campLabelSource);
+  const highF = field('Highpoint', day.actualMaxFt, day.plannedMaxFt, 'highpoint',
+    day.highpointLabel || '', day.highpointLabelSource);
   const lines = [sleepF.line, highF.line];
   const swatches = [sleepF.swatch, highF.swatch];
   // Each entry its own line (Mark, Dec 17), line-color swatch matching
@@ -437,7 +447,7 @@ export function buildDayDetail(day, ctx = {}) {
   if (!uniform && !dayEntries.length && !dayCheckins.length && kindLabel !== 'planned')
     pushPlain('No SpO2 or check-in recorded that day.');
   return { title: `${day.date || ('Day ' + ((day.dayIndex ?? day.index) + 1))}`
-      + `${day.label ? ' — ' + day.label : ''}${kindLabel ? ' · ' + kindLabel : ''}`,
+      + `${kindLabel ? ' · ' + kindLabel : ''}`,
     kindLabel, lines, swatches, maxLines: 6 };
 }
 /** Draw one day node: circle = sleep, triangle = highpoint;

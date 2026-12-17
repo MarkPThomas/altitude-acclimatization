@@ -80,7 +80,8 @@
 
 <section class="card" data-tab-panel="current"><details class="section-fold" id="edit-day-fold" open><summary>Edit day</summary><p class="mut">Correct a past actual, or adjust a future planned day (choose kind). Saving warps SA/CA from that day on.</p><form id="day-form"><div class="grid">
 <div><label>Date</label><input type="date" name="date" required></div>
-<div><label>Label / camp</label><input name="label" placeholder="Cotopaxi Refuge"></div>
+<div><label>Camp / sleep label</label><input name="campLabel" placeholder="Cotopaxi Refuge"></div>
+<div><label>High-point label</label><input name="highpointLabel" placeholder="Cotopaxi summit"></div>
 <div><label>Sleep altitude <span class="alt-unit">ft</span></label><input type="number" step="1" name="sleepAlt" data-altitude-input></div>
 <div><label>Day max <span class="alt-unit">ft</span></label><input type="number" step="1" name="maxAlt" data-altitude-input></div>
 <div><label>Kind</label><select name="kind"><option value="actual">actual (correct past)</option><option value="planned">planned (adjust future)</option></select></div>

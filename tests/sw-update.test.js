@@ -10,7 +10,7 @@ const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 // screen — cache-first SW served the stale shell on refresh while the new
 // SW installed in the background; running page stayed old until 2nd reload.
 test('SW is network-first with cache fallback (no stale shell)', () => {
-  assert.match(sw, /altitude-app-v91/);
+  assert.match(sw, /altitude-app-v92/);
   const fetchBody = sw.slice(sw.indexOf("addEventListener('fetch'"));
   assert.ok(fetchBody.indexOf('fetch(e.request)') <
     fetchBody.indexOf('caches.match'), 'network before cache');
@@ -32,7 +32,7 @@ test('altitude tooltip: separate SA/CA/AA lines, swatches, altitude then source'
   const p = C.panelTooltip('altitude', day,
     { altitudeDetail: d, dates: ['2026-12-13'] });
   assert.deepEqual(p.lines.slice(0, 5), [
-    '● Sleep: 10,152 ft recorded',
+    '● Sleep: 10,152 ft recorded — Leadville',
     '▲ Highpoint: 10,400 ft recorded',
     '— SA can sleep at 12,000 ft',
     '— CA can climb to 16,000 ft',

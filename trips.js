@@ -2,6 +2,8 @@
 /**
  * @typedef {Record<string, any> & {id: string, tripId: string|null,
  *   kind: string, date: string|null, dayIndex: number|null, label: string,
+ *   campLabel: string, highpointLabel: string,
+ *   campLabelSource: string, highpointLabelSource: string,
  *   activity: string, sleepFt: number|null, maxFt: number|null,
  *   hours: number, source: string, notes: string,
  *   activityId: string|null, entryIds: string[]}} TripDay
@@ -9,7 +11,9 @@
  *   startDate: string|null, endDate: string|null, source: string,
  *   notes: string}} Trip
  * @typedef {{key: string, date: string|null, dayIndex: number|null,
- *   label: string, planned: TripDay|null, actual: TripDay|null, index: number,
+ *   label: string, campLabel: string, highpointLabel: string,
+ *   campLabelSource: string, highpointLabelSource: string,
+ *   planned: TripDay|null, actual: TripDay|null, index: number,
  *   plannedSleepFt: number|null, plannedMaxFt: number|null,
  *   actualSleepFt: number|null, actualMaxFt: number|null,
  *   instanceSleepFt: number|null, instanceMaxFt: number|null,
@@ -30,7 +34,9 @@
 // Current trips never appear in the Viewer. Pure functions; storage in
 // store.js, UI in app.js.
 // Day record: {id, tripId, kind:'planned'|'actual'|'prior', date:'YYYY-MM-DD'|null,
-//   dayIndex?, label, activity?, sleepFt, maxFt, hours?,
+//   dayIndex?, label (= campLabel, legacy), campLabel, highpointLabel,
+ //   campLabelSource/highpointLabelSource: 'spreadsheet' (validated) |
+ //   'inferred' (assumed) | 'manual' | 'planned', activity?, sleepFt, maxFt, hours?,
 //   source:'manual'|'garmin'|'phone'|string, notes, activityId?, entryIds?[]}
 import { simulate } from './model.js';
 import { newId } from './store.js';
@@ -39,9 +45,15 @@ const num = v => (v === '' || v == null || Number.isNaN(Number(v)) ? null : Numb
 /** @param {Record<string, any>} raw @returns {TripDay} */
 export function normalizeDay(raw) {
   const { exertion: _droppedExertion, ...rest } = raw; // removed Dec 17
+  const campLabel = raw.campLabel ?? raw.label ?? '';
   return { ...rest, id: raw.id || newId(), tripId: raw.tripId || null,
     kind: raw.kind || 'actual', date: raw.date || null,
-    dayIndex: num(raw.dayIndex), label: raw.label || '', activity: raw.activity || '',
+    dayIndex: num(raw.dayIndex), label: campLabel, campLabel,
+    highpointLabel: raw.highpointLabel || '',
+    campLabelSource: raw.campLabelSource || (campLabel ? 'manual' : ''),
+    highpointLabelSource: raw.highpointLabelSource
+      || (raw.highpointLabel ? 'manual' : ''),
+    activity: raw.activity || '',
     sleepFt: num(raw.sleepFt), maxFt: num(raw.maxFt),
     hours: num(raw.hours) ?? 8,
     source: raw.source || 'manual', notes: raw.notes || '',
@@ -180,7 +192,10 @@ export function mergePlannedActual(planned = [], actual = []) {
   const key = d => d.date || `day-${d.dayIndex}`;
   const byKey = new Map();
   for (const d of planned) byKey.set(key(d), { key: key(d), date: d.date || null,
-    dayIndex: d.dayIndex ?? null, label: d.label || '', planned: d, actual: null });
+    dayIndex: d.dayIndex ?? null, label: d.campLabel || d.label || '',
+    campLabel: d.campLabel || d.label || '', highpointLabel: d.highpointLabel || '',
+    campLabelSource: d.campLabelSource || '', highpointLabelSource: d.highpointLabelSource || '',
+    planned: d, actual: null });
   // Duplicate actuals for one date (stale planned-copy vs seed vs manual):
   // highest provenance wins deterministically, never last-write order —
   // a planned-copy row must not shadow the Fremont Pass seed (Dec 17).
@@ -190,10 +205,12 @@ export function mergePlannedActual(planned = [], actual = []) {
   for (const d of actual) {
     const k = key(d);
     if (!byKey.has(k)) byKey.set(k, { key: k, date: d.date || null,
-      dayIndex: d.dayIndex ?? null, label: d.label || '', planned: null, actual: null });
+      dayIndex: d.dayIndex ?? null, label: d.campLabel || d.label || '',
+      campLabel: d.campLabel || d.label || '', highpointLabel: d.highpointLabel || '',
+      campLabelSource: d.campLabelSource || '', highpointLabelSource: d.highpointLabelSource || '',
+      planned: null, actual: null });
     const cur = byKey.get(k).actual;
     if (!cur || rank(d) >= rank(cur)) byKey.get(k).actual = d;
-    if (d.label) byKey.get(k).label = d.label;
   }
   const rows = [...byKey.values()].sort((a, b) =>
     String(a.date || '').localeCompare(String(b.date || '')) ||
@@ -211,7 +228,16 @@ export function mergePlannedActual(planned = [], actual = []) {
       : (r.planned?.sleepFt ?? r.actual?.sleepFt ?? null);
     const instanceMaxFt = past ? (r.actual?.maxFt ?? r.planned?.maxFt ?? instanceSleepFt)
       : (r.planned?.maxFt ?? r.actual?.maxFt ?? instanceSleepFt);
+    // Camp/high-point labels merge fieldwise like altitudes: a past
+    // actual label wins, else the planned label stands.
+    const campSrc = past && r.actual?.campLabel ? r.actual : r.planned;
+    const highSrc = past && r.actual?.highpointLabel ? r.actual : r.planned;
     return { ...r, index: i,
+      campLabel: campSrc?.campLabel || campSrc?.label || '',
+      campLabelSource: campSrc?.campLabelSource || '',
+      highpointLabel: highSrc?.highpointLabel || '',
+      highpointLabelSource: highSrc?.highpointLabelSource || '',
+      label: campSrc?.campLabel || campSrc?.label || '',
       plannedSleepFt: r.planned?.sleepFt ?? null, plannedMaxFt: r.planned?.maxFt ?? null,
       actualSleepFt: r.actual?.sleepFt ?? null, actualMaxFt: r.actual?.maxFt ?? null,
       instanceSleepFt, instanceMaxFt,
@@ -237,7 +263,9 @@ export function modelForDays(days, params = {}) {
   const rows = simulate(usable.map(d => ({ sleepFt: d.sleepFt,
     maxFt: d.maxFt ?? d.sleepFt, hours: d.hours ?? 8 })), params);
   return rows.map((r, i) => ({ ...r, date: usable[i].date || null,
-    label: usable[i].label || '', sourceDay: usable[i] }));
+    label: usable[i].campLabel || usable[i].label || '',
+    campLabel: usable[i].campLabel || usable[i].label || '',
+    highpointLabel: usable[i].highpointLabel || '', sourceDay: usable[i] }));
 }
 /** SpO2 entries belonging to a calendar date (timestamp or datetimeLabel prefix). */
 /** @param {Spo2Entry[]} entries @param {string|null} date
@@ -321,11 +349,13 @@ export function warpedTripModel(merged, today, params = {}) {
       : (d.plannedSleepFt ?? d.actualSleepFt));
     const maxFt = d.instanceMaxFt ?? (past ? (d.actualMaxFt ?? d.plannedMaxFt ?? sleepFt)
       : (d.plannedMaxFt ?? d.actualMaxFt ?? sleepFt));
-    return { date: d.date, label: d.label, sleepFt, maxFt,
+    return { date: d.date, label: d.campLabel || d.label, campLabel: d.campLabel || d.label || '',
+      highpointLabel: d.highpointLabel || '', sleepFt, maxFt,
       hours: d.hours ?? 8,
       warped: past && d.hasActual };
   });
-  const plannedInputs = merged.map(d => ({ date: d.date, label: d.label,
+  const plannedInputs = merged.map(d => ({ date: d.date, label: d.campLabel || d.label,
+    campLabel: d.campLabel || d.label || '', highpointLabel: d.highpointLabel || '',
     sleepFt: d.plannedSleepFt ?? d.actualSleepFt,
     maxFt: d.plannedMaxFt ?? d.actualMaxFt ?? d.plannedSleepFt ?? d.actualSleepFt,
     hours: d.hours ?? 8 }));
@@ -334,7 +364,9 @@ export function warpedTripModel(merged, today, params = {}) {
     const rows = simulate(usable.map(d => ({ sleepFt: d.sleepFt,
       maxFt: d.maxFt ?? d.sleepFt, hours: d.hours })), params);
     return rows.map((r, i) => ({ ...r, date: usable[i].date || null,
-      label: usable[i].label || '' }));
+      label: usable[i].campLabel || usable[i].label || '',
+      campLabel: usable[i].campLabel || usable[i].label || '',
+      highpointLabel: usable[i].highpointLabel || '' }));
   };
   return { inputs, warpedModel: run(inputs), plannedModel: run(plannedInputs) };
 }
@@ -384,8 +416,17 @@ export function editDayAltitudes(day, edit = {}) {
   const sleepFt = edit.sleepFt !== undefined ? num(edit.sleepFt) : day.sleepFt;
   let maxFt = edit.maxFt !== undefined ? num(edit.maxFt) : day.maxFt;
   if (sleepFt != null && maxFt != null && maxFt < sleepFt) maxFt = sleepFt;
-  return normalizeDay({ ...day, sleepFt, maxFt,
-    label: edit.label != null ? edit.label : day.label,
+  const campLabel = edit.campLabel ?? edit.label ?? day.campLabel ?? day.label ?? '';
+  const highpointLabel = edit.highpointLabel ?? day.highpointLabel ?? '';
+  return normalizeDay({ ...day, sleepFt, maxFt, campLabel, highpointLabel,
+    // A label the user typed is manual (validated by them); untouched
+    // seed labels keep their spreadsheet/inferred provenance.
+    campLabelSource: (edit.campLabel ?? edit.label) != null
+      && (edit.campLabel ?? edit.label) !== (day.campLabel ?? day.label ?? '')
+      ? 'manual' : day.campLabelSource,
+    highpointLabelSource: edit.highpointLabel != null
+      && edit.highpointLabel !== (day.highpointLabel ?? '')
+      ? 'manual' : day.highpointLabelSource,
     date: edit.date !== undefined ? (edit.date || null) : day.date,
     source: edit.source || 'manual-edit' });
 }
@@ -400,6 +441,7 @@ export function buildTrip(input) {
   const name = plannedTripName(input?.name?.trim() || '');
   if (!input?.name?.trim()) throw new Error('Trip needs a name');
   const rows = (input.rows || []).filter(r => r && (r.date || r.label
+    || r.campLabel || r.highpointLabel
     || num(r.sleepFt) != null || num(r.maxFt) != null));
   if (!rows.length) throw new Error('Trip needs at least one day');
   if (input.existingTrips) {
@@ -417,7 +459,10 @@ export function buildTrip(input) {
       date = d.toISOString().slice(0, 10);
     }
     return editDayAltitudes(normalizeDay({ id: newId(), tripId: trip.id,
-      kind: 'planned', date, dayIndex: i, label: r.label || '',
+      kind: 'planned', date, dayIndex: i,
+      campLabel: r.campLabel ?? r.label ?? '', highpointLabel: r.highpointLabel || '',
+      campLabelSource: (r.campLabel ?? r.label) ? 'manual' : '',
+      highpointLabelSource: r.highpointLabel ? 'manual' : '',
       sleepFt: num(r.sleepFt), maxFt: num(r.maxFt), source: 'trip-builder' }),
       { source: 'trip-builder' });
   });

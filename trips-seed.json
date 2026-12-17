@@ -23,7 +23,11 @@
      "modelLongSleepFt": 5000,
      "modelLongMaxFt": 5000,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "",
+     "campLabel": "Denver",
+     "campLabelSource": "planned",
+     "highpointLabel": "Denver",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2026-12-12",
@@ -37,7 +41,11 @@
      "modelLongSleepFt": 10152,
      "modelLongMaxFt": 13000,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "",
+     "campLabel": "Leadville",
+     "campLabelSource": "planned",
+     "highpointLabel": "Leadville",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2026-12-13",
@@ -51,7 +59,11 @@
      "modelLongSleepFt": 10152,
      "modelLongMaxFt": 14000,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "",
+     "campLabel": "Leadville",
+     "campLabelSource": "planned",
+     "highpointLabel": "Leadville",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2026-12-14",
@@ -65,7 +77,11 @@
      "modelLongSleepFt": 10152,
      "modelLongMaxFt": 10152,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "",
+     "campLabel": "Leadville",
+     "campLabelSource": "planned",
+     "highpointLabel": "Leadville",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2026-12-15",
@@ -79,7 +95,11 @@
      "modelLongSleepFt": 10152,
      "modelLongMaxFt": 14000,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "",
+     "campLabel": "Leadville",
+     "campLabelSource": "planned",
+     "highpointLabel": "Leadville",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2026-12-16",
@@ -93,7 +113,11 @@
      "modelLongSleepFt": 5000,
      "modelLongMaxFt": 10152,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "",
+     "campLabel": "Denver",
+     "campLabelSource": "planned",
+     "highpointLabel": "Leadville",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2026-12-17",
@@ -107,7 +131,11 @@
      "modelLongSleepFt": 9184,
      "modelLongMaxFt": 9184,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "",
+     "campLabel": "Quito",
+     "campLabelSource": "planned",
+     "highpointLabel": "Quito",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2026-12-18",
@@ -121,7 +149,11 @@
      "modelLongSleepFt": 9184,
      "modelLongMaxFt": 9184,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "",
+     "campLabel": "Quito",
+     "campLabelSource": "planned",
+     "highpointLabel": "Cruz Loma (TelefériQo)",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2026-12-19",
@@ -135,7 +167,11 @@
      "modelLongSleepFt": 9184,
      "modelLongMaxFt": 9184,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "",
+     "campLabel": "Quito",
+     "campLabelSource": "planned",
+     "highpointLabel": "Rucu Pichincha / Guagua Pichincha traverse",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2026-12-20",
@@ -149,7 +185,11 @@
      "modelLongSleepFt": 9184,
      "modelLongMaxFt": 9184,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "",
+     "campLabel": "Quito",
+     "campLabelSource": "planned",
+     "highpointLabel": "Quito",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2026-12-21",
@@ -163,7 +203,11 @@
      "modelLongSleepFt": 10168,
      "modelLongMaxFt": 15459,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "",
+     "campLabel": "Machachi",
+     "campLabelSource": "planned",
+     "highpointLabel": "Rumiñahui",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2026-12-22",
@@ -177,7 +221,11 @@
      "modelLongSleepFt": 10168,
      "modelLongMaxFt": 15708,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "",
+     "campLabel": "Machachi",
+     "campLabelSource": "planned",
+     "highpointLabel": "Corazón",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2026-12-23",
@@ -191,7 +239,11 @@
      "modelLongSleepFt": 15580,
      "modelLongMaxFt": 15580,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "",
+     "campLabel": "Nuevos Horizontes Hut",
+     "campLabelSource": "planned",
+     "highpointLabel": "Nuevos Horizontes Hut",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2026-12-24",
@@ -205,7 +257,11 @@
      "modelLongSleepFt": 9260,
      "modelLongMaxFt": 17267,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "",
+     "campLabel": "Otavalo",
+     "campLabelSource": "planned",
+     "highpointLabel": "Iliniza Sur",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2026-12-25",
@@ -219,7 +275,11 @@
      "modelLongSleepFt": 15092,
      "modelLongMaxFt": 15092,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "",
+     "campLabel": "Cayambe Refuge",
+     "campLabelSource": "planned",
+     "highpointLabel": "Cayambe Refuge",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2026-12-26",
@@ -233,7 +293,11 @@
      "modelLongSleepFt": 10168,
      "modelLongMaxFt": 18996,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "",
+     "campLabel": "Papallacta Spa Resort",
+     "campLabelSource": "planned",
+     "highpointLabel": "Cayambe",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2026-12-27",
@@ -247,7 +311,11 @@
      "modelLongSleepFt": 10168,
      "modelLongMaxFt": 10168,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "",
+     "campLabel": "Papallacta Spa Resort",
+     "campLabelSource": "planned",
+     "highpointLabel": "Papallacta Spa Resort",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2026-12-28",
@@ -261,7 +329,11 @@
      "modelLongSleepFt": 15580,
      "modelLongMaxFt": 15580,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "",
+     "campLabel": "Antisana Camp",
+     "campLabelSource": "planned",
+     "highpointLabel": "Antisana Camp",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2026-12-29",
@@ -275,7 +347,11 @@
      "modelLongSleepFt": 10168,
      "modelLongMaxFt": 18891,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "",
+     "campLabel": "Cumbayá",
+     "campLabelSource": "planned",
+     "highpointLabel": "Antisana",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2026-12-30",
@@ -289,7 +365,11 @@
      "modelLongSleepFt": 10168,
      "modelLongMaxFt": 10168,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "",
+     "campLabel": "Cumbayá",
+     "campLabelSource": "planned",
+     "highpointLabel": "Cumbayá",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2026-12-31",
@@ -303,7 +383,11 @@
      "modelLongSleepFt": 15958,
      "modelLongMaxFt": 15958,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "",
+     "campLabel": "Cotopaxi Refuge",
+     "campLabelSource": "planned",
+     "highpointLabel": "Cotopaxi Refuge",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2027-01-01",
@@ -317,7 +401,11 @@
      "modelLongSleepFt": 5965,
      "modelLongMaxFt": 19347,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "",
+     "campLabel": "Baños",
+     "campLabelSource": "planned",
+     "highpointLabel": "Cotopaxi",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2027-01-02",
@@ -331,7 +419,11 @@
      "modelLongSleepFt": 9080,
      "modelLongMaxFt": 9080,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "",
+     "campLabel": "Riobamba",
+     "campLabelSource": "planned",
+     "highpointLabel": "Riobamba",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2027-01-03",
@@ -345,7 +437,11 @@
      "modelLongSleepFt": 17552,
      "modelLongMaxFt": 17552,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "",
+     "campLabel": "Chimborazo Camp",
+     "campLabelSource": "planned",
+     "highpointLabel": "Chimborazo Camp",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2027-01-04",
@@ -359,7 +455,11 @@
      "modelLongSleepFt": 9184,
      "modelLongMaxFt": 20702,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "",
+     "campLabel": "Quito",
+     "campLabelSource": "planned",
+     "highpointLabel": "Chimborazo",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2027-01-05",
@@ -373,7 +473,11 @@
      "modelLongSleepFt": 8000,
      "modelLongMaxFt": 9184,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "",
+     "campLabel": "Flying",
+     "campLabelSource": "planned",
+     "highpointLabel": "Quito",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2027-01-06",
@@ -387,7 +491,11 @@
      "modelLongSleepFt": 2494,
      "modelLongMaxFt": 8000,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "",
+     "campLabel": "Mendoza",
+     "campLabelSource": "planned",
+     "highpointLabel": "Flight to Mendoza",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2027-01-07",
@@ -401,7 +509,11 @@
      "modelLongSleepFt": 11260,
      "modelLongMaxFt": 11260,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "",
+     "campLabel": "Confluencias",
+     "campLabelSource": "planned",
+     "highpointLabel": "Confluencias",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2027-01-08",
@@ -415,7 +527,11 @@
      "modelLongSleepFt": 14272,
      "modelLongMaxFt": 16580,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": "max from cache/climb-high subrow (16580 ft); main-row max was 14272"
+     "notes": "max from cache/climb-high subrow (16580 ft); main-row max was 14272",
+     "campLabel": "Plaza de Mulas",
+     "campLabelSource": "planned",
+     "highpointLabel": "Camp Canada",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2027-01-09",
@@ -429,7 +545,11 @@
      "modelLongSleepFt": 16580,
      "modelLongMaxFt": 18242,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": "max from cache/climb-high subrow (18242 ft); main-row max was None"
+     "notes": "max from cache/climb-high subrow (18242 ft); main-row max was None",
+     "campLabel": "Camp Canada",
+     "campLabelSource": "planned",
+     "highpointLabel": "Nido de Condores",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2027-01-10",
@@ -443,7 +563,11 @@
      "modelLongSleepFt": 18242,
      "modelLongMaxFt": 19685,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": "max from cache/climb-high subrow (19685 ft); main-row max was None"
+     "notes": "max from cache/climb-high subrow (19685 ft); main-row max was None",
+     "campLabel": "Nido de Condores",
+     "campLabelSource": "planned",
+     "highpointLabel": "Plaza Colera",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2027-01-11",
@@ -457,7 +581,11 @@
      "modelLongSleepFt": 19685,
      "modelLongMaxFt": 19685,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "",
+     "campLabel": "Plaza Colera",
+     "campLabelSource": "planned",
+     "highpointLabel": "Plaza Colera",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2027-01-12",
@@ -471,7 +599,11 @@
      "modelLongSleepFt": 19685,
      "modelLongMaxFt": 22841,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "",
+     "campLabel": "Plaza Colera",
+     "campLabelSource": "planned",
+     "highpointLabel": "Aconcagua summit",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2027-01-13",
@@ -485,7 +617,11 @@
      "modelLongSleepFt": 14272,
      "modelLongMaxFt": 19685,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "",
+     "campLabel": "Plaza de Mulas",
+     "campLabelSource": "planned",
+     "highpointLabel": "Plaza Colera",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2027-01-14",
@@ -499,7 +635,11 @@
      "modelLongSleepFt": 2494,
      "modelLongMaxFt": 14272,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "",
+     "campLabel": "Mendoza",
+     "campLabelSource": "planned",
+     "highpointLabel": "Plaza de Mulas",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2027-01-15",
@@ -513,7 +653,11 @@
      "modelLongSleepFt": 2494,
      "modelLongMaxFt": 2494,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "",
+     "campLabel": "Mendoza",
+     "campLabelSource": "planned",
+     "highpointLabel": "Mendoza",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2027-01-16",
@@ -527,7 +671,11 @@
      "modelLongSleepFt": 2494,
      "modelLongMaxFt": 2494,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "",
+     "campLabel": "Mendoza",
+     "campLabelSource": "planned",
+     "highpointLabel": "Mendoza",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2027-01-17",
@@ -541,7 +689,11 @@
      "modelLongSleepFt": 1870,
      "modelLongMaxFt": 8465,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "",
+     "campLabel": "Mendoza",
+     "campLabelSource": "planned",
+     "highpointLabel": "Mendoza",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2027-01-18",
@@ -555,7 +707,11 @@
      "modelLongSleepFt": 1870,
      "modelLongMaxFt": 1870,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "",
+     "campLabel": "Mendoza",
+     "campLabelSource": "planned",
+     "highpointLabel": "Mendoza",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2027-01-19",
@@ -569,7 +725,11 @@
      "modelLongSleepFt": 1870,
      "modelLongMaxFt": 1870,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "",
+     "campLabel": "Santiago (not booked)",
+     "campLabelSource": "planned",
+     "highpointLabel": "Andes crossing to Santiago",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2027-01-20",
@@ -583,7 +743,11 @@
      "modelLongSleepFt": 1870,
      "modelLongMaxFt": 1870,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "",
+     "campLabel": "Santiago (not booked)",
+     "campLabelSource": "planned",
+     "highpointLabel": "Santiago (not booked)",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2027-01-21",
@@ -597,7 +761,11 @@
      "modelLongSleepFt": 1870,
      "modelLongMaxFt": 1870,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "",
+     "campLabel": "Santiago (not booked)",
+     "campLabelSource": "planned",
+     "highpointLabel": "Santiago (not booked)",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2027-01-22",
@@ -611,7 +779,11 @@
      "modelLongSleepFt": 1870,
      "modelLongMaxFt": 1870,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "",
+     "campLabel": "Santiago (not booked)",
+     "campLabelSource": "planned",
+     "highpointLabel": "Santiago (not booked)",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2027-01-23",
@@ -625,7 +797,11 @@
      "modelLongSleepFt": 8000,
      "modelLongMaxFt": 8000,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": ""
+     "notes": "",
+     "campLabel": "Flying",
+     "campLabelSource": "planned",
+     "highpointLabel": "Flying",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-planned-2027-01-24",
@@ -639,7 +815,11 @@
      "modelLongSleepFt": 50,
      "modelLongMaxFt": 50,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
-     "notes": "Home ~50 ft; flight cabin altitude excluded (workbook had sleep 0 / max 8000 cabin)."
+     "notes": "Home ~50 ft; flight cabin altitude excluded (workbook had sleep 0 / max 8000 cabin).",
+     "campLabel": "SF, CA",
+     "campLabelSource": "planned",
+     "highpointLabel": "SF, CA",
+     "highpointLabelSource": "planned"
     }
    ]
   },
@@ -665,7 +845,11 @@
      "modelLongMaxFt": 5000,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "",
-     "basedOnDayId": "sa2026-planned-2026-12-11"
+     "basedOnDayId": "sa2026-planned-2026-12-11",
+     "campLabel": "Denver",
+     "campLabelSource": "planned",
+     "highpointLabel": "Denver",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2026-12-12",
@@ -680,7 +864,11 @@
      "modelLongMaxFt": 13000,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "",
-     "basedOnDayId": "sa2026-planned-2026-12-12"
+     "basedOnDayId": "sa2026-planned-2026-12-12",
+     "campLabel": "Leadville",
+     "campLabelSource": "planned",
+     "highpointLabel": "Leadville",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2026-12-13",
@@ -695,7 +883,11 @@
      "modelLongMaxFt": 14000,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "",
-     "basedOnDayId": "sa2026-planned-2026-12-13"
+     "basedOnDayId": "sa2026-planned-2026-12-13",
+     "campLabel": "Leadville",
+     "campLabelSource": "planned",
+     "highpointLabel": "Leadville",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2026-12-14",
@@ -710,7 +902,11 @@
      "modelLongMaxFt": 10152,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "",
-     "basedOnDayId": "sa2026-planned-2026-12-14"
+     "basedOnDayId": "sa2026-planned-2026-12-14",
+     "campLabel": "Leadville",
+     "campLabelSource": "planned",
+     "highpointLabel": "Leadville",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2026-12-15",
@@ -725,7 +921,11 @@
      "modelLongMaxFt": 14000,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "",
-     "basedOnDayId": "sa2026-planned-2026-12-15"
+     "basedOnDayId": "sa2026-planned-2026-12-15",
+     "campLabel": "Leadville",
+     "campLabelSource": "planned",
+     "highpointLabel": "Leadville",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2026-12-16",
@@ -740,7 +940,11 @@
      "modelLongMaxFt": 10152,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "",
-     "basedOnDayId": "sa2026-planned-2026-12-16"
+     "basedOnDayId": "sa2026-planned-2026-12-16",
+     "campLabel": "Denver",
+     "campLabelSource": "planned",
+     "highpointLabel": "Leadville",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2026-12-17",
@@ -755,7 +959,11 @@
      "modelLongMaxFt": 9184,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "",
-     "basedOnDayId": "sa2026-planned-2026-12-17"
+     "basedOnDayId": "sa2026-planned-2026-12-17",
+     "campLabel": "Quito",
+     "campLabelSource": "planned",
+     "highpointLabel": "Quito",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2026-12-18",
@@ -770,7 +978,11 @@
      "modelLongMaxFt": 9184,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "",
-     "basedOnDayId": "sa2026-planned-2026-12-18"
+     "basedOnDayId": "sa2026-planned-2026-12-18",
+     "campLabel": "Quito",
+     "campLabelSource": "planned",
+     "highpointLabel": "Cruz Loma (TelefériQo)",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2026-12-19",
@@ -785,7 +997,11 @@
      "modelLongMaxFt": 9184,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "",
-     "basedOnDayId": "sa2026-planned-2026-12-19"
+     "basedOnDayId": "sa2026-planned-2026-12-19",
+     "campLabel": "Quito",
+     "campLabelSource": "planned",
+     "highpointLabel": "Rucu Pichincha / Guagua Pichincha traverse",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2026-12-20",
@@ -800,7 +1016,11 @@
      "modelLongMaxFt": 9184,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "",
-     "basedOnDayId": "sa2026-planned-2026-12-20"
+     "basedOnDayId": "sa2026-planned-2026-12-20",
+     "campLabel": "Quito",
+     "campLabelSource": "planned",
+     "highpointLabel": "Quito",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2026-12-21",
@@ -815,7 +1035,11 @@
      "modelLongMaxFt": 15459,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "",
-     "basedOnDayId": "sa2026-planned-2026-12-21"
+     "basedOnDayId": "sa2026-planned-2026-12-21",
+     "campLabel": "Machachi",
+     "campLabelSource": "planned",
+     "highpointLabel": "Rumiñahui",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2026-12-22",
@@ -830,7 +1054,11 @@
      "modelLongMaxFt": 15708,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "",
-     "basedOnDayId": "sa2026-planned-2026-12-22"
+     "basedOnDayId": "sa2026-planned-2026-12-22",
+     "campLabel": "Machachi",
+     "campLabelSource": "planned",
+     "highpointLabel": "Corazón",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2026-12-23",
@@ -845,7 +1073,11 @@
      "modelLongMaxFt": 15580,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "",
-     "basedOnDayId": "sa2026-planned-2026-12-23"
+     "basedOnDayId": "sa2026-planned-2026-12-23",
+     "campLabel": "Nuevos Horizontes Hut",
+     "campLabelSource": "planned",
+     "highpointLabel": "Nuevos Horizontes Hut",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2026-12-24",
@@ -860,7 +1092,11 @@
      "modelLongMaxFt": 17267,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "",
-     "basedOnDayId": "sa2026-planned-2026-12-24"
+     "basedOnDayId": "sa2026-planned-2026-12-24",
+     "campLabel": "Otavalo",
+     "campLabelSource": "planned",
+     "highpointLabel": "Iliniza Sur",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2026-12-25",
@@ -875,7 +1111,11 @@
      "modelLongMaxFt": 15092,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "",
-     "basedOnDayId": "sa2026-planned-2026-12-25"
+     "basedOnDayId": "sa2026-planned-2026-12-25",
+     "campLabel": "Cayambe Refuge",
+     "campLabelSource": "planned",
+     "highpointLabel": "Cayambe Refuge",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2026-12-26",
@@ -890,7 +1130,11 @@
      "modelLongMaxFt": 18996,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "",
-     "basedOnDayId": "sa2026-planned-2026-12-26"
+     "basedOnDayId": "sa2026-planned-2026-12-26",
+     "campLabel": "Papallacta Spa Resort",
+     "campLabelSource": "planned",
+     "highpointLabel": "Cayambe",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2026-12-27",
@@ -905,7 +1149,11 @@
      "modelLongMaxFt": 10168,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "",
-     "basedOnDayId": "sa2026-planned-2026-12-27"
+     "basedOnDayId": "sa2026-planned-2026-12-27",
+     "campLabel": "Papallacta Spa Resort",
+     "campLabelSource": "planned",
+     "highpointLabel": "Papallacta Spa Resort",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2026-12-28",
@@ -920,7 +1168,11 @@
      "modelLongMaxFt": 15580,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "",
-     "basedOnDayId": "sa2026-planned-2026-12-28"
+     "basedOnDayId": "sa2026-planned-2026-12-28",
+     "campLabel": "Antisana Camp",
+     "campLabelSource": "planned",
+     "highpointLabel": "Antisana Camp",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2026-12-29",
@@ -935,7 +1187,11 @@
      "modelLongMaxFt": 18891,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "",
-     "basedOnDayId": "sa2026-planned-2026-12-29"
+     "basedOnDayId": "sa2026-planned-2026-12-29",
+     "campLabel": "Cumbayá",
+     "campLabelSource": "planned",
+     "highpointLabel": "Antisana",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2026-12-30",
@@ -950,7 +1206,11 @@
      "modelLongMaxFt": 10168,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "",
-     "basedOnDayId": "sa2026-planned-2026-12-30"
+     "basedOnDayId": "sa2026-planned-2026-12-30",
+     "campLabel": "Cumbayá",
+     "campLabelSource": "planned",
+     "highpointLabel": "Cumbayá",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2026-12-31",
@@ -965,7 +1225,11 @@
      "modelLongMaxFt": 15958,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "",
-     "basedOnDayId": "sa2026-planned-2026-12-31"
+     "basedOnDayId": "sa2026-planned-2026-12-31",
+     "campLabel": "Cotopaxi Refuge",
+     "campLabelSource": "planned",
+     "highpointLabel": "Cotopaxi Refuge",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2027-01-01",
@@ -980,7 +1244,11 @@
      "modelLongMaxFt": 19347,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "",
-     "basedOnDayId": "sa2026-planned-2027-01-01"
+     "basedOnDayId": "sa2026-planned-2027-01-01",
+     "campLabel": "Baños",
+     "campLabelSource": "planned",
+     "highpointLabel": "Cotopaxi",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2027-01-02",
@@ -995,7 +1263,11 @@
      "modelLongMaxFt": 9080,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "",
-     "basedOnDayId": "sa2026-planned-2027-01-02"
+     "basedOnDayId": "sa2026-planned-2027-01-02",
+     "campLabel": "Riobamba",
+     "campLabelSource": "planned",
+     "highpointLabel": "Riobamba",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2027-01-03",
@@ -1010,7 +1282,11 @@
      "modelLongMaxFt": 17552,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "",
-     "basedOnDayId": "sa2026-planned-2027-01-03"
+     "basedOnDayId": "sa2026-planned-2027-01-03",
+     "campLabel": "Chimborazo Camp",
+     "campLabelSource": "planned",
+     "highpointLabel": "Chimborazo Camp",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2027-01-04",
@@ -1025,7 +1301,11 @@
      "modelLongMaxFt": 20702,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "",
-     "basedOnDayId": "sa2026-planned-2027-01-04"
+     "basedOnDayId": "sa2026-planned-2027-01-04",
+     "campLabel": "Quito",
+     "campLabelSource": "planned",
+     "highpointLabel": "Chimborazo",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2027-01-05",
@@ -1040,7 +1320,11 @@
      "modelLongMaxFt": 9184,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "",
-     "basedOnDayId": "sa2026-planned-2027-01-05"
+     "basedOnDayId": "sa2026-planned-2027-01-05",
+     "campLabel": "Flying",
+     "campLabelSource": "planned",
+     "highpointLabel": "Quito",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2027-01-06",
@@ -1055,7 +1339,11 @@
      "modelLongMaxFt": 8000,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "",
-     "basedOnDayId": "sa2026-planned-2027-01-06"
+     "basedOnDayId": "sa2026-planned-2027-01-06",
+     "campLabel": "Mendoza",
+     "campLabelSource": "planned",
+     "highpointLabel": "Flight to Mendoza",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2027-01-07",
@@ -1070,7 +1358,11 @@
      "modelLongMaxFt": 11260,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "",
-     "basedOnDayId": "sa2026-planned-2027-01-07"
+     "basedOnDayId": "sa2026-planned-2027-01-07",
+     "campLabel": "Confluencias",
+     "campLabelSource": "planned",
+     "highpointLabel": "Confluencias",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2027-01-08",
@@ -1085,7 +1377,11 @@
      "modelLongMaxFt": 16580,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "max from cache/climb-high subrow (16580 ft); main-row max was 14272",
-     "basedOnDayId": "sa2026-planned-2027-01-08"
+     "basedOnDayId": "sa2026-planned-2027-01-08",
+     "campLabel": "Plaza de Mulas",
+     "campLabelSource": "planned",
+     "highpointLabel": "Camp Canada",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2027-01-09",
@@ -1100,7 +1396,11 @@
      "modelLongMaxFt": 18242,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "max from cache/climb-high subrow (18242 ft); main-row max was None",
-     "basedOnDayId": "sa2026-planned-2027-01-09"
+     "basedOnDayId": "sa2026-planned-2027-01-09",
+     "campLabel": "Camp Canada",
+     "campLabelSource": "planned",
+     "highpointLabel": "Nido de Condores",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2027-01-10",
@@ -1115,7 +1415,11 @@
      "modelLongMaxFt": 19685,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "max from cache/climb-high subrow (19685 ft); main-row max was None",
-     "basedOnDayId": "sa2026-planned-2027-01-10"
+     "basedOnDayId": "sa2026-planned-2027-01-10",
+     "campLabel": "Nido de Condores",
+     "campLabelSource": "planned",
+     "highpointLabel": "Plaza Colera",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2027-01-11",
@@ -1130,7 +1434,11 @@
      "modelLongMaxFt": 19685,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "",
-     "basedOnDayId": "sa2026-planned-2027-01-11"
+     "basedOnDayId": "sa2026-planned-2027-01-11",
+     "campLabel": "Plaza Colera",
+     "campLabelSource": "planned",
+     "highpointLabel": "Plaza Colera",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2027-01-12",
@@ -1145,7 +1453,11 @@
      "modelLongMaxFt": 22841,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "",
-     "basedOnDayId": "sa2026-planned-2027-01-12"
+     "basedOnDayId": "sa2026-planned-2027-01-12",
+     "campLabel": "Plaza Colera",
+     "campLabelSource": "planned",
+     "highpointLabel": "Aconcagua summit",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2027-01-13",
@@ -1160,7 +1472,11 @@
      "modelLongMaxFt": 19685,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "",
-     "basedOnDayId": "sa2026-planned-2027-01-13"
+     "basedOnDayId": "sa2026-planned-2027-01-13",
+     "campLabel": "Plaza de Mulas",
+     "campLabelSource": "planned",
+     "highpointLabel": "Plaza Colera",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2027-01-14",
@@ -1175,7 +1491,11 @@
      "modelLongMaxFt": 14272,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "",
-     "basedOnDayId": "sa2026-planned-2027-01-14"
+     "basedOnDayId": "sa2026-planned-2027-01-14",
+     "campLabel": "Mendoza",
+     "campLabelSource": "planned",
+     "highpointLabel": "Plaza de Mulas",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2027-01-15",
@@ -1190,7 +1510,11 @@
      "modelLongMaxFt": 2494,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "",
-     "basedOnDayId": "sa2026-planned-2027-01-15"
+     "basedOnDayId": "sa2026-planned-2027-01-15",
+     "campLabel": "Mendoza",
+     "campLabelSource": "planned",
+     "highpointLabel": "Mendoza",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2027-01-16",
@@ -1205,7 +1529,11 @@
      "modelLongMaxFt": 2494,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "",
-     "basedOnDayId": "sa2026-planned-2027-01-16"
+     "basedOnDayId": "sa2026-planned-2027-01-16",
+     "campLabel": "Mendoza",
+     "campLabelSource": "planned",
+     "highpointLabel": "Mendoza",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2027-01-17",
@@ -1220,7 +1548,11 @@
      "modelLongMaxFt": 8465,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "",
-     "basedOnDayId": "sa2026-planned-2027-01-17"
+     "basedOnDayId": "sa2026-planned-2027-01-17",
+     "campLabel": "Mendoza",
+     "campLabelSource": "planned",
+     "highpointLabel": "Mendoza",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2027-01-18",
@@ -1235,7 +1567,11 @@
      "modelLongMaxFt": 1870,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "",
-     "basedOnDayId": "sa2026-planned-2027-01-18"
+     "basedOnDayId": "sa2026-planned-2027-01-18",
+     "campLabel": "Mendoza",
+     "campLabelSource": "planned",
+     "highpointLabel": "Mendoza",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2027-01-19",
@@ -1250,7 +1586,11 @@
      "modelLongMaxFt": 1870,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "",
-     "basedOnDayId": "sa2026-planned-2027-01-19"
+     "basedOnDayId": "sa2026-planned-2027-01-19",
+     "campLabel": "Santiago (not booked)",
+     "campLabelSource": "planned",
+     "highpointLabel": "Andes crossing to Santiago",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2027-01-20",
@@ -1265,7 +1605,11 @@
      "modelLongMaxFt": 1870,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "",
-     "basedOnDayId": "sa2026-planned-2027-01-20"
+     "basedOnDayId": "sa2026-planned-2027-01-20",
+     "campLabel": "Santiago (not booked)",
+     "campLabelSource": "planned",
+     "highpointLabel": "Santiago (not booked)",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2027-01-21",
@@ -1280,7 +1624,11 @@
      "modelLongMaxFt": 1870,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "",
-     "basedOnDayId": "sa2026-planned-2027-01-21"
+     "basedOnDayId": "sa2026-planned-2027-01-21",
+     "campLabel": "Santiago (not booked)",
+     "campLabelSource": "planned",
+     "highpointLabel": "Santiago (not booked)",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2027-01-22",
@@ -1295,7 +1643,11 @@
      "modelLongMaxFt": 1870,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "",
-     "basedOnDayId": "sa2026-planned-2027-01-22"
+     "basedOnDayId": "sa2026-planned-2027-01-22",
+     "campLabel": "Santiago (not booked)",
+     "campLabelSource": "planned",
+     "highpointLabel": "Santiago (not booked)",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2027-01-23",
@@ -1310,7 +1662,11 @@
      "modelLongMaxFt": 8000,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "",
-     "basedOnDayId": "sa2026-planned-2027-01-23"
+     "basedOnDayId": "sa2026-planned-2027-01-23",
+     "campLabel": "Flying",
+     "campLabelSource": "planned",
+     "highpointLabel": "Flying",
+     "highpointLabelSource": "planned"
     },
     {
      "id": "sa2026-current-2027-01-24",
@@ -1325,7 +1681,11 @@
      "modelLongMaxFt": 50,
      "source": "workbook Itinerary tab (end location/elevation = sleep, Max Elevation = max); modelLong* = Itinerary-g Long variant for comparison",
      "notes": "Home ~50 ft; flight cabin altitude excluded (workbook had sleep 0 / max 8000 cabin).",
-     "basedOnDayId": "sa2026-planned-2027-01-24"
+     "basedOnDayId": "sa2026-planned-2027-01-24",
+     "campLabel": "SF, CA",
+     "campLabelSource": "planned",
+     "highpointLabel": "SF, CA",
+     "highpointLabelSource": "planned"
     }
    ],
    "actualDays": [
@@ -1340,7 +1700,11 @@
      "sleepFt": 50,
      "maxFt": 50,
      "source": "seed-assumed",
-     "notes": "Assumed home baseline (~50 ft) — no known altitude days."
+     "notes": "Assumed home baseline (~50 ft) — no known altitude days.",
+     "campLabel": "Burlingame (home)",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Burlingame (home)",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "seed-actual-2026-12-02",
@@ -1353,7 +1717,11 @@
      "sleepFt": 50,
      "maxFt": 50,
      "source": "seed-assumed",
-     "notes": "Assumed home baseline (~50 ft) — no known altitude days."
+     "notes": "Assumed home baseline (~50 ft) — no known altitude days.",
+     "campLabel": "Burlingame (home)",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Burlingame (home)",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "seed-actual-2026-12-03",
@@ -1366,7 +1734,11 @@
      "sleepFt": 50,
      "maxFt": 50,
      "source": "seed-assumed",
-     "notes": "Assumed home baseline (~50 ft) — no known altitude days."
+     "notes": "Assumed home baseline (~50 ft) — no known altitude days.",
+     "campLabel": "Burlingame (home)",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Burlingame (home)",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "seed-actual-2026-12-04",
@@ -1379,7 +1751,11 @@
      "sleepFt": 50,
      "maxFt": 50,
      "source": "seed-assumed",
-     "notes": "Assumed home baseline (~50 ft) — no known altitude days."
+     "notes": "Assumed home baseline (~50 ft) — no known altitude days.",
+     "campLabel": "Burlingame (home)",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Burlingame (home)",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "seed-actual-2026-12-05",
@@ -1392,7 +1768,11 @@
      "sleepFt": 50,
      "maxFt": 50,
      "source": "seed-assumed",
-     "notes": "Assumed home baseline (~50 ft) — no known altitude days."
+     "notes": "Assumed home baseline (~50 ft) — no known altitude days.",
+     "campLabel": "Burlingame (home)",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Burlingame (home)",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "seed-actual-2026-12-06",
@@ -1405,7 +1785,11 @@
      "sleepFt": 50,
      "maxFt": 50,
      "source": "seed-assumed",
-     "notes": "Assumed home baseline (~50 ft) — no known altitude days."
+     "notes": "Assumed home baseline (~50 ft) — no known altitude days.",
+     "campLabel": "Burlingame (home)",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Burlingame (home)",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "seed-actual-2026-12-07",
@@ -1418,7 +1802,11 @@
      "sleepFt": 50,
      "maxFt": 50,
      "source": "seed-assumed",
-     "notes": "Assumed home baseline (~50 ft) — no known altitude days."
+     "notes": "Assumed home baseline (~50 ft) — no known altitude days.",
+     "campLabel": "Burlingame (home)",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Burlingame (home)",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "seed-actual-2026-12-08",
@@ -1431,7 +1819,11 @@
      "sleepFt": 50,
      "maxFt": 50,
      "source": "seed-assumed",
-     "notes": "Assumed home baseline (~50 ft) — no known altitude days."
+     "notes": "Assumed home baseline (~50 ft) — no known altitude days.",
+     "campLabel": "Burlingame (home)",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Burlingame (home)",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "seed-actual-2026-12-09",
@@ -1444,7 +1836,11 @@
      "sleepFt": 50,
      "maxFt": 50,
      "source": "seed-assumed",
-     "notes": "Assumed home baseline (~50 ft) — no known altitude days."
+     "notes": "Assumed home baseline (~50 ft) — no known altitude days.",
+     "campLabel": "Burlingame (home)",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Burlingame (home)",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "seed-actual-2026-12-10",
@@ -1457,7 +1853,11 @@
      "sleepFt": 50,
      "maxFt": 50,
      "source": "seed-assumed",
-     "notes": "Assumed home baseline (~50 ft) — no known altitude days."
+     "notes": "Assumed home baseline (~50 ft) — no known altitude days.",
+     "campLabel": "Burlingame (home)",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Burlingame (home)",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "seed-actual-2026-12-11",
@@ -1470,7 +1870,11 @@
      "sleepFt": 5280,
      "maxFt": 5280,
      "source": "seed-recorded",
-     "notes": "Flew SFO to Denver, stayed Denver. Flight cabin altitude excluded."
+     "notes": "Flew SFO to Denver, stayed Denver. Flight cabin altitude excluded.",
+     "campLabel": "Denver",
+     "campLabelSource": "manual",
+     "highpointLabel": "Denver",
+     "highpointLabelSource": "manual"
     },
     {
      "id": "seed-actual-2026-12-12",
@@ -1484,7 +1888,11 @@
      "maxFt": 11318,
      "source": "seed-recorded",
      "notes": "Drove Denver to Leadville; highpoint Fremont Pass (~11,318 ft). First Leadville night.",
-     "maxSource": "seed-assumed"
+     "maxSource": "seed-assumed",
+     "campLabel": "Leadville",
+     "campLabelSource": "manual",
+     "highpointLabel": "Fremont Pass",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "seed-actual-2026-12-13",
@@ -1497,7 +1905,11 @@
      "sleepFt": 10152,
      "maxFt": 10400,
      "source": "seed-estimate",
-     "notes": "Turquoise Lake hike 5.05 mi / 394 ft gain; highpoint ~10,400 ft (estimate)."
+     "notes": "Turquoise Lake hike 5.05 mi / 394 ft gain; highpoint ~10,400 ft (estimate).",
+     "campLabel": "Leadville",
+     "campLabelSource": "manual",
+     "highpointLabel": "Turquoise Lake",
+     "highpointLabelSource": "manual"
     },
     {
      "id": "seed-actual-2026-12-14",
@@ -1510,7 +1922,11 @@
      "sleepFt": 10152,
      "maxFt": 10152,
      "source": "seed-recorded",
-     "notes": "Leadville acclimatization day."
+     "notes": "Leadville acclimatization day.",
+     "campLabel": "Leadville",
+     "campLabelSource": "manual",
+     "highpointLabel": "Leadville",
+     "highpointLabelSource": "manual"
     },
     {
      "id": "seed-actual-2026-12-15",
@@ -1523,7 +1939,11 @@
      "sleepFt": 10152,
      "maxFt": 10152,
      "source": "seed-recorded",
-     "notes": "Leadville acclimatization day."
+     "notes": "Leadville acclimatization day.",
+     "campLabel": "Leadville",
+     "campLabelSource": "manual",
+     "highpointLabel": "Leadville",
+     "highpointLabelSource": "manual"
     },
     {
      "id": "seed-actual-2026-12-16",
@@ -1537,7 +1957,11 @@
      "maxFt": 11318,
      "source": "seed-recorded",
      "maxSource": "seed-assumed",
-     "notes": "Checked out Leadville, drove to Denver (Fremont Pass ~11,318 ft assumed); overnight at lil Coffea, no hotel sleep. Sleep altitude = Denver ~5,280 ft."
+     "notes": "Checked out Leadville, drove to Denver (Fremont Pass ~11,318 ft assumed); overnight at lil Coffea, no hotel sleep. Sleep altitude = Denver ~5,280 ft.",
+     "campLabel": "Denver (overnight cafe)",
+     "campLabelSource": "manual",
+     "highpointLabel": "Fremont Pass",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "seed-actual-2026-12-17",
@@ -1550,7 +1974,11 @@
      "sleepFt": 9350,
      "maxFt": 9350,
      "source": "seed-assumed",
-     "notes": "Assumed travel day DEN-MIA-Quito, sleep Quito ~9,350 ft. Flight cabin altitude excluded. Confirm after arrival."
+     "notes": "Assumed travel day DEN-MIA-Quito, sleep Quito ~9,350 ft. Flight cabin altitude excluded. Confirm after arrival.",
+     "campLabel": "Quito (travel day)",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Quito",
+     "highpointLabelSource": "inferred"
     }
    ],
    "basedOnTripId": "south-america-planned"
@@ -1561,7 +1989,7 @@
    "kind": "completed",
    "startDate": "2008-06-01",
    "endDate": "2008-06-26",
-   "source": "workbook Denali-g tab + article concepts (see MODEL.md); actual itinerary, start date: SummitPost Denali W Butt - 2008 (June 2008 ascent profile; summit day 18 = 2008-06-18) + Drive photo folders 2008-06-02to04 Talkeetna/KIA, 2008-06-18 summit",
+   "source": "workbook Denali-g tab + article concepts (see MODEL.md); actual itinerary, start date: SummitPost Denali W Butt - 2008 (June 2008 ascent profile; summit day 18 = 2008-06-18) + Drive photo folders 2008-06-02to04 Talkeetna/KIA, 2008-06-18 summit; camp/high-point labels from workbook Sleep/Max location columns where present (validated), otherwise inferred from altitude sequence (assumed)",
    "notes": "Completed actual itinerary (not planned). Chart start 2008-06-01; SummitPost Denali W Butt - 2008 (June 2008 ascent profile; summit day 18 = 2008-06-18) + Drive photo folders 2008-06-02to04 Talkeetna/KIA, 2008-06-18 summit.",
    "plannedDays": [
     {
@@ -1570,12 +1998,16 @@
      "kind": "prior",
      "date": "2008-06-01",
      "dayIndex": 1,
-     "label": "",
+     "label": "Broomfield, CO",
      "sleepFt": 5000,
      "maxFt": 8000,
      "hours": 8,
-     "source": "workbook Denali-g row 23 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Denali-g row 23 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Broomfield, CO",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Flight",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "denali-day-2",
@@ -1587,8 +2019,12 @@
      "sleepFt": 0,
      "maxFt": 300,
      "hours": 8,
-     "source": "workbook Denali-g row 24 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Denali-g row 24 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "",
+     "campLabelSource": "",
+     "highpointLabel": "Talkeetna",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "denali-day-3",
@@ -1596,12 +2032,16 @@
      "kind": "prior",
      "date": "2008-06-03",
      "dayIndex": 3,
-     "label": "",
+     "label": "Talkeetna",
      "sleepFt": 300,
      "maxFt": 300,
      "hours": 8,
-     "source": "workbook Denali-g row 25 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Denali-g row 25 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Talkeetna",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Talkeetna",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "denali-day-4",
@@ -1609,12 +2049,16 @@
      "kind": "prior",
      "date": "2008-06-04",
      "dayIndex": 4,
-     "label": "",
+     "label": "Talkeetna",
      "sleepFt": 300,
      "maxFt": 8000,
      "hours": 8,
-     "source": "workbook Denali-g row 26 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Denali-g row 26 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Talkeetna",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Flight to Kahiltna Glacier",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "denali-day-5",
@@ -1622,12 +2066,16 @@
      "kind": "prior",
      "date": "2008-06-05",
      "dayIndex": 5,
-     "label": "",
+     "label": "Kahiltna Base Camp",
      "sleepFt": 7500,
      "maxFt": 9500,
      "hours": 8,
-     "source": "workbook Denali-g row 27 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Denali-g row 27 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Kahiltna Base Camp",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Kahiltna Glacier toward Camp 1",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "denali-day-6",
@@ -1635,12 +2083,16 @@
      "kind": "prior",
      "date": "2008-06-06",
      "dayIndex": 6,
-     "label": "",
+     "label": "9,500 ft camp",
      "sleepFt": 9500,
      "maxFt": 11000,
      "hours": 8,
-     "source": "workbook Denali-g row 28 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Denali-g row 28 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "9,500 ft camp",
+     "campLabelSource": "inferred",
+     "highpointLabel": "11,000 ft camp (Camp 2)",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "denali-day-7",
@@ -1648,12 +2100,16 @@
      "kind": "prior",
      "date": "2008-06-07",
      "dayIndex": 7,
-     "label": "",
+     "label": "11,000 ft camp (Camp 2)",
      "sleepFt": 11000,
      "maxFt": 14200,
      "hours": 8,
-     "source": "workbook Denali-g row 29 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Denali-g row 29 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "11,000 ft camp (Camp 2)",
+     "campLabelSource": "inferred",
+     "highpointLabel": "14,200 ft camp (Genet Basin)",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "denali-day-8",
@@ -1661,12 +2117,16 @@
      "kind": "prior",
      "date": "2008-06-08",
      "dayIndex": 8,
-     "label": "",
+     "label": "11,000 ft camp (Camp 2)",
      "sleepFt": 11000,
      "maxFt": 14200,
      "hours": 8,
-     "source": "workbook Denali-g row 30 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Denali-g row 30 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "11,000 ft camp (Camp 2)",
+     "campLabelSource": "inferred",
+     "highpointLabel": "14,200 ft camp (Genet Basin)",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "denali-day-9",
@@ -1674,12 +2134,16 @@
      "kind": "prior",
      "date": "2008-06-09",
      "dayIndex": 9,
-     "label": "",
+     "label": "14,200 ft camp (Genet Basin)",
      "sleepFt": 14200,
      "maxFt": 14200,
      "hours": 8,
-     "source": "workbook Denali-g row 31 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Denali-g row 31 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "14,200 ft camp (Genet Basin)",
+     "campLabelSource": "inferred",
+     "highpointLabel": "14,200 ft camp (Genet Basin)",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "denali-day-10",
@@ -1687,12 +2151,16 @@
      "kind": "prior",
      "date": "2008-06-10",
      "dayIndex": 10,
-     "label": "",
+     "label": "14,200 ft camp (Genet Basin)",
      "sleepFt": 14200,
      "maxFt": 16200,
      "hours": 8,
-     "source": "workbook Denali-g row 32 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Denali-g row 32 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "14,200 ft camp (Genet Basin)",
+     "campLabelSource": "inferred",
+     "highpointLabel": "16,200 ft ridge cache",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "denali-day-11",
@@ -1700,12 +2168,16 @@
      "kind": "prior",
      "date": "2008-06-11",
      "dayIndex": 11,
-     "label": "",
+     "label": "14,200 ft camp (Genet Basin)",
      "sleepFt": 14200,
      "maxFt": 14200,
      "hours": 8,
-     "source": "workbook Denali-g row 33 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Denali-g row 33 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "14,200 ft camp (Genet Basin)",
+     "campLabelSource": "inferred",
+     "highpointLabel": "14,200 ft camp (Genet Basin)",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "denali-day-12",
@@ -1713,12 +2185,16 @@
      "kind": "prior",
      "date": "2008-06-12",
      "dayIndex": 12,
-     "label": "",
+     "label": "14,200 ft camp (Genet Basin)",
      "sleepFt": 14200,
      "maxFt": 15000,
      "hours": 8,
-     "source": "workbook Denali-g row 34 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Denali-g row 34 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "14,200 ft camp (Genet Basin)",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Headwall toward 17,200 ft",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "denali-day-13",
@@ -1726,12 +2202,16 @@
      "kind": "prior",
      "date": "2008-06-13",
      "dayIndex": 13,
-     "label": "",
+     "label": "14,200 ft camp (Genet Basin)",
      "sleepFt": 14200,
      "maxFt": 17200,
      "hours": 8,
-     "source": "workbook Denali-g row 35 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Denali-g row 35 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "14,200 ft camp (Genet Basin)",
+     "campLabelSource": "inferred",
+     "highpointLabel": "17,200 ft High Camp",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "denali-day-14",
@@ -1739,12 +2219,16 @@
      "kind": "prior",
      "date": "2008-06-14",
      "dayIndex": 14,
-     "label": "",
+     "label": "14,200 ft camp (Genet Basin)",
      "sleepFt": 14200,
      "maxFt": 14200,
      "hours": 8,
-     "source": "workbook Denali-g row 36 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Denali-g row 36 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "14,200 ft camp (Genet Basin)",
+     "campLabelSource": "inferred",
+     "highpointLabel": "14,200 ft camp (Genet Basin)",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "denali-day-15",
@@ -1752,12 +2236,16 @@
      "kind": "prior",
      "date": "2008-06-15",
      "dayIndex": 15,
-     "label": "",
+     "label": "14,200 ft camp (Genet Basin)",
      "sleepFt": 14200,
      "maxFt": 17200,
      "hours": 8,
-     "source": "workbook Denali-g row 37 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Denali-g row 37 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "14,200 ft camp (Genet Basin)",
+     "campLabelSource": "inferred",
+     "highpointLabel": "17,200 ft High Camp",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "denali-day-16",
@@ -1765,12 +2253,16 @@
      "kind": "prior",
      "date": "2008-06-16",
      "dayIndex": 16,
-     "label": "",
+     "label": "17,200 ft High Camp",
      "sleepFt": 17200,
      "maxFt": 17200,
      "hours": 8,
-     "source": "workbook Denali-g row 38 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Denali-g row 38 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "17,200 ft High Camp",
+     "campLabelSource": "inferred",
+     "highpointLabel": "17,200 ft High Camp",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "denali-day-17",
@@ -1778,12 +2270,16 @@
      "kind": "prior",
      "date": "2008-06-17",
      "dayIndex": 17,
-     "label": "",
+     "label": "17,200 ft High Camp",
      "sleepFt": 17200,
      "maxFt": 17200,
      "hours": 8,
-     "source": "workbook Denali-g row 39 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Denali-g row 39 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "17,200 ft High Camp",
+     "campLabelSource": "inferred",
+     "highpointLabel": "17,200 ft High Camp",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "denali-day-18",
@@ -1791,12 +2287,16 @@
      "kind": "prior",
      "date": "2008-06-18",
      "dayIndex": 18,
-     "label": "",
+     "label": "17,200 ft High Camp",
      "sleepFt": 17200,
      "maxFt": 20320,
      "hours": 8,
-     "source": "workbook Denali-g row 40 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Denali-g row 40 (H_sleep/h_max); labels: workbook Denali tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "17,200 ft High Camp",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Denali summit",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "denali-day-19",
@@ -1804,12 +2304,16 @@
      "kind": "prior",
      "date": "2008-06-19",
      "dayIndex": 19,
-     "label": "",
+     "label": "17,200 ft High Camp",
      "sleepFt": 17200,
      "maxFt": 17200,
      "hours": 8,
-     "source": "workbook Denali-g row 41 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Denali-g row 41 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "17,200 ft High Camp",
+     "campLabelSource": "inferred",
+     "highpointLabel": "17,200 ft High Camp",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "denali-day-20",
@@ -1817,12 +2321,16 @@
      "kind": "prior",
      "date": "2008-06-20",
      "dayIndex": 20,
-     "label": "",
+     "label": "14,200 ft camp (Genet Basin)",
      "sleepFt": 14200,
      "maxFt": 14200,
      "hours": 8,
-     "source": "workbook Denali-g row 42 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Denali-g row 42 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "14,200 ft camp (Genet Basin)",
+     "campLabelSource": "inferred",
+     "highpointLabel": "14,200 ft camp (Genet Basin)",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "denali-day-21",
@@ -1830,12 +2338,16 @@
      "kind": "prior",
      "date": "2008-06-21",
      "dayIndex": 21,
-     "label": "",
+     "label": "Talkeetna",
      "sleepFt": 300,
      "maxFt": 14200,
      "hours": 8,
-     "source": "workbook Denali-g row 43 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Denali-g row 43 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Talkeetna",
+     "campLabelSource": "inferred",
+     "highpointLabel": "14,200 ft camp (Genet Basin)",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "denali-day-22",
@@ -1843,12 +2355,16 @@
      "kind": "prior",
      "date": "2008-06-22",
      "dayIndex": 22,
-     "label": "",
+     "label": "Talkeetna",
      "sleepFt": 300,
      "maxFt": 300,
      "hours": 8,
-     "source": "workbook Denali-g row 44 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Denali-g row 44 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Talkeetna",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Talkeetna",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "denali-day-23",
@@ -1860,8 +2376,12 @@
      "sleepFt": 0,
      "maxFt": 8000,
      "hours": 8,
-     "source": "workbook Denali-g row 45 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Denali-g row 45 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "",
+     "campLabelSource": "",
+     "highpointLabel": "Flight",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "denali-day-24",
@@ -1869,12 +2389,16 @@
      "kind": "prior",
      "date": "2008-06-24",
      "dayIndex": 24,
-     "label": "",
+     "label": "Broomfield, CO",
      "sleepFt": 5000,
      "maxFt": 5000,
      "hours": 8,
-     "source": "workbook Denali-g row 46 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Denali-g row 46 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Broomfield, CO",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Broomfield, CO",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "denali-day-25",
@@ -1882,12 +2406,16 @@
      "kind": "prior",
      "date": "2008-06-25",
      "dayIndex": 25,
-     "label": "",
+     "label": "Broomfield, CO",
      "sleepFt": 5000,
      "maxFt": 5000,
      "hours": 8,
-     "source": "workbook Denali-g row 47 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Denali-g row 47 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Broomfield, CO",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Broomfield, CO",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "denali-day-26",
@@ -1895,12 +2423,16 @@
      "kind": "prior",
      "date": "2008-06-26",
      "dayIndex": 26,
-     "label": "",
+     "label": "Broomfield, CO",
      "sleepFt": 5000,
      "maxFt": 5000,
      "hours": 8,
-     "source": "workbook Denali-g row 48 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Denali-g row 48 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Broomfield, CO",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Broomfield, CO",
+     "highpointLabelSource": "inferred"
     }
    ],
    "actualDays": []
@@ -1911,7 +2443,7 @@
    "kind": "completed",
    "startDate": "2023-06-21",
    "endDate": "2023-08-09",
-   "source": "workbook Peru-g tab + article concepts (see MODEL.md); actual itinerary, start date: workbook Peru tab dated itinerary (day 1 6/21/2023 Broomfield, Alpamayo day 23 = 7/13/2023)",
+   "source": "workbook Peru-g tab + article concepts (see MODEL.md); actual itinerary, start date: workbook Peru tab dated itinerary (day 1 6/21/2023 Broomfield, Alpamayo day 23 = 7/13/2023); camp/high-point labels from workbook Sleep/Max location columns where present (validated), otherwise inferred from altitude sequence (assumed)",
    "notes": "Completed actual itinerary (not planned). Chart start 2023-06-21; workbook Peru tab dated itinerary (day 1 6/21/2023 Broomfield, Alpamayo day 23 = 7/13/2023).",
    "plannedDays": [
     {
@@ -1920,12 +2452,16 @@
      "kind": "prior",
      "date": "2023-06-21",
      "dayIndex": 1,
-     "label": "",
+     "label": "Broomfield, CO",
      "sleepFt": 5348,
      "maxFt": 8000,
      "hours": 8.0,
-     "source": "workbook Peru-g row 23 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 23 (H_sleep/h_max); labels: workbook Peru tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Broomfield, CO",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Fly to Lima",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "peru-day-2",
@@ -1933,12 +2469,16 @@
      "kind": "prior",
      "date": "2023-06-22",
      "dayIndex": 2,
-     "label": "",
+     "label": "Lima",
      "sleepFt": 0,
      "maxFt": 0,
      "hours": 8.0,
-     "source": "workbook Peru-g row 24 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 24 (H_sleep/h_max); labels: workbook Peru tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Lima",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Lima",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "peru-day-3",
@@ -1946,12 +2486,16 @@
      "kind": "prior",
      "date": "2023-06-23",
      "dayIndex": 3,
-     "label": "",
+     "label": "Lima",
      "sleepFt": 0,
      "maxFt": 0,
      "hours": 8.0,
-     "source": "workbook Peru-g row 25 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 25 (H_sleep/h_max); labels: workbook Peru tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Lima",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Lima",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "peru-day-4",
@@ -1959,12 +2503,16 @@
      "kind": "prior",
      "date": "2023-06-24",
      "dayIndex": 4,
-     "label": "",
+     "label": "Lima",
      "sleepFt": 0,
      "maxFt": 0,
      "hours": 8.0,
-     "source": "workbook Peru-g row 26 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 26 (H_sleep/h_max); labels: workbook Peru tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Lima",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Lima",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "peru-day-5",
@@ -1972,12 +2520,16 @@
      "kind": "prior",
      "date": "2023-06-25",
      "dayIndex": 5,
-     "label": "",
+     "label": "Lima",
      "sleepFt": 0,
      "maxFt": 0,
      "hours": 8.0,
-     "source": "workbook Peru-g row 27 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 27 (H_sleep/h_max); labels: workbook Peru tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Lima",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Cusco",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "peru-day-6",
@@ -1985,12 +2537,16 @@
      "kind": "prior",
      "date": "2023-06-26",
      "dayIndex": 6,
-     "label": "",
+     "label": "Cusco",
      "sleepFt": 11152,
      "maxFt": 11152,
      "hours": 8.0,
-     "source": "workbook Peru-g row 28 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 28 (H_sleep/h_max); labels: workbook Peru tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Cusco",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Cusco",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "peru-day-7",
@@ -1998,12 +2554,16 @@
      "kind": "prior",
      "date": "2023-06-27",
      "dayIndex": 7,
-     "label": "",
+     "label": "Cusco",
      "sleepFt": 11152,
      "maxFt": 11152,
      "hours": 8.0,
-     "source": "workbook Peru-g row 29 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 29 (H_sleep/h_max); labels: workbook Peru tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Cusco",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Cusco",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "peru-day-8",
@@ -2011,12 +2571,16 @@
      "kind": "prior",
      "date": "2023-06-28",
      "dayIndex": 8,
-     "label": "",
+     "label": "Cusco",
      "sleepFt": 11152,
      "maxFt": 16522,
      "hours": 8.0,
-     "source": "workbook Peru-g row 30 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 30 (H_sleep/h_max); labels: workbook Peru tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Cusco",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Rainbow Mtn",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "peru-day-9",
@@ -2024,12 +2588,16 @@
      "kind": "prior",
      "date": "2023-06-29",
      "dayIndex": 9,
-     "label": "",
+     "label": "Cusco",
      "sleepFt": 11152,
      "maxFt": 11152,
      "hours": 8.0,
-     "source": "workbook Peru-g row 31 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 31 (H_sleep/h_max); labels: workbook Peru tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Cusco",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Cusco",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "peru-day-10",
@@ -2037,12 +2605,16 @@
      "kind": "prior",
      "date": "2023-06-30",
      "dayIndex": 10,
-     "label": "",
+     "label": "Lima",
      "sleepFt": 0,
      "maxFt": 0,
      "hours": 8.0,
-     "source": "workbook Peru-g row 32 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 32 (H_sleep/h_max); labels: workbook Peru tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Lima",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Lima",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "peru-day-11",
@@ -2050,12 +2622,16 @@
      "kind": "prior",
      "date": "2023-07-01",
      "dayIndex": 11,
-     "label": "",
+     "label": "Lima",
      "sleepFt": 0,
      "maxFt": 0,
      "hours": 8.0,
-     "source": "workbook Peru-g row 33 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 33 (H_sleep/h_max); labels: workbook Peru tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Lima",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Lima",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "peru-day-12",
@@ -2063,12 +2639,16 @@
      "kind": "prior",
      "date": "2023-07-02",
      "dayIndex": 12,
-     "label": "",
+     "label": "Lima",
      "sleepFt": 0,
      "maxFt": 10000,
      "hours": 8.0,
-     "source": "workbook Peru-g row 34 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 34 (H_sleep/h_max); labels: workbook Peru tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Lima",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Huaraz",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "peru-day-13",
@@ -2076,12 +2656,16 @@
      "kind": "prior",
      "date": "2023-07-03",
      "dayIndex": 13,
-     "label": "",
+     "label": "Huaraz",
      "sleepFt": 10000,
      "maxFt": 10000,
      "hours": 8.0,
-     "source": "workbook Peru-g row 35 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 35 (H_sleep/h_max); labels: workbook Peru tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Huaraz",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Huaraz",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "peru-day-14",
@@ -2089,12 +2673,16 @@
      "kind": "prior",
      "date": "2023-07-04",
      "dayIndex": 14,
-     "label": "",
+     "label": "Huaraz",
      "sleepFt": 10000,
      "maxFt": 12370,
      "hours": 8.0,
-     "source": "workbook Peru-g row 36 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 36 (H_sleep/h_max); labels: workbook Peru tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Huaraz",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Llamacorral Camp",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "peru-day-15",
@@ -2102,12 +2690,16 @@
      "kind": "prior",
      "date": "2023-07-05",
      "dayIndex": 15,
-     "label": "",
+     "label": "Llamacorral Camp",
      "sleepFt": 12370,
      "maxFt": 14500,
      "hours": 8.0,
-     "source": "workbook Peru-g row 37 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 37 (H_sleep/h_max); labels: workbook Peru tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Llamacorral Camp",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Lake above Alpamayo base camp",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "peru-day-16",
@@ -2115,12 +2707,16 @@
      "kind": "prior",
      "date": "2023-07-06",
      "dayIndex": 16,
-     "label": "",
+     "label": "Taullipampa Camp",
      "sleepFt": 13700,
      "maxFt": 15600,
      "hours": 8.0,
-     "source": "workbook Peru-g row 38 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 38 (H_sleep/h_max); labels: workbook Peru tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Taullipampa Camp",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Punta Union",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "peru-day-17",
@@ -2128,12 +2724,16 @@
      "kind": "prior",
      "date": "2023-07-07",
      "dayIndex": 17,
-     "label": "",
+     "label": "Taullipampa Camp",
      "sleepFt": 13700,
      "maxFt": 16700,
      "hours": 8.0,
-     "source": "workbook Peru-g row 39 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 39 (H_sleep/h_max); labels: workbook Peru tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Taullipampa Camp",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Artesonraju Base Camp",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "peru-day-18",
@@ -2141,12 +2741,16 @@
      "kind": "prior",
      "date": "2023-07-08",
      "dayIndex": 18,
-     "label": "",
+     "label": "Alpamayo Base Camp",
      "sleepFt": 14134,
      "maxFt": 16400,
      "hours": 8.0,
-     "source": "workbook Peru-g row 40 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 40 (H_sleep/h_max); labels: workbook Peru tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Alpamayo Base Camp",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Alpamayo Moraine Camp",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "peru-day-19",
@@ -2154,12 +2758,16 @@
      "kind": "prior",
      "date": "2023-07-09",
      "dayIndex": 19,
-     "label": "",
+     "label": "Alpamayo Moraine Camp",
      "sleepFt": 16400,
      "maxFt": 16400,
      "hours": 8.0,
-     "source": "workbook Peru-g row 41 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 41 (H_sleep/h_max); labels: workbook Peru tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Alpamayo Moraine Camp",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Alpamayo Moraine Camp",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "peru-day-20",
@@ -2167,12 +2775,16 @@
      "kind": "prior",
      "date": "2023-07-10",
      "dayIndex": 20,
-     "label": "",
+     "label": "Alpamayo Moraine Camp",
      "sleepFt": 16400,
      "maxFt": 17990,
      "hours": 8.0,
-     "source": "workbook Peru-g row 42 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 42 (H_sleep/h_max); labels: workbook Peru tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Alpamayo Moraine Camp",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Alpamayo Col Camp",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "peru-day-21",
@@ -2180,12 +2792,16 @@
      "kind": "prior",
      "date": "2023-07-11",
      "dayIndex": 21,
-     "label": "",
+     "label": "Alpamayo Col Camp",
      "sleepFt": 17990,
      "maxFt": 18200,
      "hours": 8.0,
-     "source": "workbook Peru-g row 43 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 43 (H_sleep/h_max); labels: workbook Peru tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Alpamayo Col Camp",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Quitaraju recon",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "peru-day-22",
@@ -2193,12 +2809,16 @@
      "kind": "prior",
      "date": "2023-07-12",
      "dayIndex": 22,
-     "label": "",
+     "label": "Alpamayo Col Camp",
      "sleepFt": 17990,
      "maxFt": 19000,
      "hours": 8.0,
-     "source": "workbook Peru-g row 44 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 44 (H_sleep/h_max); labels: workbook Peru tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Alpamayo Col Camp",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Quitaraju attempt",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "peru-day-23",
@@ -2206,12 +2826,16 @@
      "kind": "prior",
      "date": "2023-07-13",
      "dayIndex": 23,
-     "label": "",
+     "label": "Alpamayo Col Camp",
      "sleepFt": 17990,
      "maxFt": 19511,
      "hours": 8.0,
-     "source": "workbook Peru-g row 45 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 45 (H_sleep/h_max); labels: workbook Peru tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Alpamayo Col Camp",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Alpamayo",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "peru-day-24",
@@ -2219,12 +2843,16 @@
      "kind": "prior",
      "date": "2023-07-14",
      "dayIndex": 24,
-     "label": "",
+     "label": "Alpamayo Moraine Camp",
      "sleepFt": 16400,
      "maxFt": 16400,
      "hours": 8.0,
-     "source": "workbook Peru-g row 46 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 46 (H_sleep/h_max); labels: workbook Peru tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Alpamayo Moraine Camp",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Alpamayo Base Camp",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "peru-day-25",
@@ -2232,12 +2860,16 @@
      "kind": "prior",
      "date": "2023-07-15",
      "dayIndex": 25,
-     "label": "",
+     "label": "Alpamayo Base Camp",
      "sleepFt": 14134,
      "maxFt": 14134,
      "hours": 8.0,
-     "source": "workbook Peru-g row 47 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 47 (H_sleep/h_max); labels: workbook Peru tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Alpamayo Base Camp",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Huaraz",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "peru-day-26",
@@ -2245,12 +2877,16 @@
      "kind": "prior",
      "date": "2023-07-16",
      "dayIndex": 26,
-     "label": "",
+     "label": "Huaraz",
      "sleepFt": 10000,
      "maxFt": 10000,
      "hours": 8.0,
-     "source": "workbook Peru-g row 48 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 48 (H_sleep/h_max); labels: workbook Peru tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Huaraz",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Huaraz",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "peru-day-27",
@@ -2258,12 +2894,16 @@
      "kind": "prior",
      "date": "2023-07-17",
      "dayIndex": 27,
-     "label": "",
+     "label": "Huaraz",
      "sleepFt": 10000,
      "maxFt": 10000,
      "hours": 8.0,
-     "source": "workbook Peru-g row 49 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 49 (H_sleep/h_max); labels: workbook Peru tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Huaraz",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Huaraz",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "peru-day-28",
@@ -2271,12 +2911,16 @@
      "kind": "prior",
      "date": "2023-07-18",
      "dayIndex": 28,
-     "label": "",
+     "label": "Huaraz",
      "sleepFt": 10000,
      "maxFt": 15310,
      "hours": 8.0,
-     "source": "workbook Peru-g row 50 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 50 (H_sleep/h_max); labels: workbook Peru tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Huaraz",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Refugio Peru - Pisco",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "peru-day-29",
@@ -2284,12 +2928,16 @@
      "kind": "prior",
      "date": "2023-07-19",
      "dayIndex": 29,
-     "label": "",
+     "label": "Refugio Peru - Pisco",
      "sleepFt": 15310,
      "maxFt": 18871,
      "hours": 8.0,
-     "source": "workbook Peru-g row 51 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 51 (H_sleep/h_max); labels: workbook Peru tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Refugio Peru - Pisco",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Pisco Oeste",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "peru-day-30",
@@ -2297,12 +2945,16 @@
      "kind": "prior",
      "date": "2023-07-20",
      "dayIndex": 30,
-     "label": "",
+     "label": "Refugio Peru - Pisco",
      "sleepFt": 15310,
      "maxFt": 15584,
      "hours": 8.0,
-     "source": "workbook Peru-g row 52 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 52 (H_sleep/h_max); labels: workbook Peru tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Refugio Peru - Pisco",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Yanapaccha Moraine Camp",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "peru-day-31",
@@ -2310,12 +2962,16 @@
      "kind": "prior",
      "date": "2023-07-21",
      "dayIndex": 31,
-     "label": "",
+     "label": "Yanapaccha Moraine Camp",
      "sleepFt": 15584,
      "maxFt": 17913,
      "hours": 8.0,
-     "source": "workbook Peru-g row 53 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 53 (H_sleep/h_max); labels: workbook Peru tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Yanapaccha Moraine Camp",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Yanapaccha",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "peru-day-32",
@@ -2323,12 +2979,16 @@
      "kind": "prior",
      "date": "2023-07-22",
      "dayIndex": 32,
-     "label": "",
+     "label": "Chopicalqui Base Camp",
      "sleepFt": 14108,
      "maxFt": 14108,
      "hours": 8.0,
-     "source": "workbook Peru-g row 54 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 54 (H_sleep/h_max); labels: workbook Peru tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Chopicalqui Base Camp",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Huaraz",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "peru-day-33",
@@ -2336,12 +2996,16 @@
      "kind": "prior",
      "date": "2023-07-23",
      "dayIndex": 33,
-     "label": "",
+     "label": "Huaraz",
      "sleepFt": 10000,
      "maxFt": 10000,
      "hours": 8.0,
-     "source": "workbook Peru-g row 55 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 55 (H_sleep/h_max); labels: workbook Peru tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Huaraz",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Huaraz",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "peru-day-34",
@@ -2349,12 +3013,16 @@
      "kind": "prior",
      "date": "2023-07-24",
      "dayIndex": 34,
-     "label": "",
+     "label": "Huaraz",
      "sleepFt": 10000,
      "maxFt": 16394,
      "hours": 8.0,
-     "source": "workbook Peru-g row 56 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 56 (H_sleep/h_max); labels: workbook Peru tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Huaraz",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Chopicalqui Moraine Camp",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "peru-day-35",
@@ -2362,12 +3030,16 @@
      "kind": "prior",
      "date": "2023-07-25",
      "dayIndex": 35,
-     "label": "",
+     "label": "Chopicalqui Moraine Camp",
      "sleepFt": 16394,
      "maxFt": 18500,
      "hours": 8.0,
-     "source": "workbook Peru-g row 57 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 57 (H_sleep/h_max); labels: workbook Peru tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Chopicalqui Moraine Camp",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Chopicalqui attempt",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "peru-day-36",
@@ -2375,12 +3047,16 @@
      "kind": "prior",
      "date": "2023-07-26",
      "dayIndex": 36,
-     "label": "",
+     "label": "Huaraz",
      "sleepFt": 10000,
      "maxFt": 10000,
      "hours": 8.0,
-     "source": "workbook Peru-g row 58 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 58 (H_sleep/h_max); labels: workbook Peru tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Huaraz",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Huaraz",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "peru-day-37",
@@ -2388,12 +3064,16 @@
      "kind": "prior",
      "date": "2023-07-27",
      "dayIndex": 37,
-     "label": "",
+     "label": "Huaraz",
      "sleepFt": 10000,
      "maxFt": 10000,
      "hours": 8.0,
-     "source": "workbook Peru-g row 59 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 59 (H_sleep/h_max); labels: workbook Peru tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Huaraz",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Huaraz",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "peru-day-38",
@@ -2401,12 +3081,16 @@
      "kind": "prior",
      "date": "2023-07-28",
      "dayIndex": 38,
-     "label": "",
+     "label": "Lima",
      "sleepFt": 0,
      "maxFt": 0,
      "hours": 8.0,
-     "source": "workbook Peru-g row 60 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 60 (H_sleep/h_max); labels: workbook Peru tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Lima",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Lima",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "peru-day-39",
@@ -2414,12 +3098,16 @@
      "kind": "prior",
      "date": "2023-07-29",
      "dayIndex": 39,
-     "label": "",
+     "label": "Lima",
      "sleepFt": 0,
      "maxFt": 0,
      "hours": 8.0,
-     "source": "workbook Peru-g row 61 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 61 (H_sleep/h_max); labels: workbook Peru tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Lima",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Lima",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "peru-day-40",
@@ -2427,12 +3115,16 @@
      "kind": "prior",
      "date": "2023-07-30",
      "dayIndex": 40,
-     "label": "",
+     "label": "Broomfield, CO",
      "sleepFt": 5348,
      "maxFt": 8000,
      "hours": 8.0,
-     "source": "workbook Peru-g row 62 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 62 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Broomfield, CO",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Flight",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "peru-day-41",
@@ -2440,12 +3132,16 @@
      "kind": "prior",
      "date": "2023-07-31",
      "dayIndex": 41,
-     "label": "",
+     "label": "Broomfield, CO",
      "sleepFt": 5348,
      "maxFt": 5348,
      "hours": 8.0,
-     "source": "workbook Peru-g row 63 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 63 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Broomfield, CO",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Broomfield, CO",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "peru-day-42",
@@ -2453,12 +3149,16 @@
      "kind": "prior",
      "date": "2023-08-01",
      "dayIndex": 42,
-     "label": "",
+     "label": "Broomfield, CO",
      "sleepFt": 5348,
      "maxFt": 5348,
      "hours": 8.0,
-     "source": "workbook Peru-g row 64 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 64 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Broomfield, CO",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Broomfield, CO",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "peru-day-43",
@@ -2466,12 +3166,16 @@
      "kind": "prior",
      "date": "2023-08-02",
      "dayIndex": 43,
-     "label": "",
+     "label": "Broomfield, CO",
      "sleepFt": 5348,
      "maxFt": 5348,
      "hours": 8.0,
-     "source": "workbook Peru-g row 65 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 65 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Broomfield, CO",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Broomfield, CO",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "peru-day-44",
@@ -2479,12 +3183,16 @@
      "kind": "prior",
      "date": "2023-08-03",
      "dayIndex": 44,
-     "label": "",
+     "label": "Broomfield, CO",
      "sleepFt": 5348,
      "maxFt": 5348,
      "hours": 8.0,
-     "source": "workbook Peru-g row 66 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 66 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Broomfield, CO",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Broomfield, CO",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "peru-day-45",
@@ -2492,12 +3200,16 @@
      "kind": "prior",
      "date": "2023-08-04",
      "dayIndex": 45,
-     "label": "",
+     "label": "Broomfield, CO",
      "sleepFt": 5348,
      "maxFt": 5348,
      "hours": 8.0,
-     "source": "workbook Peru-g row 67 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 67 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Broomfield, CO",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Broomfield, CO",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "peru-day-46",
@@ -2505,12 +3217,16 @@
      "kind": "prior",
      "date": "2023-08-05",
      "dayIndex": 46,
-     "label": "",
+     "label": "Broomfield, CO",
      "sleepFt": 5348,
      "maxFt": 5348,
      "hours": 8.0,
-     "source": "workbook Peru-g row 68 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 68 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Broomfield, CO",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Broomfield, CO",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "peru-day-47",
@@ -2518,12 +3234,16 @@
      "kind": "prior",
      "date": "2023-08-06",
      "dayIndex": 47,
-     "label": "",
+     "label": "Broomfield, CO",
      "sleepFt": 5348,
      "maxFt": 5348,
      "hours": 8.0,
-     "source": "workbook Peru-g row 69 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 69 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Broomfield, CO",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Broomfield, CO",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "peru-day-48",
@@ -2531,12 +3251,16 @@
      "kind": "prior",
      "date": "2023-08-07",
      "dayIndex": 48,
-     "label": "",
+     "label": "Broomfield, CO",
      "sleepFt": 5348,
      "maxFt": 5348,
      "hours": 8.0,
-     "source": "workbook Peru-g row 70 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 70 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Broomfield, CO",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Broomfield, CO",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "peru-day-49",
@@ -2544,12 +3268,16 @@
      "kind": "prior",
      "date": "2023-08-08",
      "dayIndex": 49,
-     "label": "",
+     "label": "Broomfield, CO",
      "sleepFt": 5348,
      "maxFt": 5348,
      "hours": 8.0,
-     "source": "workbook Peru-g row 71 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 71 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Broomfield, CO",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Broomfield, CO",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "peru-day-50",
@@ -2557,12 +3285,16 @@
      "kind": "prior",
      "date": "2023-08-09",
      "dayIndex": 50,
-     "label": "",
+     "label": "Broomfield, CO",
      "sleepFt": 5348,
      "maxFt": 5348,
      "hours": 8.0,
-     "source": "workbook Peru-g row 72 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Peru-g row 72 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Broomfield, CO",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Broomfield, CO",
+     "highpointLabelSource": "inferred"
     }
    ],
    "actualDays": []
@@ -2573,7 +3305,7 @@
    "kind": "completed",
    "startDate": "2022-11-14",
    "endDate": "2022-12-09",
-   "source": "workbook Mexico-g tab + article concepts (see MODEL.md); actual itinerary, start date: workbook Mexico tab Nov 2022 (Broomfield day before 11/15 Guadalajara; Orizaba day 13 = 11/26) + Mexican Volcanoes itinerary",
+   "source": "workbook Mexico-g tab + article concepts (see MODEL.md); actual itinerary, start date: workbook Mexico tab Nov 2022 (Broomfield day before 11/15 Guadalajara; Orizaba day 13 = 11/26) + Mexican Volcanoes itinerary; camp/high-point labels from workbook Sleep/Max location columns where present (validated), otherwise inferred from altitude sequence (assumed)",
    "notes": "Completed actual itinerary (not planned). Chart start 2022-11-14; workbook Mexico tab Nov 2022 (Broomfield day before 11/15 Guadalajara; Orizaba day 13 = 11/26) + Mexican Volcanoes itinerary.",
    "plannedDays": [
     {
@@ -2582,12 +3314,16 @@
      "kind": "prior",
      "date": "2022-11-14",
      "dayIndex": 1,
-     "label": "",
+     "label": "Broomfield, CO",
      "sleepFt": 5348,
      "maxFt": 8000,
      "hours": 8.0,
-     "source": "workbook Mexico-g row 23 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Mexico-g row 23 (H_sleep/h_max); labels: workbook Mexico tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Broomfield, CO",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "mexico-orizaba-day-2",
@@ -2595,12 +3331,16 @@
      "kind": "prior",
      "date": "2022-11-15",
      "dayIndex": 2,
-     "label": "",
+     "label": "Guadalajara",
      "sleepFt": 5138,
      "maxFt": 8000,
      "hours": 8.0,
-     "source": "workbook Mexico-g row 24 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Mexico-g row 24 (H_sleep/h_max); labels: workbook Mexico tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Guadalajara",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "mexico-orizaba-day-3",
@@ -2608,12 +3348,16 @@
      "kind": "prior",
      "date": "2022-11-16",
      "dayIndex": 3,
-     "label": "",
+     "label": "Guadalajara",
      "sleepFt": 5138,
      "maxFt": 5138,
      "hours": 8.0,
-     "source": "workbook Mexico-g row 25 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Mexico-g row 25 (H_sleep/h_max); labels: workbook Mexico tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Guadalajara",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Guadalajara",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "mexico-orizaba-day-4",
@@ -2621,12 +3365,16 @@
      "kind": "prior",
      "date": "2022-11-17",
      "dayIndex": 4,
-     "label": "",
+     "label": "Nevado de Colima TH",
      "sleepFt": 11499,
      "maxFt": 14239,
      "hours": 8.0,
-     "source": "workbook Mexico-g row 26 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Mexico-g row 26 (H_sleep/h_max); labels: workbook Mexico tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Nevado de Colima TH",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Nevado de Colima",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "mexico-orizaba-day-5",
@@ -2634,12 +3382,16 @@
      "kind": "prior",
      "date": "2022-11-18",
      "dayIndex": 5,
-     "label": "",
+     "label": "CDMX",
      "sleepFt": 7349,
      "maxFt": 8000,
      "hours": 8.0,
-     "source": "workbook Mexico-g row 27 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Mexico-g row 27 (H_sleep/h_max); labels: workbook Mexico tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "CDMX",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "mexico-orizaba-day-6",
@@ -2647,12 +3399,16 @@
      "kind": "prior",
      "date": "2022-11-19",
      "dayIndex": 6,
-     "label": "",
+     "label": "CDMX",
      "sleepFt": 7349,
      "maxFt": 15354,
      "hours": 8.0,
-     "source": "workbook Mexico-g row 28 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Mexico-g row 28 (H_sleep/h_max); labels: workbook Mexico tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "CDMX",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Nevado de Toluca",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "mexico-orizaba-day-7",
@@ -2660,12 +3416,16 @@
      "kind": "prior",
      "date": "2022-11-20",
      "dayIndex": 7,
-     "label": "",
+     "label": "Apizaco",
      "sleepFt": 7900,
      "maxFt": 14636,
      "hours": 8.0,
-     "source": "workbook Mexico-g row 29 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Mexico-g row 29 (H_sleep/h_max); labels: workbook Mexico tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Apizaco",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "La Malinche",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "mexico-orizaba-day-8",
@@ -2673,12 +3433,16 @@
      "kind": "prior",
      "date": "2022-11-21",
      "dayIndex": 8,
-     "label": "",
+     "label": "Cofre de Perote TH",
      "sleepFt": 11220,
      "maxFt": 14049,
      "hours": 8.0,
-     "source": "workbook Mexico-g row 30 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Mexico-g row 30 (H_sleep/h_max); labels: workbook Mexico tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Cofre de Perote TH",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Cofre de Perote",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "mexico-orizaba-day-9",
@@ -2686,12 +3450,16 @@
      "kind": "prior",
      "date": "2022-11-22",
      "dayIndex": 9,
-     "label": "",
+     "label": "Puebla",
      "sleepFt": 7093,
      "maxFt": 13123,
      "hours": 8.0,
-     "source": "workbook Mexico-g row 31 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Mexico-g row 31 (H_sleep/h_max); labels: workbook Mexico tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Puebla",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Iztaccihuatl TH",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "mexico-orizaba-day-10",
@@ -2699,12 +3467,16 @@
      "kind": "prior",
      "date": "2022-11-23",
      "dayIndex": 10,
-     "label": "",
+     "label": "Iztaccihuatl TH",
      "sleepFt": 13123,
      "maxFt": 17159,
      "hours": 8.0,
-     "source": "workbook Mexico-g row 32 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Mexico-g row 32 (H_sleep/h_max); labels: workbook Mexico tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Iztaccihuatl TH",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Iztaccihuatl",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "mexico-orizaba-day-11",
@@ -2712,12 +3484,16 @@
      "kind": "prior",
      "date": "2022-11-24",
      "dayIndex": 11,
-     "label": "",
+     "label": "Puebla",
      "sleepFt": 7093,
      "maxFt": 13123,
      "hours": 8.0,
-     "source": "workbook Mexico-g row 33 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Mexico-g row 33 (H_sleep/h_max); labels: workbook Mexico tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Puebla",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Iztaccihuatl TH",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "mexico-orizaba-day-12",
@@ -2725,12 +3501,16 @@
      "kind": "prior",
      "date": "2022-11-25",
      "dayIndex": 12,
-     "label": "",
+     "label": "Sierra Negra TH",
      "sleepFt": 13123,
      "maxFt": 15026,
      "hours": 8.0,
-     "source": "workbook Mexico-g row 34 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Mexico-g row 34 (H_sleep/h_max); labels: workbook Mexico tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Sierra Negra TH",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Sierra Negra",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "mexico-orizaba-day-13",
@@ -2738,12 +3518,16 @@
      "kind": "prior",
      "date": "2022-11-26",
      "dayIndex": 13,
-     "label": "",
+     "label": "Pico de Orizaba TH",
      "sleepFt": 13944,
      "maxFt": 18491,
      "hours": 8.0,
-     "source": "workbook Mexico-g row 35 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Mexico-g row 35 (H_sleep/h_max); labels: workbook Mexico tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Pico de Orizaba TH",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Pico de Orizaba",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "mexico-orizaba-day-14",
@@ -2751,12 +3535,16 @@
      "kind": "prior",
      "date": "2022-11-27",
      "dayIndex": 14,
-     "label": "",
+     "label": "CDMX",
      "sleepFt": 7349,
      "maxFt": 7349,
      "hours": 8.0,
-     "source": "workbook Mexico-g row 36 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Mexico-g row 36 (H_sleep/h_max); labels: workbook Mexico tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "CDMX",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "CDMX",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "mexico-orizaba-day-15",
@@ -2764,12 +3552,16 @@
      "kind": "prior",
      "date": "2022-11-28",
      "dayIndex": 15,
-     "label": "",
+     "label": "CDMX",
      "sleepFt": 7349,
      "maxFt": 7349,
      "hours": 8.0,
-     "source": "workbook Mexico-g row 37 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Mexico-g row 37 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "CDMX",
+     "campLabelSource": "inferred",
+     "highpointLabel": "CDMX",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "mexico-orizaba-day-16",
@@ -2777,12 +3569,16 @@
      "kind": "prior",
      "date": "2022-11-29",
      "dayIndex": 16,
-     "label": "",
+     "label": "Broomfield, CO",
      "sleepFt": 5348,
      "maxFt": 5348,
      "hours": 8.0,
-     "source": "workbook Mexico-g row 38 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Mexico-g row 38 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Broomfield, CO",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Broomfield, CO",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "mexico-orizaba-day-17",
@@ -2790,12 +3586,16 @@
      "kind": "prior",
      "date": "2022-11-30",
      "dayIndex": 17,
-     "label": "",
+     "label": "Broomfield, CO",
      "sleepFt": 5348,
      "maxFt": 5348,
      "hours": 8.0,
-     "source": "workbook Mexico-g row 39 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Mexico-g row 39 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Broomfield, CO",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Broomfield, CO",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "mexico-orizaba-day-18",
@@ -2803,12 +3603,16 @@
      "kind": "prior",
      "date": "2022-12-01",
      "dayIndex": 18,
-     "label": "",
+     "label": "Broomfield, CO",
      "sleepFt": 5348,
      "maxFt": 5348,
      "hours": 8.0,
-     "source": "workbook Mexico-g row 40 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Mexico-g row 40 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Broomfield, CO",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Broomfield, CO",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "mexico-orizaba-day-19",
@@ -2816,12 +3620,16 @@
      "kind": "prior",
      "date": "2022-12-02",
      "dayIndex": 19,
-     "label": "",
+     "label": "Broomfield, CO",
      "sleepFt": 5348,
      "maxFt": 5348,
      "hours": 8.0,
-     "source": "workbook Mexico-g row 41 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Mexico-g row 41 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Broomfield, CO",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Broomfield, CO",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "mexico-orizaba-day-20",
@@ -2829,12 +3637,16 @@
      "kind": "prior",
      "date": "2022-12-03",
      "dayIndex": 20,
-     "label": "",
+     "label": "Broomfield, CO",
      "sleepFt": 5348,
      "maxFt": 5348,
      "hours": 8.0,
-     "source": "workbook Mexico-g row 42 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Mexico-g row 42 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Broomfield, CO",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Broomfield, CO",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "mexico-orizaba-day-21",
@@ -2842,12 +3654,16 @@
      "kind": "prior",
      "date": "2022-12-04",
      "dayIndex": 21,
-     "label": "",
+     "label": "Broomfield, CO",
      "sleepFt": 5348,
      "maxFt": 5348,
      "hours": 8.0,
-     "source": "workbook Mexico-g row 43 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Mexico-g row 43 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Broomfield, CO",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Broomfield, CO",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "mexico-orizaba-day-22",
@@ -2855,12 +3671,16 @@
      "kind": "prior",
      "date": "2022-12-05",
      "dayIndex": 22,
-     "label": "",
+     "label": "Broomfield, CO",
      "sleepFt": 5348,
      "maxFt": 5348,
      "hours": 8.0,
-     "source": "workbook Mexico-g row 44 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Mexico-g row 44 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Broomfield, CO",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Broomfield, CO",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "mexico-orizaba-day-23",
@@ -2868,12 +3688,16 @@
      "kind": "prior",
      "date": "2022-12-06",
      "dayIndex": 23,
-     "label": "",
+     "label": "Broomfield, CO",
      "sleepFt": 5348,
      "maxFt": 5348,
      "hours": 8.0,
-     "source": "workbook Mexico-g row 45 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Mexico-g row 45 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Broomfield, CO",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Broomfield, CO",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "mexico-orizaba-day-24",
@@ -2881,12 +3705,16 @@
      "kind": "prior",
      "date": "2022-12-07",
      "dayIndex": 24,
-     "label": "",
+     "label": "Broomfield, CO",
      "sleepFt": 5348,
      "maxFt": 5348,
      "hours": 8.0,
-     "source": "workbook Mexico-g row 46 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Mexico-g row 46 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Broomfield, CO",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Broomfield, CO",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "mexico-orizaba-day-25",
@@ -2894,12 +3722,16 @@
      "kind": "prior",
      "date": "2022-12-08",
      "dayIndex": 25,
-     "label": "",
+     "label": "Broomfield, CO",
      "sleepFt": 5348,
      "maxFt": 5348,
      "hours": 8.0,
-     "source": "workbook Mexico-g row 47 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Mexico-g row 47 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Broomfield, CO",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Broomfield, CO",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "mexico-orizaba-day-26",
@@ -2907,12 +3739,16 @@
      "kind": "prior",
      "date": "2022-12-09",
      "dayIndex": 26,
-     "label": "",
+     "label": "Broomfield, CO",
      "sleepFt": 5348,
      "maxFt": 5348,
      "hours": 8.0,
-     "source": "workbook Mexico-g row 48 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Mexico-g row 48 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Broomfield, CO",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Broomfield, CO",
+     "highpointLabelSource": "inferred"
     }
    ],
    "actualDays": []
@@ -2937,7 +3773,11 @@
      "maxFt": 9000,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 23 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-2",
@@ -2950,7 +3790,11 @@
      "maxFt": 14000,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 24 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-3",
@@ -2963,7 +3807,11 @@
      "maxFt": 14000,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 25 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-4",
@@ -2976,7 +3824,11 @@
      "maxFt": 0,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 26 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-5",
@@ -2989,7 +3841,11 @@
      "maxFt": 0,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 27 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-6",
@@ -3002,7 +3858,11 @@
      "maxFt": 0,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 28 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-7",
@@ -3015,7 +3875,11 @@
      "maxFt": 0,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 29 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-8",
@@ -3028,7 +3892,11 @@
      "maxFt": 0,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 30 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-9",
@@ -3041,7 +3909,11 @@
      "maxFt": 9000,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 31 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-10",
@@ -3054,7 +3926,11 @@
      "maxFt": 14000,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 32 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-11",
@@ -3067,7 +3943,11 @@
      "maxFt": 14000,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 33 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-12",
@@ -3080,7 +3960,11 @@
      "maxFt": 0,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 34 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-13",
@@ -3093,7 +3977,11 @@
      "maxFt": 0,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 35 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-14",
@@ -3106,7 +3994,11 @@
      "maxFt": 0,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 36 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-15",
@@ -3119,7 +4011,11 @@
      "maxFt": 0,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 37 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-16",
@@ -3132,7 +4028,11 @@
      "maxFt": 0,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 38 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-17",
@@ -3145,7 +4045,11 @@
      "maxFt": 9000,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 39 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-18",
@@ -3158,7 +4062,11 @@
      "maxFt": 14000,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 40 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-19",
@@ -3171,7 +4079,11 @@
      "maxFt": 14000,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 41 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-20",
@@ -3184,7 +4096,11 @@
      "maxFt": 0,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 42 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-21",
@@ -3197,7 +4113,11 @@
      "maxFt": 0,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 43 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-22",
@@ -3210,7 +4130,11 @@
      "maxFt": 0,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 44 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-23",
@@ -3223,7 +4147,11 @@
      "maxFt": 0,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 45 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-24",
@@ -3236,7 +4164,11 @@
      "maxFt": 0,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 46 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-25",
@@ -3249,7 +4181,11 @@
      "maxFt": 9000,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 47 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-26",
@@ -3262,7 +4198,11 @@
      "maxFt": 14000,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 48 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-27",
@@ -3275,7 +4215,11 @@
      "maxFt": 14000,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 49 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-28",
@@ -3288,7 +4232,11 @@
      "maxFt": 0,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 50 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-29",
@@ -3301,7 +4249,11 @@
      "maxFt": 0,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 51 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-30",
@@ -3314,7 +4266,11 @@
      "maxFt": 0,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 52 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-31",
@@ -3327,7 +4283,11 @@
      "maxFt": 0,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 53 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-32",
@@ -3340,7 +4300,11 @@
      "maxFt": 0,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 54 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-33",
@@ -3353,7 +4317,11 @@
      "maxFt": 9000,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 55 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-34",
@@ -3366,7 +4334,11 @@
      "maxFt": 14000,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 56 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-35",
@@ -3379,7 +4351,11 @@
      "maxFt": 14000,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 57 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-36",
@@ -3392,7 +4368,11 @@
      "maxFt": 0,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 58 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-37",
@@ -3405,7 +4385,11 @@
      "maxFt": 0,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 59 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-38",
@@ -3418,7 +4402,11 @@
      "maxFt": 0,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 60 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-39",
@@ -3431,7 +4419,11 @@
      "maxFt": 0,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 61 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-40",
@@ -3444,7 +4436,11 @@
      "maxFt": 0,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 62 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-41",
@@ -3457,7 +4453,11 @@
      "maxFt": 9000,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 63 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-42",
@@ -3470,7 +4470,11 @@
      "maxFt": 14000,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 64 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-43",
@@ -3483,7 +4487,11 @@
      "maxFt": 14000,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 65 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-44",
@@ -3496,7 +4504,11 @@
      "maxFt": 0,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 66 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-45",
@@ -3509,7 +4521,11 @@
      "maxFt": 0,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 67 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-46",
@@ -3522,7 +4538,11 @@
      "maxFt": 0,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 68 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-47",
@@ -3535,7 +4555,11 @@
      "maxFt": 0,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 69 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "ca14ers-day-48",
@@ -3548,7 +4572,11 @@
      "maxFt": 0,
      "hours": 8.0,
      "source": "workbook CA14ers-g row 70 (H_sleep/h_max)",
-     "notes": ""
+     "notes": "",
+     "campLabel": "",
+     "highpointLabel": "",
+     "campLabelSource": "",
+     "highpointLabelSource": ""
     }
    ],
    "actualDays": []
@@ -3559,7 +4587,7 @@
    "kind": "completed",
    "startDate": "2024-07-08",
    "endDate": "2024-08-26",
-   "source": "workbook Africa-g tab + article concepts (see MODEL.md); actual itinerary, start date: Africa Trip (2024) Mark's Itinerary (fly Cairo 7/9 day 2; Kilimanjaro summit day 19 = 7/26/2024)",
+   "source": "workbook Africa-g tab + article concepts (see MODEL.md); actual itinerary, start date: Africa Trip (2024) Mark's Itinerary (fly Cairo 7/9 day 2; Kilimanjaro summit day 19 = 7/26/2024); camp/high-point labels from workbook Sleep/Max location columns where present (validated), otherwise inferred from altitude sequence (assumed)",
    "notes": "Completed actual itinerary (not planned). Chart start 2024-07-08; Africa Trip (2024) Mark's Itinerary (fly Cairo 7/9 day 2; Kilimanjaro summit day 19 = 7/26/2024).",
    "plannedDays": [
     {
@@ -3568,12 +4596,16 @@
      "kind": "prior",
      "date": "2024-07-08",
      "dayIndex": 1,
-     "label": "",
+     "label": "Broomfield, CO",
      "sleepFt": 5348,
      "maxFt": 8000,
      "hours": 8.0,
-     "source": "workbook Africa-g row 23 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 23 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Broomfield, CO",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Flight",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "africa-day-2",
@@ -3581,12 +4613,16 @@
      "kind": "prior",
      "date": "2024-07-09",
      "dayIndex": 2,
-     "label": "",
+     "label": "Plane",
      "sleepFt": 8000,
      "maxFt": 8000,
      "hours": 8.0,
-     "source": "workbook Africa-g row 24 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 24 (H_sleep/h_max); labels: workbook Africa tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Plane",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Plane",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "africa-day-3",
@@ -3594,12 +4630,16 @@
      "kind": "prior",
      "date": "2024-07-10",
      "dayIndex": 3,
-     "label": "",
+     "label": "Hostel - The Australian",
      "sleepFt": 8000,
      "maxFt": 8000,
      "hours": 8.0,
-     "source": "workbook Africa-g row 25 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 25 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Hostel - The Australian",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Hostel - The Australian",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "africa-day-4",
@@ -3607,12 +4647,16 @@
      "kind": "prior",
      "date": "2024-07-11",
      "dayIndex": 4,
-     "label": "",
+     "label": "Hostel - The Australian",
      "sleepFt": 250,
      "maxFt": 250,
      "hours": 8.0,
-     "source": "workbook Africa-g row 26 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 26 (H_sleep/h_max); labels: workbook Africa tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Hostel - The Australian",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Hostel - The Australian",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "africa-day-5",
@@ -3620,12 +4664,16 @@
      "kind": "prior",
      "date": "2024-07-12",
      "dayIndex": 5,
-     "label": "",
+     "label": "Hostel - The Australian",
      "sleepFt": 250,
      "maxFt": 250,
      "hours": 8.0,
-     "source": "workbook Africa-g row 27 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 27 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Hostel - The Australian",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Airport/plane",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "africa-day-6",
@@ -3633,12 +4681,16 @@
      "kind": "prior",
      "date": "2024-07-13",
      "dayIndex": 6,
-     "label": "",
+     "label": "Zanzibar City",
      "sleepFt": 250,
      "maxFt": 0,
      "hours": 8.0,
-     "source": "workbook Africa-g row 28 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 28 (H_sleep/h_max); labels: workbook Africa tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Zanzibar City",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Zanzibar City",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "africa-day-7",
@@ -3646,12 +4698,16 @@
      "kind": "prior",
      "date": "2024-07-14",
      "dayIndex": 7,
-     "label": "",
+     "label": "Zanzibar City",
      "sleepFt": 0,
      "maxFt": 0,
      "hours": 8.0,
-     "source": "workbook Africa-g row 29 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 29 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Zanzibar City",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Zanzibar City",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "africa-day-8",
@@ -3659,12 +4715,16 @@
      "kind": "prior",
      "date": "2024-07-15",
      "dayIndex": 8,
-     "label": "",
+     "label": "NE Zanzibar",
      "sleepFt": 0,
      "maxFt": 0,
      "hours": 8.0,
-     "source": "workbook Africa-g row 30 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 30 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "NE Zanzibar",
+     "campLabelSource": "inferred",
+     "highpointLabel": "NE Zanzibar",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "africa-day-9",
@@ -3672,12 +4732,16 @@
      "kind": "prior",
      "date": "2024-07-16",
      "dayIndex": 9,
-     "label": "",
+     "label": "NE Zanzibar",
      "sleepFt": 0,
      "maxFt": 0,
      "hours": 8.0,
-     "source": "workbook Africa-g row 31 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 31 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "NE Zanzibar",
+     "campLabelSource": "inferred",
+     "highpointLabel": "NE Zanzibar",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "africa-day-10",
@@ -3685,12 +4749,16 @@
      "kind": "prior",
      "date": "2024-07-17",
      "dayIndex": 10,
-     "label": "",
+     "label": "NE Zanzibar",
      "sleepFt": 0,
      "maxFt": 8000,
      "hours": 8.0,
-     "source": "workbook Africa-g row 32 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 32 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "NE Zanzibar",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Flight to Arusha",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "africa-day-11",
@@ -3698,12 +4766,16 @@
      "kind": "prior",
      "date": "2024-07-18",
      "dayIndex": 11,
-     "label": "",
+     "label": "Arusha - Karama Lodge",
      "sleepFt": 4300,
      "maxFt": 8336,
      "hours": 8.0,
-     "source": "workbook Africa-g row 33 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 33 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Arusha - Karama Lodge",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Miriakamba Hut",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "africa-day-12",
@@ -3711,12 +4783,16 @@
      "kind": "prior",
      "date": "2024-07-19",
      "dayIndex": 12,
-     "label": "",
+     "label": "Miriakamba Hut",
      "sleepFt": 8336,
      "maxFt": 12450,
      "hours": 8.0,
-     "source": "workbook Africa-g row 34 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 34 (H_sleep/h_max); labels: workbook Africa tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Miriakamba Hut",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Little Meru",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "africa-day-13",
@@ -3724,12 +4800,16 @@
      "kind": "prior",
      "date": "2024-07-20",
      "dayIndex": 13,
-     "label": "",
+     "label": "Saddle Hut",
      "sleepFt": 11712,
      "maxFt": 14968,
      "hours": 8.0,
-     "source": "workbook Africa-g row 35 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 35 (H_sleep/h_max); labels: workbook Africa tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Saddle Hut",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Mt Meru",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "africa-day-14",
@@ -3737,12 +4817,16 @@
      "kind": "prior",
      "date": "2024-07-21",
      "dayIndex": 14,
-     "label": "",
+     "label": "Arusha - Karama Lodge",
      "sleepFt": 4300,
      "maxFt": 4300,
      "hours": 8.0,
-     "source": "workbook Africa-g row 36 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 36 (H_sleep/h_max); labels: workbook Africa tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Arusha - Karama Lodge",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Arusha - Karama Lodge",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "africa-day-15",
@@ -3750,12 +4834,16 @@
      "kind": "prior",
      "date": "2024-07-22",
      "dayIndex": 15,
-     "label": "",
+     "label": "Arusha - Karama Lodge",
      "sleepFt": 4300,
      "maxFt": 9300,
      "hours": 8.0,
-     "source": "workbook Africa-g row 37 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 37 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Arusha - Karama Lodge",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Machame Camp",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "africa-day-16",
@@ -3763,12 +4851,16 @@
      "kind": "prior",
      "date": "2024-07-23",
      "dayIndex": 16,
-     "label": "",
+     "label": "Machame Camp",
      "sleepFt": 9300,
      "maxFt": 12300,
      "hours": 8.0,
-     "source": "workbook Africa-g row 38 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 38 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Machame Camp",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Shira Camp",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "africa-day-17",
@@ -3776,12 +4868,16 @@
      "kind": "prior",
      "date": "2024-07-24",
      "dayIndex": 17,
-     "label": "",
+     "label": "Shira Camp",
      "sleepFt": 12300,
      "maxFt": 15230,
      "hours": 8.0,
-     "source": "workbook Africa-g row 39 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 39 (H_sleep/h_max); labels: workbook Africa tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Shira Camp",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Lava Tower",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "africa-day-18",
@@ -3789,12 +4885,16 @@
      "kind": "prior",
      "date": "2024-07-25",
      "dayIndex": 18,
-     "label": "",
+     "label": "Barranco Camp",
      "sleepFt": 12960,
      "maxFt": 15330,
      "hours": 8.0,
-     "source": "workbook Africa-g row 40 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 40 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Barranco Camp",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Barafu Base Camp",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "africa-day-19",
@@ -3802,12 +4902,16 @@
      "kind": "prior",
      "date": "2024-07-26",
      "dayIndex": 19,
-     "label": "",
+     "label": "Barafu Base Camp",
      "sleepFt": 15330,
      "maxFt": 19340,
      "hours": 8.0,
-     "source": "workbook Africa-g row 41 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 41 (H_sleep/h_max); labels: workbook Africa tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Barafu Base Camp",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Kili/Uhuru Peak",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "africa-day-20",
@@ -3815,12 +4919,16 @@
      "kind": "prior",
      "date": "2024-07-27",
      "dayIndex": 20,
-     "label": "",
+     "label": "Mweka Camp",
      "sleepFt": 10170,
      "maxFt": 10170,
      "hours": 8.0,
-     "source": "workbook Africa-g row 42 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 42 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Mweka Camp",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Mweka Camp",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "africa-day-21",
@@ -3828,12 +4936,16 @@
      "kind": "prior",
      "date": "2024-07-28",
      "dayIndex": 21,
-     "label": "",
+     "label": "Arusha - Karama Lodge",
      "sleepFt": 4300,
      "maxFt": 5000,
      "hours": 8.0,
-     "source": "workbook Africa-g row 43 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 43 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Arusha - Karama Lodge",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Octagon or Eileens",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "africa-day-22",
@@ -3841,12 +4953,16 @@
      "kind": "prior",
      "date": "2024-07-29",
      "dayIndex": 22,
-     "label": "",
+     "label": "Octagon or Eileens",
      "sleepFt": 5000,
      "maxFt": 5000,
      "hours": 8.0,
-     "source": "workbook Africa-g row 44 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 44 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Octagon or Eileens",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Kirimu or Heritage",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "africa-day-23",
@@ -3854,12 +4970,16 @@
      "kind": "prior",
      "date": "2024-07-30",
      "dayIndex": 23,
-     "label": "",
+     "label": "Kirimu or Heritage",
      "sleepFt": 5000,
      "maxFt": 5000,
      "hours": 8.0,
-     "source": "workbook Africa-g row 45 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 45 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Kirimu or Heritage",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Kirimu or Heritage",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "africa-day-24",
@@ -3867,12 +4987,16 @@
      "kind": "prior",
      "date": "2024-07-31",
      "dayIndex": 24,
-     "label": "",
+     "label": "Kirimu or Heritage",
      "sleepFt": 5000,
      "maxFt": 5000,
      "hours": 8.0,
-     "source": "workbook Africa-g row 46 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 46 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Kirimu or Heritage",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Octagon or Eileens",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "africa-day-25",
@@ -3880,12 +5004,16 @@
      "kind": "prior",
      "date": "2024-08-01",
      "dayIndex": 25,
-     "label": "",
+     "label": "Octagon or Eileens",
      "sleepFt": 5000,
      "maxFt": 5000,
      "hours": 8.0,
-     "source": "workbook Africa-g row 47 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 47 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Octagon or Eileens",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Arusha - Karama Lodge",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "africa-day-26",
@@ -3893,12 +5021,16 @@
      "kind": "prior",
      "date": "2024-08-02",
      "dayIndex": 26,
-     "label": "",
+     "label": "Arusha - Karama Lodge",
      "sleepFt": 4300,
      "maxFt": 6500,
      "hours": 8.0,
-     "source": "workbook Africa-g row 48 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 48 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Arusha - Karama Lodge",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Naro Moru",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "africa-day-27",
@@ -3906,12 +5038,16 @@
      "kind": "prior",
      "date": "2024-08-03",
      "dayIndex": 27,
-     "label": "",
+     "label": "Naro Moru",
      "sleepFt": 6500,
      "maxFt": 13898,
      "hours": 8.0,
-     "source": "workbook Africa-g row 49 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 49 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Naro Moru",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Shipton Camp",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "africa-day-28",
@@ -3919,12 +5055,16 @@
      "kind": "prior",
      "date": "2024-08-04",
      "dayIndex": 28,
-     "label": "",
+     "label": "Shipton Camp",
      "sleepFt": 13898,
      "maxFt": 16355,
      "hours": 8.0,
-     "source": "workbook Africa-g row 50 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 50 (H_sleep/h_max); labels: workbook Africa tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Shipton Camp",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Lenana Pt",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "africa-day-29",
@@ -3932,12 +5072,16 @@
      "kind": "prior",
      "date": "2024-08-05",
      "dayIndex": 29,
-     "label": "",
+     "label": "Shipton Camp",
      "sleepFt": 13898,
      "maxFt": 17057,
      "hours": 8.0,
-     "source": "workbook Africa-g row 51 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 51 (H_sleep/h_max); labels: workbook Africa tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Shipton Camp",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Nelion/Batian Summits",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "africa-day-30",
@@ -3945,12 +5089,16 @@
      "kind": "prior",
      "date": "2024-08-06",
      "dayIndex": 30,
-     "label": "",
+     "label": "Shipton Camp",
      "sleepFt": 13898,
      "maxFt": 13898,
      "hours": 8.0,
-     "source": "workbook Africa-g row 52 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 52 (H_sleep/h_max); labels: workbook Africa tab Sleep/Max locations (validated), rest inferred from altitudes/itinerary",
+     "notes": "",
+     "campLabel": "Shipton Camp",
+     "campLabelSource": "spreadsheet",
+     "highpointLabel": "Shipton Camp",
+     "highpointLabelSource": "spreadsheet"
     },
     {
      "id": "africa-day-31",
@@ -3958,12 +5106,16 @@
      "kind": "prior",
      "date": "2024-08-07",
      "dayIndex": 31,
-     "label": "",
+     "label": "Nairobi - Wildebeest Camp",
      "sleepFt": 5400,
      "maxFt": 13898,
      "hours": 8.0,
-     "source": "workbook Africa-g row 53 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 53 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Nairobi - Wildebeest Camp",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Shipton Camp",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "africa-day-32",
@@ -3971,12 +5123,16 @@
      "kind": "prior",
      "date": "2024-08-08",
      "dayIndex": 32,
-     "label": "",
+     "label": "Nairobi - Wildebeest Camp",
      "sleepFt": 5400,
      "maxFt": 5400,
      "hours": 8.0,
-     "source": "workbook Africa-g row 54 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 54 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Nairobi - Wildebeest Camp",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Nairobi - Wildebeest Camp",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "africa-day-33",
@@ -3984,12 +5140,16 @@
      "kind": "prior",
      "date": "2024-08-09",
      "dayIndex": 33,
-     "label": "",
+     "label": "Nairobi - Wildebeest Camp",
      "sleepFt": 5400,
      "maxFt": 8000,
      "hours": 8.0,
-     "source": "workbook Africa-g row 55 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 55 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Nairobi - Wildebeest Camp",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Flight",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "africa-day-34",
@@ -4001,8 +5161,12 @@
      "sleepFt": 0,
      "maxFt": 0,
      "hours": 8.0,
-     "source": "workbook Africa-g row 56 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 56 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "",
+     "campLabelSource": "",
+     "highpointLabel": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "africa-day-35",
@@ -4014,8 +5178,12 @@
      "sleepFt": 0,
      "maxFt": 0,
      "hours": 8.0,
-     "source": "workbook Africa-g row 57 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 57 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "",
+     "campLabelSource": "",
+     "highpointLabel": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "africa-day-36",
@@ -4027,8 +5195,12 @@
      "sleepFt": 0,
      "maxFt": 0,
      "hours": 8.0,
-     "source": "workbook Africa-g row 58 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 58 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "",
+     "campLabelSource": "",
+     "highpointLabel": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "africa-day-37",
@@ -4040,8 +5212,12 @@
      "sleepFt": 0,
      "maxFt": 0,
      "hours": 8.0,
-     "source": "workbook Africa-g row 59 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 59 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "",
+     "campLabelSource": "",
+     "highpointLabel": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "africa-day-38",
@@ -4053,8 +5229,12 @@
      "sleepFt": 0,
      "maxFt": 0,
      "hours": 8.0,
-     "source": "workbook Africa-g row 60 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 60 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "",
+     "campLabelSource": "",
+     "highpointLabel": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "africa-day-39",
@@ -4066,8 +5246,12 @@
      "sleepFt": 0,
      "maxFt": 0,
      "hours": 8.0,
-     "source": "workbook Africa-g row 61 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 61 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "",
+     "campLabelSource": "",
+     "highpointLabel": "",
+     "highpointLabelSource": ""
     },
     {
      "id": "africa-day-40",
@@ -4075,12 +5259,16 @@
      "kind": "prior",
      "date": "2024-08-16",
      "dayIndex": 40,
-     "label": "",
+     "label": "Flight",
      "sleepFt": 8000,
      "maxFt": 8000,
      "hours": 8.0,
-     "source": "workbook Africa-g row 62 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 62 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Flight",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Flight",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "africa-day-41",
@@ -4088,12 +5276,16 @@
      "kind": "prior",
      "date": "2024-08-17",
      "dayIndex": 41,
-     "label": "",
+     "label": "Broomfield, CO",
      "sleepFt": 5348,
      "maxFt": 5348,
      "hours": 8.0,
-     "source": "workbook Africa-g row 63 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 63 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Broomfield, CO",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Broomfield, CO",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "africa-day-42",
@@ -4101,12 +5293,16 @@
      "kind": "prior",
      "date": "2024-08-18",
      "dayIndex": 42,
-     "label": "",
+     "label": "Broomfield, CO",
      "sleepFt": 5348,
      "maxFt": 5348,
      "hours": 8.0,
-     "source": "workbook Africa-g row 64 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 64 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Broomfield, CO",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Broomfield, CO",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "africa-day-43",
@@ -4114,12 +5310,16 @@
      "kind": "prior",
      "date": "2024-08-19",
      "dayIndex": 43,
-     "label": "",
+     "label": "Broomfield, CO",
      "sleepFt": 5348,
      "maxFt": 5348,
      "hours": 8.0,
-     "source": "workbook Africa-g row 65 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 65 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Broomfield, CO",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Broomfield, CO",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "africa-day-44",
@@ -4127,12 +5327,16 @@
      "kind": "prior",
      "date": "2024-08-20",
      "dayIndex": 44,
-     "label": "",
+     "label": "Broomfield, CO",
      "sleepFt": 5348,
      "maxFt": 5348,
      "hours": 8.0,
-     "source": "workbook Africa-g row 66 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 66 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Broomfield, CO",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Broomfield, CO",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "africa-day-45",
@@ -4140,12 +5344,16 @@
      "kind": "prior",
      "date": "2024-08-21",
      "dayIndex": 45,
-     "label": "",
+     "label": "Broomfield, CO",
      "sleepFt": 5348,
      "maxFt": 5348,
      "hours": 8.0,
-     "source": "workbook Africa-g row 67 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 67 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Broomfield, CO",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Broomfield, CO",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "africa-day-46",
@@ -4153,12 +5361,16 @@
      "kind": "prior",
      "date": "2024-08-22",
      "dayIndex": 46,
-     "label": "",
+     "label": "Broomfield, CO",
      "sleepFt": 5348,
      "maxFt": 5348,
      "hours": 8.0,
-     "source": "workbook Africa-g row 68 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 68 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Broomfield, CO",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Broomfield, CO",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "africa-day-47",
@@ -4166,12 +5378,16 @@
      "kind": "prior",
      "date": "2024-08-23",
      "dayIndex": 47,
-     "label": "",
+     "label": "Broomfield, CO",
      "sleepFt": 5348,
      "maxFt": 5348,
      "hours": 8.0,
-     "source": "workbook Africa-g row 69 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 69 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Broomfield, CO",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Broomfield, CO",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "africa-day-48",
@@ -4179,12 +5395,16 @@
      "kind": "prior",
      "date": "2024-08-24",
      "dayIndex": 48,
-     "label": "",
+     "label": "Broomfield, CO",
      "sleepFt": 5348,
      "maxFt": 5348,
      "hours": 8.0,
-     "source": "workbook Africa-g row 70 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 70 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Broomfield, CO",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Broomfield, CO",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "africa-day-49",
@@ -4192,12 +5412,16 @@
      "kind": "prior",
      "date": "2024-08-25",
      "dayIndex": 49,
-     "label": "",
+     "label": "Broomfield, CO",
      "sleepFt": 5348,
      "maxFt": 5348,
      "hours": 8.0,
-     "source": "workbook Africa-g row 71 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 71 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Broomfield, CO",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Broomfield, CO",
+     "highpointLabelSource": "inferred"
     },
     {
      "id": "africa-day-50",
@@ -4205,12 +5429,16 @@
      "kind": "prior",
      "date": "2024-08-26",
      "dayIndex": 50,
-     "label": "",
+     "label": "Broomfield, CO",
      "sleepFt": 5348,
      "maxFt": 5348,
      "hours": 8.0,
-     "source": "workbook Africa-g row 72 (H_sleep/h_max)",
-     "notes": ""
+     "source": "workbook Africa-g row 72 (H_sleep/h_max); camp/high-point labels inferred from altitudes (West Buttress camps for Denali)",
+     "notes": "",
+     "campLabel": "Broomfield, CO",
+     "campLabelSource": "inferred",
+     "highpointLabel": "Broomfield, CO",
+     "highpointLabelSource": "inferred"
     }
    ],
    "actualDays": []

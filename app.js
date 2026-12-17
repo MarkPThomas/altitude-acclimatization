@@ -107,7 +107,8 @@ function fillDayForm(idx) {
   const day = lastMerged[idx]; if (!day?.date) return;
   const form = $('#day-form'); if (!form) return;
   const set = (name, v) => { if (form.elements[name]) form.elements[name].value = v ?? ''; };
-  set('date', day.date); set('label', day.label || '');
+  set('date', day.date); set('campLabel', day.campLabel || day.label || '');
+  set('highpointLabel', day.highpointLabel || '');
   set('sleepAlt', ftToAltitudeInput(day.sleepFt, units));
   set('maxAlt', ftToAltitudeInput(day.maxFt, units));
   set('kind', day.hasActual ? 'actual' : 'planned');
@@ -490,8 +491,12 @@ function dayTableHtml(merged) {
     + merged.map(r => {
       const linked = entriesForDate(entries, r.date);
       const feels = checkinsForDate(checkins, r.date);
+      const place = (label, src) => label
+        ? esc(label) + (src === 'inferred' ? ' (assumed)' : '') : '';
+      const camp = place(r.campLabel || r.label, r.campLabelSource);
+      const high = place(r.highpointLabel, r.highpointLabelSource);
       return `<tr><td><strong>${esc(r.date || ('day ' + ((r.dayIndex ?? r.index) + 1)))}</strong>`
-        + `${r.label ? '<br>' + esc(r.label) : ''}</td>`
+        + `${camp ? '<br>● ' + camp : ''}${high ? '<br>▲ ' + high : ''}</td>`
         + `<td>${formatAltitudePairFt(r.plannedSleepFt, r.plannedMaxFt, units)}</td>`
         + `<td>${r.hasActual ? `<strong>${formatAltitudePairFt(r.actualSleepFt, r.actualMaxFt, units)}</strong> (${esc(r.source)})` : '–'}`
         + `${r.actual?.notes ? '<br><span class="mut">' + esc(r.actual.notes) + '</span>' : ''}</td>`
@@ -551,12 +556,13 @@ function renderViewer() {
   
 }
 // --- Trip Builder: new trips + edit sleep/max on existing days ---
-let builderRows = [{ date: '', label: '', sleepFt: '', maxFt: '' }];
+let builderRows = [{ date: '', campLabel: '', highpointLabel: '', sleepFt: '', maxFt: '' }];
 function builderRowHtml(r, i, prefix) {
   const alt = v => v === '' || v == null ? '' : ftToAltitudeInput(v, units);
   return `<div class="builder-row" data-${prefix}-row="${i}">
     <input type="date" data-f="date" value="${esc(r.date || '')}" aria-label="Date">
-    <input data-f="label" value="${esc(r.label || '')}" placeholder="Camp / label" aria-label="Label">
+    <input data-f="campLabel" value="${esc(r.campLabel || r.label || '')}" placeholder="Camp / sleep" aria-label="Camp label">
+    <input data-f="highpointLabel" value="${esc(r.highpointLabel || '')}" placeholder="High point" aria-label="High-point label">
     <input type="number" data-f="sleepFt" data-altitude-input value="${alt(r.sleepFt)}" placeholder="Sleep" aria-label="Sleep altitude">
     <input type="number" data-f="maxFt" data-altitude-input value="${alt(r.maxFt)}" placeholder="Max" aria-label="Day max altitude">
     <button type="button" class="secondary" data-${prefix}-del="${i}" aria-label="Remove day">✕</button></div>`;
@@ -565,7 +571,8 @@ function readBuilderRows(prefix) {
   return [...document.querySelectorAll(`[data-${prefix}-row]`)].map(el => {
     const get = f => el.querySelector(`[data-f="${f}"]`).value;
     return { id: el.dataset.dayId || null, date: get('date') || null,
-      label: get('label'), sleepFt: altitudeInputToFt(get('sleepFt'), units),
+      campLabel: get('campLabel'), highpointLabel: get('highpointLabel'),
+      sleepFt: altitudeInputToFt(get('sleepFt'), units),
       maxFt: altitudeInputToFt(get('maxFt'), units) };
   });
 }
@@ -573,7 +580,7 @@ function renderBuilder() {
   $('#builder-rows').innerHTML = builderRows.map((r, i) => builderRowHtml(r, i, 'builder')).join('');
   document.querySelectorAll('[data-builder-del]').forEach(b => b.onclick = () => {
     builderRows = readBuilderRows('builder'); builderRows.splice(+b.dataset.builderDel, 1);
-    if (!builderRows.length) builderRows = [{ date: '', label: '', sleepFt: '', maxFt: '' }];
+    if (!builderRows.length) builderRows = [{ date: '', campLabel: '', highpointLabel: '', sleepFt: '', maxFt: '' }];
     renderBuilder(); });
   const sel = $('#builder-trip-select');
   const prev = sel.value || viewerTripId || currentTripId;
@@ -590,6 +597,93 @@ function renderBuilder() {
     if (row?.dataset.dayId) await store.days.remove(row.dataset.dayId);
     await refresh(); });
 }
+
+// --- Core load/render (restored Dec 17: these were called everywhere
+// but defined nowhere, so init died at refresh() before loading data) ---
+function renderEntries() {
+  const el = $('#entries'); if (!el) return;
+  const recent = [...entries].sort((a, b) =>
+    String(b.timestamp || b.datetimeLabel || '').localeCompare(
+      String(a.timestamp || a.datetimeLabel || ''))).slice(0, 30);
+  el.innerHTML = recent.map(e => `<li><strong>${esc(String(e.timestamp || e.datetimeLabel || '').slice(0, 16).replace('T', ' '))}</strong>`
+    + `${e.spo2 != null ? ` SpO2 ${esc(e.spo2)}%` : ''}${e.pi != null ? ` · PI ${esc(e.pi)}%` : ''}`
+    + `${e.hr != null ? ` · HR ${esc(e.hr)}` : ''}`
+    + `${(e.altitudeFt ?? e.sleepFt) != null ? ` · ${fmtAlt(e.altitudeFt ?? e.sleepFt)}` : ''}`
+    + `${e.location ? ' · ' + esc(e.location) : ''}`
+    + `${e.notes ? '<br><span class="mut">' + esc(e.notes) + '</span>' : ''}</li>`).join('')
+    || '<li class="mut">None yet.</li>';
+  const act = $('#activities');
+  if (act) act.innerHTML = activities.map(a =>
+    `<li>${esc(a.date || '')} ${esc(a.name || a.format || 'activity')}`
+    + `${a.maxFt != null ? ' · max ' + fmtAlt(a.maxFt) : ''}</li>`).join('')
+    || '<li class="mut">None imported yet.</li>';
+}
+function render() {
+  renderTrip(); renderCheckins(); renderEntries();
+}
+async function refresh() {
+  [entries, trips, days, activities, checkins] = await Promise.all([
+    store.entries.all(), store.trips.all(), store.days.all(),
+    store.activities.all(), store.checkins.all()]);
+  entries = entries.map(normalizeEntry);
+  trips = trips.map(normalizeTrip);
+  days = days.map(normalizeDay);
+  checkins = checkins.map(normalizeCheckin);
+  render();
+}
+async function applyTripMigration() {
+  const m = migrateTrips(trips, days, currentTripId);
+  for (const t of m.trips) await store.trips.put(t);
+  for (const d of m.days) await store.days.put(d);
+  if (m.trips.length || m.days.length) await refresh();
+}
+/** First install: seed trips/days from trips-seed.json. Existing DBs:
+ *  backfill camp/high-point labels (and their provenance) onto seed
+ *  days that have none yet — a manually edited label always wins. */
+async function loadTripSeed() {
+  const seed = await (await fetch('trips-seed.json', { cache: 'no-store' })).json();
+  const seedDays = [];
+  let changed = 0;
+  for (const t of seed.trips || []) {
+    // Restore a missing trip record (e.g. the Current South America copy)
+    // without overwriting any existing trip/day data. Count it as a
+    // change even when its days already exist as orphans, or the
+    // in-memory selector would stay on "No current trip" until reload.
+    if (!trips.some(x => x.id === t.id)) {
+      await store.trips.put(normalizeTrip(t)); changed++; }
+    for (const d of [...(t.plannedDays || []), ...(t.actualDays || [])])
+      seedDays.push(normalizeDay(d));
+  }
+  for (const sd of seedDays) {
+    const cur = days.find(d => d.id === sd.id);
+    if (!cur) { await store.days.put(sd); changed++; continue; }
+    const patch = {};
+    if (!cur.campLabel && sd.campLabel) {
+      patch.campLabel = sd.campLabel; patch.label = sd.campLabel;
+      patch.campLabelSource = sd.campLabelSource; }
+    if (!cur.highpointLabel && sd.highpointLabel) {
+      patch.highpointLabel = sd.highpointLabel;
+      patch.highpointLabelSource = sd.highpointLabelSource; }
+    if (Object.keys(patch).length) {
+      await store.days.put(normalizeDay({ ...cur, ...patch })); changed++; }
+  }
+  if (changed || !trips.length) await refresh();
+}
+function wireTitleEdit(which, getId) {
+  const editBtn = $(`#${which}-trip-edit`), row = $(`#${which}-trip-edit-row`);
+  const input = $(`#${which}-trip-title`);
+  if (!editBtn || !row || !input) return;
+  editBtn.onclick = () => { row.hidden = false; input.focus(); input.select(); };
+  $(`#${which}-trip-edit-cancel`).onclick = () => { row.hidden = true; render(); };
+  $(`#${which}-trip-rename`).onclick = async () => {
+    const trip = trips.find(t => t.id === getId()); if (!trip) return;
+    try {
+      await store.trips.put(renameTrip(trip, { name: input.value }, trips));
+      row.hidden = true; await refresh();
+    } catch (err) { alert(err.message); }
+  };
+}
+
 // --- Tabs ---
 function setTab(tab) {
   activeTab = ['current', 'viewer', 'builder', 'log', 'settings'].includes(tab) ? tab : 'current';
@@ -732,6 +826,10 @@ function renderCheckins() {
 }
 wireTitleEdit('current', () => currentTripId);
 wireTitleEdit('viewer', () => viewerTripId);
+$('#model-trip-select').addEventListener('change', e => {
+  currentTripId = e.target.value || null;
+  pinnedDay['trip-chart'] = null; hoverDay = null; dateRange = null;
+  persistGraphPrefs(); renderTrip(); });
 $('#viewer-trip-select').addEventListener('change', e => {
   viewerTripId = e.target.value || null;
   localStorage.setItem('altitude-viewer-trip-id', viewerTripId || '');
@@ -760,7 +858,7 @@ $('#builder-add-day').onclick = () => { builderRows = readBuilderRows('builder')
   let date = '';
   if (last?.date) { const d = new Date(last.date + 'T00:00:00Z');
     d.setUTCDate(d.getUTCDate() + 1); date = d.toISOString().slice(0, 10); }
-  builderRows.push({ date, label: '', sleepFt: last?.sleepFt ?? '', maxFt: '' });
+  builderRows.push({ date, campLabel: '', highpointLabel: '', sleepFt: last?.sleepFt ?? '', maxFt: '' });
   renderBuilder(); };
 $('#builder-create').onclick = async () => {
   try {
@@ -773,7 +871,7 @@ $('#builder-create').onclick = async () => {
     viewerTripId = trip.id;
     localStorage.setItem('altitude-viewer-trip-id', trip.id);
     $('#builder-status').textContent = `Created planned trip ${tripDisplayName(trip)} (${newDays.length} days) — start it from Trip Viewer when ready.`;
-    builderRows = [{ date: '', label: '', sleepFt: '', maxFt: '' }];
+    builderRows = [{ date: '', campLabel: '', highpointLabel: '', sleepFt: '', maxFt: '' }];
     await refresh(); setTab('viewer');
   } catch (err) { $('#builder-status').textContent = err.message; alert(err.message); } };
 $('#builder-trip-select').addEventListener('change', renderBuilder);
@@ -896,9 +994,9 @@ $('#day-form').addEventListener('submit', async ev => {
   const existing = days.find(d => d.tripId === currentTripId && d.kind === kind && d.date === f.date);
   const base = existing || normalizeDay({ id: newId(), tripId: currentTripId, kind, date: f.date });
   await store.days.put(editDayAltitudes(
-    { ...base, label: f.label || base.label,
-      hours: Number(f.hours) || 8, notes: f.notes || base.notes },
-    { sleepFt: altitudeInputToFt(f.sleepAlt, units),
+    { ...base, hours: Number(f.hours) || 8, notes: f.notes || base.notes },
+    { campLabel: f.campLabel ?? '', highpointLabel: f.highpointLabel ?? '',
+      sleepFt: altitudeInputToFt(f.sleepAlt, units),
       maxFt: altitudeInputToFt(f.maxAlt, units),
       source: f.source || 'manual-edit' }));
   // Graph fields: only groups changed since pin-fill (or typed fresh)
@@ -923,7 +1021,11 @@ $('#activity-import').addEventListener('change', async ev => {
       const existing = days.find(d => d.tripId === currentTripId && d.kind === 'actual' && d.date === activity.date);
       const planned = days.find(d => d.tripId === currentTripId && d.kind !== 'actual' && d.date === activity.date);
       const base = existing || { id: newId(), tripId: currentTripId, date: activity.date,
-        label: planned?.label || '', sleepFt: planned?.sleepFt ?? null };
+        campLabel: planned?.campLabel || planned?.label || '',
+        campLabelSource: planned?.campLabelSource || '',
+        highpointLabel: planned?.highpointLabel || '',
+        highpointLabelSource: planned?.highpointLabelSource || '',
+        sleepFt: planned?.sleepFt ?? null };
       await store.days.put(applyActivityToDay(base, activity));
       msg += ` Applied to actual day ${activity.date} (max only; sleep left as ${base.sleepFt != null ? fmtAlt(base.sleepFt) : 'blank — log it'}).`;
     }
@@ -1076,7 +1178,7 @@ if ('serviceWorker' in navigator) {
       await store.settings.put({ id: 'migration-v65', at: new Date().toISOString() });
     await refresh();
   } catch (e) { console.error('spo2 seed merge', e); render(); }
-  if (!trips.length) { try { await loadTripSeed(); } catch { /* offline seed unavailable */ } }
+  try { await loadTripSeed(); } catch { /* offline seed unavailable */ }
   // SF final day seed fix: workbook sleep 0 / max 8000 was cabin altitude;
   // home is ~50/50, cabin excluded (as Dec 11). Only the stale seed row.
   try {

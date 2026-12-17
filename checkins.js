@@ -184,7 +184,8 @@ export function altitudeForDate(days = [], date, tripId = null) {
     ? same.filter(d => d.tripId === tripId) : same;
   const pick = (kind, field, source) => {
     const d = pool.find(x => (kind ? x.kind === kind : x.kind !== 'actual') && x[field] != null);
-    return d ? { altitudeFt: d[field], altitudeSource: source, label: d.label || '' } : null;
+    return d ? { altitudeFt: d[field], altitudeSource: source,
+      label: field === 'maxFt' ? (d.highpointLabel || '') : (d.campLabel || d.label || '') } : null;
   };
   return pick('actual', 'sleepFt', 'actual-day sleep')
     || pick(null, 'sleepFt', 'planned-day sleep')
@@ -202,7 +203,8 @@ export const checkinsForDate = (checkins, date) =>
  *  @param {any[]} [entries] @param {Checkin[]} [checkins] */
 export function overlayByDate(merged = [], mergedModel = [], entries = [], checkins = []) {
   const aa = new Map(mergedModel.filter(r => r.date).map(r => [r.date, r.aaEffectiveFt]));
-  return merged.map((r, i) => ({ date: r.date, index: i, label: r.label,
+  return merged.map((r, i) => ({ date: r.date, index: i, label: r.campLabel || r.label,
+    campLabel: r.campLabel || r.label || '', highpointLabel: r.highpointLabel || '',
     sleepFt: r.sleepFt, aaEffectiveFt: r.date && aa.has(r.date) ? aa.get(r.date)
       : (mergedModel[i]?.aaEffectiveFt ?? null),
     spo2: entries.filter(e => String(e.timestamp || e.datetimeLabel || '').startsWith(r.date || '\0'))

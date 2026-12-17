@@ -93,3 +93,18 @@ as if planned and current were one record.
   provenance is kept in `fieldSources`.
 - This runs today on on-device data (Garmin daily JSON import, Garmin seed);
   account sync still needs the backend, which will feed the same merge.
+
+## Camp / high-point labels (Dec 17, 2026)
+
+- Each day carries separate `campLabel` (sleep place; legacy `label`
+  mirrors it) and `highpointLabel`, each with its own source:
+  `spreadsheet` = validated from the trip workbook's Sleep/Max location
+  columns (Mexico, Peru, Africa explicit max locations, Denali summit
+  day), `inferred` = assumed from the altitude sequence / known route
+  camps (Denali West Buttress 7,200 / 9,500 / 11,000 / 14,200 / 17,200 ft,
+  Africa camp progression), `manual` = typed by the user, `planned` =
+  planned itinerary.
+- Tooltip and day table show each place on its own Sleep/Highpoint line;
+  inferred places are tagged "(assumed)", validated/manual places stand
+  untagged. Editing a label in Edit Day / Trip Builder re-sources it to
+  `manual`. Seed label backfill never overwrites a label already present.

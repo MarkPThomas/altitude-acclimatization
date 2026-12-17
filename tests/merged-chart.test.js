@@ -144,7 +144,7 @@ test('Fremont Pass Dec12 assumed highpoint restored, dedupe vs planned-copy', as
       .find(n => n.series === 'highpoint' && n.primary);
     assert.deepEqual([node.valueFt, node.kind], [11318, 'assumed']);
     assert.match(buildDayDetail(day, { today: '2026-12-17' }).lines[1],
-      /Highpoint: 11,318 ft assumed$/);
+      /Highpoint: 11,318 ft assumed — Fremont Pass$/);
   }
 });
 
