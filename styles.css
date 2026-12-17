@@ -128,3 +128,6 @@ svg.sample{width:14px;height:13px;overflow:visible}
  .range-labels{font-size:.76rem}
  .range-track{height:40px}.range-handle{height:38px;width:30px}
  #date-range-reset{min-height:40px;padding:6px 8px;font-size:.9rem}}
+
+[hidden]{display:none!important}
+#feeling-chart{height:210px}

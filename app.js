@@ -170,23 +170,25 @@ function drawPanels() {
   // Panel 4 always visible when trip data exists (Mark Dec 17): no
   // saved pref may hide it — disclaimer shows until feeling data lands.
   const feelingVisible = !!lastMerged.length;
-  const oWrap = $('#spo2-subplot');
-  oWrap.hidden = !lastMerged.length;
-  if (!oWrap.hidden)
+  // Unhide ALL panels first (v65): a throw in one panel's draw must
+  // never strand a later panel hidden — Feeling stayed invisible
+  // that way. Each draw is isolated for the same reason.
+  const oWrap = $('#spo2-subplot'), sWrap = $('#strain-subplot'),
+    fWrap = $('#feeling-subplot');
+  oWrap.hidden = sWrap.hidden = !lastMerged.length;
+  fWrap.hidden = !feelingVisible;
+  const safe = fn => { try { fn(); } catch (e) { console.error(e); } };
+  if (!oWrap.hidden) safe(() =>
     drawSpo2Chart($('#spo2-chart'), lastMerged, entries,
       { checkins, showSpo2: layers.spo2, showWatch: layers.watch,
-        showDateAxis: true, showTodayLabel: false, ...common });
-  const sWrap = $('#strain-subplot');
-  sWrap.hidden = !lastMerged.length;
-  if (!sWrap.hidden)
+        showDateAxis: true, showTodayLabel: false, ...common }));
+  if (!sWrap.hidden) safe(() =>
     drawStrainChart($('#strain-chart'), lastMerged, entries,
-      { checkins, showDateAxis: true, showTodayLabel: !feelingVisible, ...common });
-  const fWrap = $('#feeling-subplot');
-  fWrap.hidden = !feelingVisible;
-  if (!fWrap.hidden)
+      { checkins, showDateAxis: true, showTodayLabel: !feelingVisible, ...common }));
+  if (!fWrap.hidden) safe(() =>
     drawFeelingChart($('#feeling-chart'), lastMerged, checkins,
       { feelingMode, feelingCategories: feelingCats,
-        showDateAxis: true, ...common });
+        showDateAxis: true, ...common }));
   updateDaySlider();
 }
 const drawFeeling = drawPanels;
@@ -1033,16 +1035,33 @@ if ('serviceWorker' in navigator) {
   // 15-17 readings. Missing/changed seed rows apply; manual edits and
   // post-apply deletions (appliedIds tombstone) are preserved.
   try {
-    const seed = await (await fetch('seed-data.json')).json();
-    const rec = (await store.settings.all()).find(x => x.id === 'spo2-seed');
+    // no-store: HTTP/SW cache served a stale seed file Dec 17.
+    const seed = await (await fetch('seed-data.json', { cache: 'no-store' })).json();
+    const settings = await store.settings.all();
+    const rec = settings.find(x => x.id === 'spo2-seed');
     const appliedIds = rec?.appliedIds || [];
-    const toApply = seedSpo2ToApply(seed, entries, appliedIds);
+    // v65 one-time migration: Dec 15-17 SpO2 + Feeling panel stranded
+    // on Mark's DB despite v56/v57. Force every seed row past any
+    // tombstone, reset layer prefs + date range, then verify rows
+    // actually landed before recording appliedIds.
+    const mig65 = settings.some(x => x.id === 'migration-v65');
+    if (!mig65) {
+      layers = { ...layers, spo2: true, watch: true, symptoms: true, planned: true };
+      dateRange = null; syncLayerInputs(); persistGraphPrefs();
+    }
+    const fresh = await store.entries.all();
+    const toApply = seedSpo2ToApply(seed, fresh, appliedIds,
+      mig65 ? {} : { forceIds: seed.map(e => e.id) });
     for (const e of toApply) await store.entries.put(normalizeEntry(e));
-    const allIds = [...new Set([...appliedIds, ...seed.map(e => e.id)])];
+    const landed = new Set((await store.entries.all()).map(e => e.id));
+    const verifiedIds = seed.map(e => e.id).filter(id => landed.has(id));
+    const allIds = [...new Set([...appliedIds, ...verifiedIds])];
     if (toApply.length || allIds.length !== appliedIds.length)
       await store.settings.put({ id: 'spo2-seed', appliedIds: allIds });
-    if (toApply.length) await refresh();
-  } catch { if (!entries.length) render(); }
+    if (!mig65 && verifiedIds.length === seed.length)
+      await store.settings.put({ id: 'migration-v65', at: new Date().toISOString() });
+    await refresh();
+  } catch (e) { console.error('spo2 seed merge', e); render(); }
   if (!trips.length) { try { await loadTripSeed(); } catch { /* offline seed unavailable */ } }
   // SF final day seed fix: workbook sleep 0 / max 8000 was cabin altitude;
   // home is ~50/50, cabin excluded (as Dec 11). Only the stale seed row.

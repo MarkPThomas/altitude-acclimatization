@@ -25,3 +25,25 @@ test('seed merge into existing DB: recent rows apply, manual/deleted preserved',
  const stale={...seed[14],spo2:90};
  assert.equal(seedSpo2ToApply(seed,[...seed.slice(0,14),stale,seed[15]],[])[0].spo2,93);
 });
+test('v65 migration: tombstone cannot strand Dec15-17, manual still wins',()=>{
+ const existing=seed.slice(0,12);
+ const tomb=seed.map(e=>e.id); // appliedIds written, rows never landed
+ assert.equal(seedSpo2ToApply(seed,existing,tomb).length,0); // old bug path
+ const forced=seedSpo2ToApply(seed,existing,tomb,{forceIds:tomb});
+ assert.deepEqual(forced.map(e=>e.id),['seed-13','seed-14','seed-15','seed-16']);
+ const manual={...seed[15],spo2:94,source:'manual'};
+ assert.equal(seedSpo2ToApply(seed,[...seed.slice(0,15),manual],tomb,{forceIds:tomb}).length,0);
+});
+test('v65 app: panels unhidden before draw, migration resets prefs/range',()=>{
+ const app=readFileSync(new URL('../app.js',import.meta.url),'utf8');
+ const iUnhide=app.indexOf('fWrap.hidden = !feelingVisible');
+ const iDraw=app.indexOf('drawSpo2Chart($(\'#spo2-chart\')');
+ assert.ok(iUnhide>0 && iUnhide<iDraw,'feeling unhidden before panel draws');
+ assert.match(app,/migration-v65/);
+ assert.match(app,/forceIds: seed\.map/);
+ assert.match(app,/cache: 'no-store'/);
+ assert.match(app,/verifiedIds\.length === seed\.length/);
+ const css=readFileSync(new URL('../styles.css',import.meta.url),'utf8');
+ assert.match(css,/\[hidden\]\{display:none!important\}/);
+ assert.match(css,/#feeling-chart\{height:210px\}/);
+});
