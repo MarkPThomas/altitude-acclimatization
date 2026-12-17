@@ -23,5 +23,5 @@ test('phone rotation: landscape allowed, full-width graphs, redraw on rotate', (
                     "visualViewport?.addEventListener?.('resize', scheduleRedraw)"])
     assert.ok(app.includes(ev), ev);
   assert.ok(!app.includes("addEventListener('resize', render)"));
-  assert.match(read('sw.js'), /altitude-app-v117/);
+  assert.match(read('sw.js'), /altitude-app-v118/);
 });

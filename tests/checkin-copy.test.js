@@ -14,5 +14,5 @@ test('check-in form has no redundant explanatory copy', () => {
   assert.match(html, /Overnight resting HR \(bpm\)/);
   assert.doesNotMatch(app, /Altitude from \$\{a\.altitudeSource\}/);
   assert.doesNotMatch(app, /edit if wrong/);
-  assert.match(sw, /altitude-app-v117/);
+  assert.match(sw, /altitude-app-v118/);
 });

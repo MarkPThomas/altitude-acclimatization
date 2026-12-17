@@ -423,9 +423,16 @@ function unpin() {
 // toggles the pin. While a press/touch is active, move/up are also
 // heard on window (deduped per event) so an overlay or a failed
 // pointer capture can never strand the drag.
+// Mouse-event fallback (Mark, Dec 17: Chrome mouse hold-drag still
+// dead, click pins): pointerdown is NOT preventDefaulted, so Chrome
+// also fires compatibility mouse events. They are ignored while
+// pointer events are flowing (timestamp guards), but if pointermove
+// never arrives during a held press, mousemove scrubs instead —
+// the drag cannot be stranded by a dead pointermove stream.
 const LONG_PRESS_MS = 350, TOUCH_SLOP_PX = 10, MOUSE_SLOP_PX = 4;
 function attachChartPointer(canvas, { dayAt, hover, tapPin, hoverEnd }) {
   let touch = null, press = null;
+  let lastPointerDownAt = 0, lastPointerMoveAt = 0;
   const endTouch = (ev, isUp) => {
     if (!touch || ev.pointerId !== touch.id) return;
     const t = touch; touch = null; clearTimeout(t.timer);
@@ -451,6 +458,7 @@ function attachChartPointer(canvas, { dayAt, hover, tapPin, hoverEnd }) {
   };
   const onMove = ev => {
     if (ev.pointerType !== 'touch') {
+      if (ev.pointerId !== 'mouse-fallback') lastPointerMoveAt = Date.now();
       // Button held over the canvas but the press was never recorded
       // (pointerdown landed on an overlay): adopt it as a drag.
       if (!press && ev.target === canvas && (ev.buttons & 1)) {
@@ -500,7 +508,11 @@ function attachChartPointer(canvas, { dayAt, hover, tapPin, hoverEnd }) {
   canvas.addEventListener('pointerdown', ev => {
     if (ev.pointerType !== 'touch') {
       if (ev.button !== 0) return; // primary button / pen contact only
-      ev.preventDefault(); // no native drag/selection hijack
+      // No preventDefault: it would suppress the compatibility mouse
+      // events the fallback below relies on (and canvas focus for
+      // arrow keys). Selection/drag hijack is already blocked by
+      // user-select:none CSS + the dragstart guard above.
+      lastPointerDownAt = lastPointerMoveAt = Date.now();
       press = { id: ev.pointerId, x: ev.clientX, y: ev.clientY,
         dragging: false };
       // Capture so the scrub keeps tracking outside the canvas edge.
@@ -522,6 +534,41 @@ function attachChartPointer(canvas, { dayAt, hover, tapPin, hoverEnd }) {
     window.addEventListener('pointermove', fallback(onMove));
     window.addEventListener('pointerup', fallback(onUp));
     window.addEventListener('pointercancel', fallback(onCancel));
+  }
+  // Compatibility mouse-event fallback: only acts when pointer
+  // events are not flowing, so it can never double-pin or double-
+  // scrub alongside a healthy pointer stream.
+  const asMouse = ev => ({ pointerType: 'mouse',
+    pointerId: 'mouse-fallback', button: ev.button,
+    buttons: ev.buttons, clientX: ev.clientX, clientY: ev.clientY,
+    target: ev.target, preventDefault: () => ev.preventDefault() });
+  canvas.addEventListener('mousedown', ev => {
+    if (ev.button !== 0 || press) return;
+    if (Date.now() - lastPointerDownAt < 1000) return; // pointer path
+    press = { id: 'mouse-fallback', x: ev.clientX, y: ev.clientY,
+      dragging: false };
+  });
+  const mouseMove = ev => {
+    if (ev.__altMouseHandled) return; ev.__altMouseHandled = true;
+    if (press?.id === 'mouse-fallback') { onMove(asMouse(ev)); return; }
+    // Held press recorded via pointerdown but no pointermove since:
+    // scrub from mousemove once the pointer stream is clearly dead.
+    if (press && (ev.buttons & 1)
+        && Date.now() - lastPointerMoveAt > 80) {
+      press.id = 'mouse-fallback'; onMove(asMouse(ev));
+    }
+  };
+  canvas.addEventListener('mousemove', mouseMove);
+  const mouseUp = ev => {
+    if (!press) return; // pointerup already ended it (healthy path)
+    // Pointerup never arrived: adopt the press so release still
+    // ends the drag / toggles the pin exactly once.
+    press.id = 'mouse-fallback'; endPress(asMouse(ev), true);
+  };
+  canvas.addEventListener('mouseup', mouseUp);
+  if (typeof window !== 'undefined') {
+    window.addEventListener('mousemove', mouseMove);
+    window.addEventListener('mouseup', mouseUp);
   }
   canvas.addEventListener('pointerleave', ev => {
     if (ev.pointerType !== 'touch' && !press) hoverEnd();

@@ -38,7 +38,11 @@ function harness() {
     winListeners[type].forEach(fn => fn({ pointerType: 'mouse',
       pointerId: 1, button: 0, buttons: 1, target: { id: 'overlay' },
       clientX: x, clientY: y, preventDefault: () => {}, ...extra }));
-  return { calls, fire, fireWindow };
+  const fireMouse = (type, x, y = 50, extra = {}) =>
+    listeners[type]({ button: 0,
+      buttons: type === 'mouseup' ? 0 : 1, target: canvas,
+      clientX: x, clientY: y, preventDefault: () => {}, ...extra });
+  return { calls, fire, fireWindow, fireMouse };
 }
 
 test('mouse click pins, click-drag scrubs without pinning (Mark Dec 17)', () => {
@@ -69,7 +73,7 @@ test('drag scrubs a pinned slice; plain hover stays frozen', () => {
   assert.match(app, /if \(pinnedDay\[canvas\.id\] != null && !drag\) return;/);
   // No pin-on-pointerdown remains for mouse/pen.
   assert.ok(!/pointerType !== 'touch'\) \{\s*const idx = dayAt\(ev\); if \(idx != null\) tapPin/.test(app));
-  assert.match(sw, /altitude-app-v117/);
+  assert.match(sw, /altitude-app-v118/);
 });
 
 test('touch horizontal drag scrubs at once; vertical drag scrolls (Mark Dec 17)', () => {
@@ -115,4 +119,40 @@ test('window fallback + adopted press: overlay cannot strand a drag', () => {
   fire('pointerup', 185);
   assert.deepEqual(calls.hover, [[10, true], [18, true]]);
   assert.deepEqual(calls.tapPin, []);
+});
+
+test('mouse-event fallback scrubs when pointermove is dead (Mark Dec 17)', async () => {
+  const { calls, fire, fireMouse } = harness();
+  // Pointerdown recorded, pointermove never arrives; compatibility
+  // mousemove (after the 80ms dead-stream guard) scrubs the drag.
+  fire('pointerdown', 55);
+  await new Promise(r => setTimeout(r, 100));
+  fireMouse('mousemove', 125);
+  fireMouse('mousemove', 205);
+  fireMouse('mouseup', 205); // pointerup dead too: release ends drag
+  assert.deepEqual(calls.hover, [[12, true], [20, true]]);
+  assert.deepEqual(calls.tapPin, [], 'drag release must not pin');
+  // No pointer events at all: pure mouse click pins, drag scrubs.
+  await new Promise(r => setTimeout(r, 1000));
+  fireMouse('mousedown', 55); fireMouse('mouseup', 55);
+  assert.deepEqual(calls.tapPin, [5]);
+  calls.hover.length = 0;
+  fireMouse('mousedown', 55);
+  fireMouse('mousemove', 155);
+  fireMouse('mouseup', 155);
+  assert.deepEqual(calls.hover, [[15, true]]);
+  assert.deepEqual(calls.tapPin, [5], 'mouse drag must not pin');
+});
+
+test('healthy pointer stream + mouse events never double-pin', () => {
+  const { calls, fire, fireMouse } = harness();
+  // Chrome order: pointerdown, mousedown, pointermove, mousemove,
+  // pointerup, mouseup — exactly one pin, hover from pointer only.
+  fire('pointerdown', 55);
+  fireMouse('mousedown', 55);
+  fire('pointermove', 57);
+  fireMouse('mousemove', 57);
+  fire('pointerup', 57);
+  fireMouse('mouseup', 57);
+  assert.deepEqual(calls.tapPin, [5]);
 });
