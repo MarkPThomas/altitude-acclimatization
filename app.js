@@ -4,9 +4,7 @@ import { simulate, piQuality } from './model.js';
 import { createAppStore, newId, entriesToCsv, parseCsv, normalizeEntry } from './store.js';
 import { SyncEngine, Outbox, indexedDbStorage } from './sync.js';
 const syncEngine = new SyncEngine({ outbox: new Outbox(indexedDbStorage('altitude-app-sync')) });
-const renderSyncStatus = () => { const el = document.querySelector('#sync-status');
-  if (el) el.textContent = 'Sync: ' + syncEngine.status().label; };
-syncEngine.init().then(renderSyncStatus).catch(() => {});
+syncEngine.init().catch(() => {});
 import { drawChart, drawTripChart, drawFeelingChart, drawSpo2Chart,
          drawStrainChart, panelTooltip, limitTooltip,
          normalizeLayers, FEELING_CATEGORIES, displayWindow, daySliderX, clampDateRange, panDateRange,
@@ -966,7 +964,9 @@ function setNow() { const el = document.querySelector('[name=timestamp]');
   const d = document.querySelector('#day-form [name=date]');
   if (d && !d.value) d.value = localDateStr(); } // local, not UTC
 setNow();
-$('#seed').onclick = loadSeed;
+// File dialogs open from their button only — not surrounding text/space.
+document.querySelectorAll('[data-file-for]').forEach(b =>
+  b.onclick = () => document.getElementById(b.dataset.fileFor)?.click());
 const download = (name, text, type) => { const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
   URL.revokeObjectURL(a.href); };
@@ -986,7 +986,7 @@ $('#import').addEventListener('change', async ev => {
     else for (const e of rows) await store.entries.put(normalizeEntry(e));
   } else {
     const b = parseBundle(text); // v3, v2 (no check-ins), or bare entries array
-    try { const raw = JSON.parse(text); if (raw.sync) { await syncEngine.importState(raw.sync); renderSyncStatus(); } } catch {}
+    try { const raw = JSON.parse(text); if (raw.sync) { await syncEngine.importState(raw.sync); } } catch {}
     for (const e of b.entries) await store.entries.put(normalizeEntry(e));
     for (const t of b.trips) await store.trips.put(normalizeTrip(t));
     for (const d of b.days) await store.days.put(normalizeDay(d));

@@ -15,6 +15,13 @@ test('banned: Load seeded trips button/UI removed (auto-seed internal only)', ()
   assert.ok(app.includes('loadTripSeed')); // first-install auto-seed retained
 });
 
+test('banned: Load Leadville seed data button removed (no dev mode; auto-seed internal only)', () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const app = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  assert.ok(!/load leadville seed/i.test(html) && !html.includes('id="seed"'));
+  assert.ok(!/load leadville seed/i.test(app) && !app.includes('loadSeed'));
+});
+
 test('banned: offline-first/spreadsheet-model header text removed everywhere UI', () => {
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const app = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');

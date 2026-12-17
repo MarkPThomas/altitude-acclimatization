@@ -10,6 +10,9 @@ input,select,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid
    .grid bottom-align is for single-line form fields only) */
 #connect-accounts .grid{align-items:start}
 #connect-accounts h3{margin-top:0}
+#connect-accounts .service h3{display:flex;align-items:center;gap:.45rem}
+#connect-accounts .service-icon{width:22px;height:22px;flex:none;border-radius:5px}
+#connect-accounts .service h4{margin:14px 0 4px}
 .spo2-edit-rows{grid-column:1/-1;display:grid;gap:8px 12px}
 .spo2-edit-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px;align-items:end}
 .spo2-edit-row>div{min-width:0}
