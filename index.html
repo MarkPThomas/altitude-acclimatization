@@ -180,7 +180,7 @@
 <button type="button" class="secondary" data-file-for="import">Import file</button><input type="file" id="import" accept=".json,.csv" hidden>
 </section>
 
-<section class="card" data-tab-panel="log" hidden><h2>Log entry</h2><form id="entry-form"><div class="grid">
+<section class="card" id="log-entry-card" data-tab-panel="log" hidden><details class="section-fold" id="log-entry-fold" open><summary>Log entry</summary><form id="entry-form"><div class="grid">
 <div><label>Timestamp</label><input type="datetime-local" name="timestamp" required></div>
 <div><label>Location / camp</label><input name="location" placeholder="Leadville"></div>
 <div><label>Context</label><select name="contextCategory">
@@ -202,7 +202,7 @@
 </div>
 <label>Symptoms</label><input name="symptoms" placeholder="headache, nausea, cough, drainage…">
 <label>Notes</label><textarea name="notes" rows="2"></textarea>
-<button type="submit">Save entry</button></form></section>
+<button type="submit">Save entry</button></form></details></section>
 
 <section class="card" id="checkin-card" data-tab-panel="log" hidden><details class="section-fold" id="checkin-fold" open><summary>Feeling check-in</summary>
 <div class="segmented" id="checkin-context" role="group" aria-label="Check-in time of day">
