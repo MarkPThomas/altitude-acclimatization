@@ -620,8 +620,12 @@ function renderDueBanner() {
   banner.querySelectorAll('[data-due]').forEach(b => b.onclick = () => {
     ciContext = b.dataset.due; ciAnswers = {}; ciEditingId = null; ciAltitudeTouched = false;
     $('#checkin-date').value = localDateStr(); $('#checkin-note').value = '';
+    // Banner shows on every tab but the form lives on Log — switch first,
+    // else scrollIntoView targets a hidden panel and nothing visibly happens.
+    setTab('log');
     renderCheckinForm();
-    $('#checkin-card').scrollIntoView({ behavior: 'smooth' }); });
+    $('#checkin-card').scrollIntoView({ behavior: 'smooth' });
+    document.querySelector('#checkin-items button')?.focus({ preventScroll: true }); });
   // Optional Notification API: only fires while the app is open (see UI note).
   if ('Notification' in window && Notification.permission === 'granted')
     for (const r of pending) {
