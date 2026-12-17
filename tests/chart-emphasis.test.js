@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { SERIES_STYLE } from '../chart.js';
 
-test('SA/CA prominent, AA secondary thin/faded visible by default', () => {
+test('SA/CA prominent, AA near as thick visible by default', () => {
   assert.equal(SERIES_STYLE.sa.defaultOn, true);
   assert.equal(SERIES_STYLE.ca.defaultOn, true);
   assert.equal(SERIES_STYLE.aa.defaultOn, true);
-  assert.ok(SERIES_STYLE.sa.width > SERIES_STYLE.aa.width * 2);
-  assert.ok(SERIES_STYLE.ca.width > SERIES_STYLE.aa.width * 2);
-  assert.ok(SERIES_STYLE.aa.alpha < 0.6);
+  assert.ok(SERIES_STYLE.aa.width >= SERIES_STYLE.sa.width * 0.7);
+  assert.ok(SERIES_STYLE.aa.width < SERIES_STYLE.ca.width);
+  assert.equal(SERIES_STYLE.aa.alpha, 0.75);
   assert.match(SERIES_STYLE.sa.label, /can sleep at/);
   assert.match(SERIES_STYLE.ca.label, /can climb to/);
 });

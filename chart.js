@@ -42,7 +42,7 @@ export function chartPad(W, opts = {}) {
 export const SERIES_STYLE = {
   sa: { label: 'SA — sleeping allowance (can sleep at)', color: '#1fae6b', width: 3.5, alpha: 1, defaultOn: true },
   ca: { label: 'CA — climbing allowance (can climb to)', color: '#8b3dff', width: 3.5, alpha: 1, defaultOn: true },
-  aa: { label: 'AA — acclimatization altitude (effective)', color: '#5b8db8', width: 1.25, alpha: 0.45, defaultOn: true },
+  aa: { label: 'AA — acclimatization altitude (effective)', color: '#5b8db8', width: 2.5, alpha: 0.75, defaultOn: true },
 };
 /** Shared layer set (Mark, Dec 15): ONE toggle set drives Model-vs-logged
  *  AND Trips, persisted by app.js. SA/CA hero curves; AA thin/faded, on by default. */
@@ -63,10 +63,10 @@ export const LAYERS = [
 export const LAYER_SWATCHES = {
   sa: { color: '#1fae6b', width: 3.5, dash: [], alpha: 1, marker: null },
   ca: { color: '#8b3dff', width: 3.5, dash: [], alpha: 1, marker: null },
-  sleep: { color: '#1fae6b', width: 1.5, dash: [], alpha: 0.7, marker: 'circle-filled' },
-  highpoint: { color: '#e80', width: 1.5, dash: [2, 3], alpha: 0.7, marker: 'triangle-filled' },
+  sleep: { color: '#1fae6b', width: 2.25, dash: [7, 4], alpha: 0.9, marker: 'circle-filled' },
+  highpoint: { color: '#e80', width: 2.5, dash: [0.1, 5], alpha: 0.9, marker: 'triangle-filled' },
   planned: { color: '#888', width: 2, dash: [6, 4], alpha: 0.9, marker: 'circle-hollow' },
-  aa: { color: '#5b8db8', width: 1.25, dash: [], alpha: 0.45, marker: null },
+  aa: { color: '#5b8db8', width: 2.5, dash: [], alpha: 0.75, marker: null },
   spo2: { color: '#2a7', width: 2, dash: [], alpha: 1, marker: 'context' },
   symptoms: { color: '#ff6b6b', width: 2, dash: [], alpha: 0.8, marker: 'area' },
   watch: { color: '#4ade80', width: 2, dash: [], alpha: 1, marker: 'diamond-filled' },
@@ -198,8 +198,14 @@ export const DERIVED_SERIES = ['sa', 'ca', 'aa']; // smooth, never nodes
 /** Current-trip formatting (Mark, Dec 15): past = heavier full color,
  *  future = lighter + grayscale-ish; planned nodes stroke, no fill. */
 export const PAST_FUTURE_STYLE = {
-  pastWidthScale: 1.35, futureWidthScale: 0.65, futureAlpha: 0.55,
-  futureGrayMix: 0.72, plannedNodeFill: null, todayLineColor: '#e80',
+  pastWidthScale: 1.35, futureWidthScale: 0.85, futureAlpha: 0.8,
+  futureGrayMix: 0.35, plannedNodeFill: null, todayLineColor: '#e80',
+};
+/** Future sleep/highpoint (Mark, Dec 17): thicker, real color (not gray),
+ *  sleep dashed / highpoint dotted, light fill below each curve. */
+export const FUTURE_LINE_STYLE = {
+  sleep: { dash: [7, 4], width: 2.25, alpha: 0.9, fillAlpha: 0.10 },
+  highpoint: { dash: [0.1, 5], width: 2.5, alpha: 0.9, fillAlpha: 0.07, lineCap: 'round' },
 };
 /** Blend a #rgb/#rrggbb color toward gray (future, grayscale-ish). */
 export function grayish(color, mix = PAST_FUTURE_STYLE.futureGrayMix) {
@@ -523,20 +529,33 @@ function smoothPastFuture(ctx, vals, x, y, color, width, alpha, todayIdx, dash =
   smoothLine(ctx, past, x, y, color, dash,
     width * PAST_FUTURE_STYLE.pastWidthScale, alpha);
 }
-function linePastFuture(ctx, vals, x, y, color, width, alpha, todayIdx, dash = []) {
-  const seg = (list, c, w, a) => { ctx.strokeStyle = c; ctx.lineWidth = w;
-    ctx.globalAlpha = a; ctx.setLineDash(dash); ctx.beginPath();
+function linePastFuture(ctx, vals, x, y, color, width, alpha, todayIdx, dash = [], future = null) {
+  const seg = (list, c, w, a, d = dash, cap = 'butt') => { ctx.strokeStyle = c; ctx.lineWidth = w;
+    ctx.globalAlpha = a; ctx.setLineDash(d); ctx.lineCap = cap; ctx.beginPath();
     let started = false;
     list.forEach((v, i) => { if (v == null) { started = false; return; }
       started ? ctx.lineTo(x(i), y(v)) : ctx.moveTo(x(i), y(v)); started = true; });
-    ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; };
-  if (todayIdx < 0) { seg(vals, grayish(color),
-    width * PAST_FUTURE_STYLE.futureWidthScale,
-    alpha * PAST_FUTURE_STYLE.futureAlpha); return; }
-  seg(vals.map((v, i) => i >= todayIdx ? v : null), grayish(color),
+    ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; ctx.lineCap = 'butt'; };
+  const fillBelow = (list) => {
+    if (!future?.fillAlpha || future.fillToY == null) return;
+    let run = [];
+    const flush = () => { if (run.length > 1) { ctx.beginPath();
+        ctx.moveTo(run[0][0], future.fillToY);
+        run.forEach(([px, py]) => ctx.lineTo(px, py));
+        ctx.lineTo(run.at(-1)[0], future.fillToY); ctx.closePath();
+        ctx.fillStyle = color; ctx.globalAlpha = future.fillAlpha; ctx.fill();
+        ctx.globalAlpha = 1; } run = []; };
+    list.forEach((v, i) => { if (v == null) flush(); else run.push([x(i), y(v)]); });
+    flush(); };
+  const futureVals = todayIdx < 0 ? vals
+    : vals.map((v, i) => i >= todayIdx ? v : null);
+  fillBelow(futureVals);
+  if (future) seg(futureVals, color, future.width, future.alpha,
+    future.dash, future.lineCap || 'butt');
+  else seg(futureVals, grayish(color),
     Math.max(1, width * PAST_FUTURE_STYLE.futureWidthScale),
     alpha * PAST_FUTURE_STYLE.futureAlpha);
-  seg(vals.map((v, i) => i <= todayIdx ? v : null), color,
+  if (todayIdx >= 0) seg(vals.map((v, i) => i <= todayIdx ? v : null), color,
     width * PAST_FUTURE_STYLE.pastWidthScale, alpha);
 }
 
@@ -1333,8 +1352,8 @@ export function drawChart(canvas, modelRows, entries, opts = {}) {
       SERIES_STYLE.sa.color, SERIES_STYLE.sa.width, 1, ti);
     if (layers.ca) smoothPastFuture(ctx, align(overlay.warpedModel, 'caFt'), x, y,
       SERIES_STYLE.ca.color, SERIES_STYLE.ca.width, 1, ti);
-    if (layers.highpoint) linePastFuture(ctx, merged.map(r => r.instanceMaxFt ?? r.actualMaxFt), x, y, NODE_STYLE.highpoint.color, 1.5, 0.7, ti, [2, 3]);
-    if (layers.sleep) linePastFuture(ctx, merged.map(r => r.instanceSleepFt ?? r.actualSleepFt), x, y, NODE_STYLE.sleep.color, 1.5, 0.7, ti);
+    if (layers.highpoint) linePastFuture(ctx, merged.map(r => r.instanceMaxFt ?? r.actualMaxFt), x, y, NODE_STYLE.highpoint.color, 1.5, 0.7, ti, [2, 3], { ...FUTURE_LINE_STYLE.highpoint, fillToY: pad.t + ih });
+    if (layers.sleep) linePastFuture(ctx, merged.map(r => r.instanceSleepFt ?? r.actualSleepFt), x, y, NODE_STYLE.sleep.color, 1.5, 0.7, ti, [], { ...FUTURE_LINE_STYLE.sleep, fillToY: pad.t + ih });
     // Day nodes on top: hover/tap to query, click to pin (app.js).
     const saA = align(overlay.warpedModel, 'saFt'), caA = align(overlay.warpedModel, 'caFt');
     const aaA = align(overlay.warpedModel, 'aaEffectiveFt');
@@ -1448,8 +1467,8 @@ export function drawTripChart(canvas, merged, plannedModel, mergedModel, entries
     SERIES_STYLE.sa.width, 1, ti);
   if (show.showCA) smoothPastFuture(ctx, align(mergedModel, 'caFt'), x, y, SERIES_STYLE.ca.color,
     SERIES_STYLE.ca.width, 1, ti);
-  if (layers.highpoint) linePastFuture(ctx, merged.map(r => r.instanceMaxFt ?? r.actualMaxFt), x, y, NODE_STYLE.highpoint.color, 1.5, 0.7, ti, [2, 3]);
-  if (layers.sleep) linePastFuture(ctx, merged.map(r => r.instanceSleepFt ?? r.actualSleepFt), x, y, NODE_STYLE.sleep.color, 1.5, 0.7, ti);
+  if (layers.highpoint) linePastFuture(ctx, merged.map(r => r.instanceMaxFt ?? r.actualMaxFt), x, y, NODE_STYLE.highpoint.color, 1.5, 0.7, ti, [2, 3], { ...FUTURE_LINE_STYLE.highpoint, fillToY: pad.t + ih });
+  if (layers.sleep) linePastFuture(ctx, merged.map(r => r.instanceSleepFt ?? r.actualSleepFt), x, y, NODE_STYLE.sleep.color, 1.5, 0.7, ti, [], { ...FUTURE_LINE_STYLE.sleep, fillToY: pad.t + ih });
   // Day nodes on top: hover/tap to query, click to pin (app.js).
   const saA = align(mergedModel, 'saFt'), caA = align(mergedModel, 'caFt');
   const aaA = align(mergedModel, 'aaEffectiveFt');

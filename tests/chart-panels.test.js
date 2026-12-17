@@ -31,7 +31,7 @@ test('legend swatches: every layer, color/thickness/pattern/marker', () => {
   assert.ok(LAYER_SWATCHES.aa.width < LAYER_SWATCHES.sa.width);
   assert.ok(LAYER_SWATCHES.aa.alpha < 1);
   assert.deepEqual(LAYER_SWATCHES.planned.dash, [6, 4]);
-  assert.deepEqual(LAYER_SWATCHES.highpoint.dash, [2, 3]);
+  assert.deepEqual(LAYER_SWATCHES.highpoint.dash, [0.1, 5]);
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   // Line swatches only where a line key helps (SA/CA/AA); SpO2 has
   // no white orb / redundant description (Mark Dec 17) — its colored
@@ -39,9 +39,9 @@ test('legend swatches: every layer, color/thickness/pattern/marker', () => {
   // sleep/highpoint/planned/watch show node samples instead (Mark Dec 17:
   // no generic grayscale line key when unique nodes are shown). Feeling
   // has mode radios + per-category swatches, no Feeling checkbox/swatch.
-  for (const k of ['sa', 'ca', 'aa'])
+  for (const k of ['sa', 'ca', 'aa', 'sleep', 'highpoint'])
     assert.ok(html.includes(`data-swatch="${k}"`), `swatch in legend: ${k}`);
-  for (const k of ['sleep', 'highpoint', 'planned', 'watch', 'spo2'])
+  for (const k of ['planned', 'watch', 'spo2'])
     assert.ok(!html.includes(`data-swatch="${k}"`), `no line key: ${k}`);
   assert.ok(html.includes('id="spo2-chart"'));
   assert.ok(html.includes('Resting-HR strain')); assert.ok(!html.includes('watch-chart'));

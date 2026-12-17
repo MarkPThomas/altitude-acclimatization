@@ -85,7 +85,7 @@ test('day detail: sleep+highpoint, planned vs recorded, SpO2/feeling/source', ()
     { shape: 'triangle', color: '#e80', pattern: 'filled' },
     { shape: 'line', color: '#1fae6b', pattern: 'line', width: 3.5, alpha: 1 },
     { shape: 'line', color: '#8b3dff', pattern: 'line', width: 3.5, alpha: 1 },
-    { shape: 'line', color: '#5b8db8', pattern: 'line', width: 1.25, alpha: 0.45 }]);
+    { shape: 'line', color: '#5b8db8', pattern: 'line', width: 2.5, alpha: 0.75 }]);
   assert.equal(detail.swatches.length, detail.lines.length);
   assert.match(text, /Source: phone/);
   assert.match(text, /Note: Turquoise Lake/);
