@@ -17,4 +17,4 @@ test('activity file dialog opens from its button only', () => {
   assert.ok(app.includes("querySelectorAll('[data-file-for]')"));
 });
 
-test('sw version bumped', () => assert.ok(sw.includes('altitude-app-v93')));
+test('sw version bumped', () => assert.ok(sw.includes('altitude-app-v94')));

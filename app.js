@@ -11,7 +11,7 @@ import { drawChart, drawTripChart, drawFeelingChart, drawSpo2Chart,
          indexAtSliderX } from './chart.js';
 import { normalizeTrip, normalizeDay, mergePlannedActual, modelForDays,
          entriesForDate, applyActivityToDay, exportBundle, parseBundle, warpedTripModel,
-         tripDisplayName, renameTrip, editDayAltitudes, buildTrip, viewerTrips,
+         tripDisplayName, renameTrip, editDayAltitudes, buildTrip, viewerTrips, selectorTrips,
          currentTrips, startCurrentTrip, completeTrip, migrateTrips,
          normalizeTripKind } from './trips.js';
 import { parseActivityFile } from './importers.js';
@@ -474,8 +474,10 @@ function tripDays(tripId, kind) {
 
 function tripOptions(selectedId, { list = trips, empty = 'No trips yet', kind = false } = {}) {
   // No "(completed)" in titles — the date is sufficient (Mark, Dec 17).
+  // Simulations carry no label at all; only planned/current are tagged,
+  // to tell a planned original from its current copy where both show.
   return list.map(t => { const k = normalizeTripKind(t.kind);
-    return `<option value="${esc(t.id)}">${esc(tripDisplayName(t))}${kind && k !== 'completed' ? ` (${k})` : ''}</option>`; }).join('')
+    return `<option value="${esc(t.id)}">${esc(tripDisplayName(t))}${kind && (k === 'planned' || k === 'current') ? ` (${k})` : ''}</option>`; }).join('')
     || `<option value="">${esc(empty)}</option>`;
 }
 function mergedForTrip(trip) {
@@ -538,13 +540,13 @@ function renderViewer() {
   const viewable = viewerTrips(trips, currentTripId);
   if (!viewable.some(t => t.id === viewerTripId)) viewerTripId = viewable[0]?.id || null;
   $('#viewer-trip-select').innerHTML = tripOptions(viewerTripId,
-    { list: viewable, kind: true, empty: 'No planned or completed trips yet' });
+    { list: viewable, kind: true, empty: 'No trips yet' });
   $('#viewer-trip-select').value = viewerTripId || '';
   const trip = viewable.find(t => t.id === viewerTripId);
   const existing = currentTrips(trips).find(t => t.basedOnTripId === viewerTripId);
   $('#viewer-make-current').textContent = existing
     ? 'Open Current Trip copy' : 'Start as Current Trip (copy)';
-  $('#viewer-make-current').hidden = !trip;
+  $('#viewer-make-current').hidden = !trip || normalizeTripKind(trip.kind) === 'simulation';
   if ($('#viewer-trip-edit-row').hidden) $('#viewer-trip-title').value = trip?.name || '';
   if (!trip) return;
   const { merged, plannedModel, warpedModel } = mergedForTrip(trip);
@@ -583,7 +585,8 @@ function renderBuilder() {
     renderBuilder(); });
   const sel = $('#builder-trip-select');
   const prev = sel.value || viewerTripId || currentTripId;
-  sel.innerHTML = tripOptions(prev, { kind: true }); sel.value = trips.some(t => t.id === prev) ? prev : (trips[0]?.id || '');
+  const selectable = selectorTrips(trips);
+  sel.innerHTML = tripOptions(prev, { list: selectable, kind: true }); sel.value = selectable.some(t => t.id === prev) ? prev : (selectable[0]?.id || '');
   const kind = $('#builder-kind').value;
   const editDays = days.filter(d => d.tripId === sel.value && d.kind === kind)
     .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
@@ -820,6 +823,8 @@ function renderCheckins() {
     ciDrafts.delete(`${c.date}|${c.context}`);
     switchCheckin(c.date, c.context);
     $('#checkin-status').textContent = `Editing ${c.date} ${c.context} — save overwrites it.`;
+    // Recent check-ins live on Log; the form is on Current Trip.
+    setTab('current');
     const fold = $('#checkin-fold'); if (fold) fold.open = true;
     $('#checkin-card').scrollIntoView({ behavior: 'smooth' }); });
 }

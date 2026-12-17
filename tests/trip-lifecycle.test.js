@@ -15,8 +15,11 @@ test('naming: planned undated, current/completed dated', () => {
 test('seed audit: viewer planned/completed only, current separate copy', () => {
   const view = viewerTrips(seed.trips, 'south-america-2026-27');
   assert.ok(!view.some(t => t.id === 'south-america-2026-27'));
+  // Planned South America original is deduped out while its current
+  // copy exists; Colorado is a simulation, not planned.
   assert.deepEqual(view.map(t => t.kind),
-    ['planned','completed','completed','completed','planned','completed']);
+    ['completed','completed','completed','simulation','completed']);
+  assert.ok(!view.some(t => t.id === 'south-america-planned'));
   const done = Object.fromEntries(view.filter(t=>t.kind==='completed').map(t=>[t.id,t]));
   assert.equal(done.denali.name, 'Denali 2008-06-01');
   assert.equal(done['mexico-orizaba'].name, 'Mexico / Pico de Orizaba 2022-11-14');
@@ -26,8 +29,9 @@ test('seed audit: viewer planned/completed only, current separate copy', () => {
     assert.equal(t.plannedDays[0].date, t.startDate, t.id);
     assert.equal(t.plannedDays.at(-1).date, t.endDate, t.id);
   }
-  assert.equal(view.find(t=>t.id==='ca14ers').kind, 'planned');
-  assert.ok(view.filter(t=>t.kind==='planned')
+  assert.equal(view.find(t=>t.id==='ca14ers').kind, 'simulation');
+  assert.equal(view.find(t=>t.id==='ca14ers').name, 'Colorado 14ers');
+  assert.ok(view.filter(t=>t.kind==='planned' || t.kind==='simulation')
     .every(t => !/\b(19|20)\d{2}\b/.test(t.name)));
   const cur = currentTrips(seed.trips);
   assert.equal(cur.length, 1);
@@ -47,10 +51,10 @@ test('planned -> current copy -> completed flow, original untouched', () => {
   assert.equal(cur.basedOnTripId, 'p'); assert.match(cur.name, /Jan 2027/);
   assert.equal(days[0].tripId, cur.id); assert.notEqual(days[0].id, 'd1');
   assert.equal(pDays[0].tripId, 'p');
-  assert.equal(viewerTrips([planned, cur], cur.id).length, 1);
+  assert.equal(viewerTrips([planned, cur], cur.id).length, 0); // deduped
   const done = completeTrip(cur, days);
   assert.equal(done.kind, 'completed'); assert.equal(done.id, cur.id);
-  assert.equal(viewerTrips([planned, done], null).length, 2);
+  assert.equal(viewerTrips([planned, done], null).length, 1); // deduped
 });
 
 test('legacy current-planned migrates to planned original + current copy', () => {
@@ -86,7 +90,7 @@ test('app wiring: viewer excludes current, start copies, complete returns', () =
   assert.match(app, /startCurrentTrip\(source/);
   assert.match(app, /completeTrip\(trip/);
   assert.doesNotMatch(app, /currentTripId = viewerTripId/);
-  assert.match(html, /Planned trips \(no date\) and completed trips \(dated\)/);
+  assert.match(html, /<label>Trips<\/label>/);
   assert.match(html, /id="current-trip-complete"/);
 });
 
@@ -96,8 +100,10 @@ test('legacy planned seed profiles migrate to completed dated actuals', () => {
   const days = trips.map(t => ({ id: t.id+'-d1', tripId: t.id, kind: 'prior',
     dayIndex: 1, date: null, sleepFt: 5000 }));
   const m = migrateTrips(trips, days, null);
-  assert.equal(m.trips.length, 4);
-  assert.ok(m.trips.every(t => t.kind === 'completed' && / \d{4}-\d{2}-\d{2}$/.test(t.name)));
+  assert.equal(m.trips.length, 5);
+  assert.ok(m.trips.filter(t => t.id !== 'ca14ers')
+    .every(t => t.kind === 'completed' && / \d{4}-\d{2}-\d{2}$/.test(t.name)));
+  assert.equal(m.trips.find(t => t.id === 'ca14ers').kind, 'simulation');
   assert.equal(m.days.length, 4);
   assert.ok(m.days.every(d => d.date));
   const all = trips.map(t => m.trips.find(x=>x.id===t.id) || t);

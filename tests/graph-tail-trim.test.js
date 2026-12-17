@@ -42,11 +42,11 @@ test('viewer displayWindow trims tail; current trip window does not', () => {
 
 test('no "(completed)" in trip titles; date is sufficient', () => {
   const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
-  assert.ok(app.includes("k !== 'completed'"));
+  assert.ok(app.includes("k === 'planned' || k === 'current'"));
   assert.ok(!app.includes('(${normalizeTripKind(t.kind)})'));
 });
 
 test('sw version bumped', () => {
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /altitude-app-v93/);
+  assert.match(sw, /altitude-app-v94/);
 });

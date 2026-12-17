@@ -31,8 +31,12 @@
 // Current Trip (dated name, basedOnTripId) whose copy is updated day by
 // day with actuals; the planned original is never modified. Finishing
 // turns that copy into a Completed trip (dated name), back in the Viewer.
-// Current trips never appear in the Viewer. Pure functions; storage in
-// store.js, UI in app.js.
+// Current trips never appear in the Viewer, and neither does a planned
+// original once its current/completed copy exists — one visible entry
+// per trip, not planned + copy duplicates (Mark, Dec 17). The Colorado
+// 14ers entry is a simulation of summer weekend cycles, not a planned
+// trip, and carries no kind label in the UI. Pure functions; storage
+// in store.js, UI in app.js.
 // Day record: {id, tripId, kind:'planned'|'actual'|'prior', date:'YYYY-MM-DD'|null,
 //   dayIndex?, label (= campLabel, legacy), campLabel, highpointLabel,
  //   campLabelSource/highpointLabelSource: 'spreadsheet' (validated) |
@@ -70,6 +74,7 @@ export function normalizeTrip(raw) {
 export function normalizeTripKind(kind) {
   if (kind === 'current' || kind === 'current-planned') return 'current';
   if (kind === 'completed' || kind === 'complete' || kind === 'done') return 'completed';
+  if (kind === 'simulation') return 'simulation';
   return 'planned'; // planned, prior profiles, builder trips
 }
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -98,7 +103,16 @@ export function datedTripName(name, startDate, endDate) {
 }
 /** Viewer = fully planned (undated) + fully completed (dated). Never current. */
 export function viewerTrips(trips = [], currentTripId = null) {
-  return trips.filter(t => t.id !== currentTripId && normalizeTripKind(t.kind) !== 'current');
+  const copied = new Set(trips.map(t => t.basedOnTripId).filter(Boolean));
+  return trips.filter(t => t.id !== currentTripId
+    && normalizeTripKind(t.kind) !== 'current'
+    && !(normalizeTripKind(t.kind) === 'planned' && copied.has(t.id)));
+}
+/** Selector list across kinds with the same dedupe: a planned original
+ *  whose current/completed copy exists is not listed again. */
+export function selectorTrips(trips = []) {
+  const copied = new Set(trips.map(t => t.basedOnTripId).filter(Boolean));
+  return trips.filter(t => !(normalizeTripKind(t.kind) === 'planned' && copied.has(t.id)));
 }
 export function currentTrips(trips = []) {
   return trips.filter(t => normalizeTripKind(t.kind) === 'current');
@@ -142,6 +156,15 @@ export function migrateTrips(trips = [], days = [], currentTripId = null) {
   const outTrips = [], outDays = [];
   for (const t of trips) {
     const mine = days.filter(d => d.tripId === t.id);
+    if (t.id === 'ca14ers') {
+      // Summer weekend-cycle simulation, not planned; no labeling.
+      const name = plannedTripName(t.name)
+        .replace(/\s+repeated-weekend scenario$/i, '')
+        .replace(/\s+scenario$/i, '');
+      if (t.kind !== 'simulation' || t.name !== name)
+        outTrips.push(normalizeTrip({ ...t, kind: 'simulation', name }));
+      continue;
+    }
     const seedStart = COMPLETED_SEED_TRIPS[t.id];
     if (seedStart && normalizeTripKind(t.kind) !== 'current') {
       const name = `${plannedTripName(t.name)} ${seedStart}`;
@@ -175,7 +198,8 @@ export function migrateTrips(trips = [], days = [], currentTripId = null) {
       // actuals already carry the current id; no rewrite needed
     } else {
       const kind = normalizeTripKind(t.kind);
-      const name = kind === 'planned' ? plannedTripName(t.name)
+      const name = kind === 'planned' || kind === 'simulation'
+        ? plannedTripName(t.name)
         : datedTripName(t.name, t.startDate, t.endDate);
       if (kind !== t.kind || name !== t.name)
         outTrips.push(normalizeTrip({ ...t, kind, name }));
@@ -396,7 +420,7 @@ export function tripNameError(trips, name, excludeId = null) {
  *  @returns {Trip} renamed copy; throws informative error on duplicate */
 export function renameTrip(trip, edit = {}, allTrips = null) {
   const raw = edit.name?.trim().replace(/\s+/g, ' ') || trip.name;
-  const name = normalizeTripKind(trip.kind) === 'planned'
+  const name = ['planned', 'simulation'].includes(normalizeTripKind(trip.kind))
     ? plannedTripName(raw) : datedTripName(raw, trip.startDate, trip.endDate);
   if (allTrips) {
     const err = tripNameError(allTrips, name, trip.id);

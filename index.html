@@ -146,10 +146,10 @@ worst on everything. Sleep quality is morning-only.</p>
 <button type="button" id="sync-conflicts-apply">Apply choices</button>
 <button type="button" class="secondary" id="sync-conflicts-later">Keep mine</button>
 </dialog>
-<details class="collapsible" open><summary>Recent check-ins</summary><ul id="checkins"></ul></details></details></section>
+</details></section>
 
 <section class="card" data-tab-panel="viewer" hidden><h2>Trip Viewer</h2>
-<label>Planned trips (no date) and completed trips (dated)</label>
+<label>Trips</label>
 <div class="trip-picker"><select id="viewer-trip-select"></select><button type="button" id="viewer-trip-edit" class="secondary">Edit</button></div>
 <div id="viewer-trip-edit-row" hidden><label>Trip title</label><input id="viewer-trip-title">
 <button type="button" id="viewer-trip-rename" class="secondary">Save title</button>
@@ -246,6 +246,8 @@ worst on everything. Sleep quality is morning-only.</p>
 <label>Symptoms</label><input name="symptoms" placeholder="headache, nausea, cough, drainage…">
 <label>Notes</label><textarea name="notes" rows="2"></textarea>
 <button type="submit">Save entry</button></form></section>
+
+<section class="card" data-tab-panel="log" hidden><details class="collapsible" open><summary>Recent check-ins</summary><ul id="checkins"></ul></details></section>
 
 <section class="card" data-tab-panel="log" hidden><details class="collapsible" open><summary>Entries</summary><ul id="entries"></ul></details>
 </section>

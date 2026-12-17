@@ -32,4 +32,4 @@ test('Current Trip order: graphs, editable fields, check-in; each folds', () => 
   assert.match(app, /querySelectorAll\('\.graph-section, #graphs-fold'\)/);
 });
 
-test('sw version bumped', () => assert.ok(sw.includes('altitude-app-v93')));
+test('sw version bumped', () => assert.ok(sw.includes('altitude-app-v94')));
