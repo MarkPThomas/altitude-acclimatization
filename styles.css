@@ -1,10 +1,16 @@
 :root{color-scheme:light dark;--bg:#101418;--fg:#e8ecef;--mut:#9aa7b1;--acc:#27c;--warn:#c33;--card:#1a2129}
 @media(prefers-color-scheme:light){:root{--bg:#f6f8fa;--fg:#141a20;--mut:#5a6874;--card:#fff}}
-*{box-sizing:border-box}body{margin:0;font:16px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+/* Responsive text (Mark, Dec 17): fluid root size — ~14.4px on a 390px
+   phone (high-DPR, still readable), scaling up to the full 16px by
+   ~800px/laptop. Every rem-sized label/heading/legend follows, saving
+   phone space without shrinking tap targets (px min-heights unchanged). */
+html{font-size:clamp(14px,12.8px + .4vw,16px)}
+*{box-sizing:border-box}body{margin:0;font:1rem/1.45 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
 header,main{max-width:880px;margin:auto;padding:12px 16px}h1{font-size:1.35rem;margin:.2em 0}
 .card{background:var(--card);border-radius:12px;padding:14px;margin:12px 0}
 label{display:block;font-size:.85rem;color:var(--mut);margin:8px 0 2px}
-input,select,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #8886;background:transparent;color:inherit;font:inherit}
+/* Fields keep a 16px floor: below that, mobile Safari auto-zooms on focus. */
+input,select,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #8886;background:transparent;color:inherit;font:inherit;font-size:max(1rem,16px)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px 12px;align-items:end}
 /* Connect cards: titles top-aligned (Strava/Garmin columns differ in height;
    .grid bottom-align is for single-line form fields only) */

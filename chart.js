@@ -36,6 +36,20 @@ export function chartPad(W, opts = {}) {
   return { l: narrow ? 44 : 48, r: narrow ? 26 : 48, t: opts.t ?? 26,
     b: opts.showDateAxis === false ? 16 : 54, narrow, showRightAxis: !narrow };
 }
+/** Responsive canvas text (Mark, Dec 17): axis/date labels scale with
+ *  canvas width like the CSS root size — 10px on phone-width canvases,
+ *  11px at laptop width, linear between. Set once per draw entry point;
+ *  internal label code reads it via chartFont(). */
+export function chartFontSize(W) {
+  if (!Number.isFinite(W) || W >= NARROW_CHART_MAX_WIDTH) return 11;
+  if (W <= 430) return 10;
+  return Math.round((10 + (W - 430) / (NARROW_CHART_MAX_WIDTH - 430)) * 10) / 10;
+}
+let chartFontPx = 11;
+function setChartFontSize(W) { chartFontPx = chartFontSize(W); }
+function chartFont(bold = false) {
+  return `${bold ? 'bold ' : ''}${chartFontPx}px system-ui`;
+}
 /** Emphasis (Mark, Dec 15): SA/CA are the decision curves — thick, default
  *  on. AA_effective thin/faded, visible by default.
  *  SA = altitude you can sleep at; CA = altitude you can climb to. */
@@ -503,7 +517,7 @@ function smoothLine(ctx, vals, x, y, color, dash = [], width = 2, alpha = 1) {
 /** Legends at the top of the left + right vertical axes. */
 function drawAxisLegends(ctx, pad, W, opts = {}) {
   const { left, right } = axisLegends(opts);
-  ctx.font = 'bold 11px system-ui'; ctx.globalAlpha = 1;
+  ctx.font = chartFont(true); ctx.globalAlpha = 1;
   if (left) { ctx.fillStyle = '#9aa7b1'; ctx.fillText(left, 2, 12); }
   if (opts.rightLabel !== null && right) {
     ctx.fillStyle = opts.rightColor || '#2a7';
@@ -513,7 +527,7 @@ function drawAxisLegends(ctx, pad, W, opts = {}) {
       ? Math.max(pad.l, (pad.l + W - pad.r - tw) / 2) : W - tw - 2;
     ctx.fillText(right, rx, 12);
   }
-  ctx.font = '11px system-ui';
+  ctx.font = chartFont();
 }
 /** Vertical current-day line; its intersection with the day axis
  *  highlights that date (boxed label on the axis). */
@@ -545,7 +559,7 @@ function drawTodayLine(ctx, dates, x, pad, ih, opts = {}) {
   ctx.beginPath(); ctx.moveTo(x(i), pad.t); ctx.lineTo(x(i), pad.t + ih);
   ctx.stroke(); ctx.globalAlpha = 1;
   const label = `today ${today.slice(5)}`;
-  ctx.font = 'bold 11px system-ui';
+  ctx.font = chartFont(true);
   const tw = ctx.measureText(label).width;
   // Below the horizontal date labels (baseline +22), never over them.
   const iw = opts.plotWidth ?? 10000;
@@ -554,7 +568,7 @@ function drawTodayLine(ctx, dates, x, pad, ih, opts = {}) {
   ctx.fillRect(lx - 3, pad.t + ih + TODAY_LABEL.boxY, tw + 6, TODAY_LABEL.boxH);
   ctx.fillStyle = '#101418';
   ctx.fillText(label, lx, pad.t + ih + TODAY_LABEL.textBaseline);
-  ctx.font = '11px system-ui';
+  ctx.font = chartFont();
 }
 const todayIndexOf = (dates, opts = {}) =>
   dates.indexOf(opts.today || localToday());
@@ -632,7 +646,7 @@ function drawDayDivides(ctx, dates, x, pad, iw, ih, opts = {}) {
   const showDates = opts.showDateAxis !== false;
   const divides = dayDivides(dates, { plotWidth: iw, labelWidth: 34, today: opts.today || localToday() });
   const baseY = pad.t + ih;
-  ctx.font = '11px system-ui';
+  ctx.font = chartFont();
   for (const d of divides) {
     // Vertical day line and axis tick share the day-center x exactly.
     ctx.strokeStyle = '#888';
@@ -733,14 +747,14 @@ export function feelingRuns(points) {
  *    {feelingMode?: string, feelingCategories?: Record<string, boolean>}} [opts] */
 export function drawFeelingChart(canvas, merged, checkins, opts = {}) {
   const dpr = globalThis.devicePixelRatio || 1;
-  const W = canvas.clientWidth || 640, H = canvas.clientHeight || 180;
+  const W = canvas.clientWidth || 640, H = canvas.clientHeight || 180; setChartFontSize(W);
   canvas.width = W * dpr; canvas.height = H * dpr;
   const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
   const pad = chartPad(W, opts), iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
   const n = Math.max(merged.length, 2);
   const x = i => pad.l + iw * (n === 1 ? 0.5 : i / (n - 1));
   const y = v => pad.t + ih * (1 - (v - 1) / 4); // 1 bottom … 5 top
-  ctx.font = '11px system-ui';
+  ctx.font = chartFont();
   for (let v = 1; v <= 5; v++) {
     ctx.strokeStyle = '#8886'; ctx.beginPath();
     ctx.moveTo(pad.l, y(v)); ctx.lineTo(W - pad.r, y(v)); ctx.stroke();
@@ -823,13 +837,13 @@ function drawSelectionLine(ctx, x, pad, ih, selectedIndex, n, dates = [], pinned
   if (!showLabel) return; // date pill only on altitude; slider handle carries it
   const label = (pinned ? '📌 ' : '') + (dates[selectedIndex] ? String(dates[selectedIndex]).slice(5)
     : `Day ${selectedIndex + 1}`);
-  ctx.font = 'bold 11px system-ui';
+  ctx.font = chartFont(true);
   const tw = ctx.measureText(label).width, bw = tw + 14, bh = 18;
   const bx = Math.min(Math.max(sx - bw / 2, pad.l - 20), pad.l + 10000);
   ctx.fillStyle = '#fff';
   ctx.beginPath(); ctx.roundRect(bx, pad.t - 26, bw, bh, 9); ctx.fill();
   ctx.fillStyle = '#101418'; ctx.fillText(label, bx + 7, pad.t - 13);
-  ctx.font = '11px system-ui';
+  ctx.font = chartFont();
 }
 
 
@@ -1206,7 +1220,7 @@ export function panelTooltip(panel, day, ctx = {}) {
  *  own baseline (amber +4, red >=+8), baseline dashed. Same day axis. */
 export function drawStrainChart(canvas, merged, entries, opts = {}) {
   const dpr = globalThis.devicePixelRatio || 1;
-  const W = canvas.clientWidth || 640, H = canvas.clientHeight || 110;
+  const W = canvas.clientWidth || 640, H = canvas.clientHeight || 110; setChartFontSize(W);
   canvas.width = W * dpr; canvas.height = H * dpr;
   const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
   const pad = chartPad(W, opts);
@@ -1216,7 +1230,7 @@ export function drawStrainChart(canvas, merged, entries, opts = {}) {
   const dates = merged.map(r => r.date ?? null);
   const { points, baseline, range } = strainSeries(opts.checkins || [], entries, dates);
   const y = v => pad.t + ih * (1 - (v - range.min) / (range.max - range.min));
-  ctx.font = '11px system-ui';
+  ctx.font = chartFont();
   for (let i = 0; i <= 2; i++) {
     const v = range.min + (range.max - range.min) * i / 2;
     ctx.strokeStyle = '#8886'; ctx.beginPath();
@@ -1225,11 +1239,11 @@ export function drawStrainChart(canvas, merged, entries, opts = {}) {
     if (pad.showRightAxis)
       ctx.fillText(String(Math.round(v)), W - pad.r + 8, y(v) + 3); // right-side RHR scale
   }
-  ctx.font = 'bold 11px system-ui'; ctx.fillStyle = '#e80';
+  ctx.font = chartFont(true); ctx.fillStyle = '#e80';
   ctx.fillText(`Resting HR bpm${baseline != null ? ` · baseline ${Math.round(baseline)}` : ''}`, pad.l, 14);
   if (pad.showRightAxis) { const t = '● RHR bpm'; // right scale title, right-justified to its values
     ctx.fillText(t, W - pad.r + 8 + ctx.measureText('65').width - ctx.measureText(t).width, 14); }
-  ctx.font = '11px system-ui';
+  ctx.font = chartFont();
   drawDayDivides(ctx, dates, x, pad, iw, ih, opts);
   drawTodayLine(ctx, dates, x, pad, ih, { ...opts, plotWidth: iw });
   if (baseline != null) {
@@ -1270,7 +1284,7 @@ export function drawStrainChart(canvas, merged, entries, opts = {}) {
  *  opts: {checkins, showSpo2=true, showWatch=true, selectedIndex, today} */
 export function drawSpo2Chart(canvas, merged, entries, opts = {}) {
   const dpr = globalThis.devicePixelRatio || 1;
-  const W = canvas.clientWidth || 640, H = canvas.clientHeight || 210;
+  const W = canvas.clientWidth || 640, H = canvas.clientHeight || 210; setChartFontSize(W);
   canvas.width = W * dpr; canvas.height = H * dpr;
   const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
   const pad = chartPad(W, opts);
@@ -1285,7 +1299,7 @@ export function drawSpo2Chart(canvas, merged, entries, opts = {}) {
   const showSpo2 = opts.showSpo2 !== false, showWatch = opts.showWatch !== false;
   const y = v => pad.t + ih * (1 - (v - range.min) / (range.max - range.min));
   const yHrv = v => pad.t + ih * (1 - (v - hrvRange.min) / (hrvRange.max - hrvRange.min));
-  ctx.font = '11px system-ui';
+  ctx.font = chartFont();
   for (const v of range.ticks) {
     ctx.strokeStyle = '#8886'; ctx.beginPath();
     ctx.moveTo(pad.l, y(v)); ctx.lineTo(W - pad.r, y(v)); ctx.stroke();
@@ -1295,7 +1309,7 @@ export function drawSpo2Chart(canvas, merged, entries, opts = {}) {
     const vv = hrvRange.min + (hrvRange.max - hrvRange.min) * i / 4;
     ctx.fillStyle = '#cbd5e1'; ctx.fillText(String(Math.round(vv)), W - pad.r + 8, yHrv(vv) + 3);
   }
-  ctx.font = 'bold 11px system-ui';
+  ctx.font = chartFont(true);
   if (showSpo2) { ctx.fillStyle = '#e8ecef';
     ctx.fillText(`● SpO2 % (${range.min}–100)`, pad.l, 14); }
   if (showWatch) { ctx.fillStyle = '#cbd5e1';
@@ -1306,7 +1320,7 @@ export function drawSpo2Chart(canvas, merged, entries, opts = {}) {
       + Math.max(...[0,1,2,3,4].map(i => ctx.measureText(String(Math.round(
         hrvRange.min + (hrvRange.max - hrvRange.min) * i / 4))).width));
     ctx.fillText(hrvTitle, valuesRight - ctx.measureText(hrvTitle).width, 14); }
-  ctx.font = '11px system-ui';
+  ctx.font = chartFont();
   drawDayDivides(ctx, dates, x, pad, iw, ih, opts);
   drawTodayLine(ctx, dates, x, pad, ih, { ...opts, plotWidth: iw });
   const geom = [];
@@ -1374,7 +1388,7 @@ export function drawChart(canvas, modelRows, entries, opts = {}) {
   const layers = layersFromOpts(opts);
   const overlay = opts.tripOverlay?.merged?.length ? opts.tripOverlay : null;
   const dpr = globalThis.devicePixelRatio || 1;
-  const W = canvas.clientWidth || 640, H = canvas.clientHeight || 320;
+  const W = canvas.clientWidth || 640, H = canvas.clientHeight || 320; setChartFontSize(W);
   canvas.width = W * dpr; canvas.height = H * dpr;
   const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
   const pad = chartPad(W, { ...opts, t: 30 }), iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
@@ -1399,7 +1413,7 @@ export function drawChart(canvas, modelRows, entries, opts = {}) {
   const { min: lo, max: hi } = altitudeAxisRange(alts);
   const x = i => pad.l + iw * (n === 1 ? 0.5 : i / (n - 1));
   const y = v => pad.t + ih * (1 - (v - lo) / (hi - lo));
-  ctx.font = '11px system-ui'; ctx.strokeStyle = '#8886'; ctx.fillStyle = '#888';
+  ctx.font = chartFont(); ctx.strokeStyle = '#8886'; ctx.fillStyle = '#888';
   for (let i = 0; i <= 4; i++) { const v = lo + (hi - lo) * i / 4, yy = y(v);
     ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(W - pad.r, yy); ctx.stroke();
     ctx.fillText(formatAltitudeAxisFt(v, opts.units), 6, yy + 3); }
@@ -1496,7 +1510,7 @@ export function drawTripChart(canvas, merged, plannedModel, mergedModel, entries
   const layers = layersFromOpts(opts);
   const show = { showSA: layers.sa, showCA: layers.ca, showAA: layers.aa, showSpo2: layers.spo2, showSymptoms: layers.symptoms };
   const dpr = globalThis.devicePixelRatio || 1;
-  const W = canvas.clientWidth || 640, H = canvas.clientHeight || 320;
+  const W = canvas.clientWidth || 640, H = canvas.clientHeight || 320; setChartFontSize(W);
   canvas.width = W * dpr; canvas.height = H * dpr;
   const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
   const pad = chartPad(W, { ...opts, t: 30 }), iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
@@ -1509,7 +1523,7 @@ export function drawTripChart(canvas, merged, plannedModel, mergedModel, entries
   const { min: lo, max: hi } = altitudeAxisRange(alts);
   const x = i => pad.l + iw * (n === 1 ? 0.5 : i / (n - 1));
   const y = v => pad.t + ih * (1 - (v - lo) / (hi - lo));
-  ctx.font = '11px system-ui'; ctx.strokeStyle = '#8886'; ctx.fillStyle = '#888';
+  ctx.font = chartFont(); ctx.strokeStyle = '#8886'; ctx.fillStyle = '#888';
   for (let i = 0; i <= 4; i++) { const v = lo + (hi - lo) * i / 4, yy = y(v);
     ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(W - pad.r, yy); ctx.stroke();
     ctx.fillText(formatAltitudeAxisFt(v, opts.units), 6, yy + 3);
