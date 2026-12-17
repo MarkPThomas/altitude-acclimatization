@@ -16,6 +16,7 @@ import { normalizeTrip, normalizeDay, mergePlannedActual, modelForDays,
 import { parseActivityFile } from './importers.js';
 import { seedActualsToApply } from './seed-actuals.js';
 import { seedGarminToApply } from './seed-garmin.js';
+import { seedSpo2ToApply } from './seed-spo2.js';
 import { detectBarometer, readBarometerOnce, readGpsAltitude,
          pressureToAltitudeM } from './altimeter.js';
 import { normalizeUnitSystem, toggleUnitSystem, unitLabels, formatAltitudeFt,
@@ -974,7 +975,21 @@ if ('serviceWorker' in navigator) {
   syncPromptInputs(); applyUnitsUI();
   $('#checkin-date').value = localDateStr();
   await refresh();
-  if (!entries.length) { try { await loadSeed(); } catch { render(); } }
+  // SpO2 seed merge on EVERY load (Mark Dec 17): seed-data.json grows as
+  // Wombie logs readings; loading only into an empty DB stranded Dec
+  // 15-17 readings. Missing/changed seed rows apply; manual edits and
+  // post-apply deletions (appliedIds tombstone) are preserved.
+  try {
+    const seed = await (await fetch('seed-data.json')).json();
+    const rec = (await store.settings.all()).find(x => x.id === 'spo2-seed');
+    const appliedIds = rec?.appliedIds || [];
+    const toApply = seedSpo2ToApply(seed, entries, appliedIds);
+    for (const e of toApply) await store.entries.put(normalizeEntry(e));
+    const allIds = [...new Set([...appliedIds, ...seed.map(e => e.id)])];
+    if (toApply.length || allIds.length !== appliedIds.length)
+      await store.settings.put({ id: 'spo2-seed', appliedIds: allIds });
+    if (toApply.length) await refresh();
+  } catch { if (!entries.length) render(); }
   if (!trips.length) { try { await loadTripSeed(); } catch { /* offline seed unavailable */ } }
   // SF final day seed fix: workbook sleep 0 / max 8000 was cabin altitude;
   // home is ~50/50, cabin excluded (as Dec 11). Only the stale seed row.
@@ -995,7 +1010,7 @@ if ('serviceWorker' in navigator) {
   } catch { /* seed backfill is best-effort */ }
   // Garmin Dec 10-16 seed (idempotent; manual Garmin values win).
   try {
-    const gApply = seedGarminToApply(checkins);
+    const gApply = seedGarminToApply(await store.checkins.all());
     if (gApply.length) {
       for (const c of gApply) await store.checkins.put(normalizeCheckin(c));
       await refresh();
