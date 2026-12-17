@@ -129,6 +129,9 @@ test('feeling: blank when empty, gaps discontinuous', async () => {
 test('per-panel accordion legends with descriptions + checkboxes', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(!html.includes('id="layer-toggles"'));
+  assert.ok(!html.includes('legend / layers'));
+  for (const name of ['1 - Altitudes legend','2 - SpO2 + HRV legend','3 - Resting-HR strain legend','4 - Feeling legend'])
+    assert.ok(html.includes(`<summary>${name}</summary>`), name);
   for (const panel of ['altitude', 'spo2-hrv', 'strain', 'feeling']) {
     assert.match(html, new RegExp(`<details class="panel-legend" data-panel-legend="${panel}"><summary>`));
   }
@@ -146,4 +149,15 @@ test('per-panel accordion legends with descriptions + checkboxes', () => {
   assert.ok(html.includes('--c:#f59e0b') && html.includes('--c:#ef4444')); // amber/red samples
   const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
   assert.match(css, /\.panel-legend summary\{[^}]*min-height:44px/);
+});
+
+test('feeling legend categories exact labels/order with swatches+checkboxes', async () => {
+  const { FEELING_CATEGORIES } = await import('../chart.js');
+  assert.deepEqual(FEELING_CATEGORIES.map(c => c.label),
+    ['Headache','Nausea/appetite','Dizziness','Fatigue','Sleep quality',
+     'Breathlessness at rest','Cough','Mood/overall','Exertion']);
+  assert.ok(FEELING_CATEGORIES.every(c => /^#[0-9a-f]{6}$/i.test(c.color)));
+  const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  assert.match(app, /data-feeling-cat/);
+  assert.match(app, /data-feeling-swatch/);
 });

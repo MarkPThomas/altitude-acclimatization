@@ -76,7 +76,7 @@ same times.</p>
 <p class="panel-head"><strong>1 - Altitudes</strong></p>
 <div class="chart-wrap"><canvas id="trip-chart" tabindex="0" aria-label="Altitude panel. Hover anywhere to snap to a day; click to pin or unpin; arrow keys move between days."></canvas>
 <div class="node-tooltip" id="trip-tooltip" role="tooltip" hidden></div></div>
-<details class="panel-legend" data-panel-legend="altitude"><summary>1 - Altitudes legend / layers</summary><div class="legend-grid">
+<details class="panel-legend" data-panel-legend="altitude"><summary>1 - Altitudes legend</summary><div class="legend-grid">
 <label><input type="checkbox" data-layer="sa" checked style="width:auto"> <span class="legend-swatch" data-swatch="sa" style="--sw:#1fae6b;--sww:3.5px" aria-hidden="true"></span><span><strong>SA — can sleep at</strong></span></label>
 <label><input type="checkbox" data-layer="ca" checked style="width:auto"> <span class="legend-swatch" data-swatch="ca" style="--sw:#8b3dff;--sww:3.5px" aria-hidden="true"></span><span><strong>CA — can climb to</strong></span></label>
 <label><input type="checkbox" data-layer="sleep" checked style="width:auto"> <span class="legend-swatch" data-swatch="sleep" style="--sw:#1fae6b;--sww:1.5px" aria-hidden="true"></span><span class="legend-samples" aria-hidden="true"><span class="sample filled-circle" style="--c:#1fae6b"></span><span class="sample half-circle" style="--c:#1fae6b"></span><span class="sample hollow-circle" style="--c:#1fae6b"></span></span> <span><strong>Sleep</strong> <span class="mut">recorded / assumed / planned</span></span></label>
@@ -89,7 +89,7 @@ same times.</p>
 <div class="chart-wrap"><canvas id="spo2-chart" class="subplot" tabindex="0" aria-label="SpO2 and HRV panel, aligned day axis. Hover anywhere to snap to a day; click to pin or unpin."></canvas>
 <div class="node-tooltip" id="spo2-tooltip" role="tooltip" hidden></div></div>
 </div>
-<details class="panel-legend" data-panel-legend="spo2-hrv"><summary>2 - SpO2 + HRV legend / layers</summary><div class="legend-grid">
+<details class="panel-legend" data-panel-legend="spo2-hrv"><summary>2 - SpO2 + HRV legend</summary><div class="legend-grid">
 <label><input type="checkbox" data-layer="spo2" checked style="width:auto"> <span class="sample orb" data-swatch="spo2" aria-hidden="true"></span><span><strong>SpO2 %</strong> <span class="mut">solid orbs, color = time of day</span><br><span class="sample filled-circle" style="--c:#34d399"></span> morning &nbsp;<span class="sample filled-circle" style="--c:#38bdf8"></span> midday &nbsp;<span class="sample filled-circle" style="--c:#a78bfa"></span> evening &nbsp;<span class="sample x-mark" style="--c:#c33"></span> PI &lt; 3% suspect</span></label>
 <label><input type="checkbox" data-layer="watch" checked style="width:auto"> <span class="legend-swatch" data-swatch="watch" style="--sw:#e8b13a;--sww:2px" aria-hidden="true"></span><span class="legend-samples" aria-hidden="true"><span class="sample filled-diamond" style="--c:#e8b13a"></span><span class="sample filled-diamond" style="--c:#f59e0b"></span><span class="sample filled-diamond" style="--c:#ef4444"></span></span> <span><strong>◆ HRV ms</strong> <span class="mut">normal / +4 / +8 RHR</span></span></label>
 </div></details>
@@ -98,7 +98,7 @@ same times.</p>
 <div class="chart-wrap"><canvas id="strain-chart" class="subplot thin" tabindex="0" aria-label="Resting heart rate strain panel, aligned day axis. Hover anywhere to snap to a day; click to pin or unpin."></canvas>
 <div class="node-tooltip" id="strain-tooltip" role="tooltip" hidden></div></div>
 </div>
-<details class="panel-legend" data-panel-legend="strain"><summary>3 - Resting-HR strain legend / layers</summary><div class="legend-grid">
+<details class="panel-legend" data-panel-legend="strain"><summary>3 - Resting-HR strain legend</summary><div class="legend-grid">
 <label><input type="checkbox" data-layer="watch" checked style="width:auto"> <span class="legend-swatch" data-swatch="watch" style="--sw:#e8b13a;--sww:2px" aria-hidden="true"></span><span class="legend-samples" aria-hidden="true"><span class="sample filled-circle" style="--c:#e8b13a"></span><span class="sample filled-circle" style="--c:#f59e0b"></span><span class="sample filled-circle" style="--c:#ef4444"></span><span class="legend-swatch dashed" style="--sw:#888;--sww:2px"></span></span> <span><strong>Resting HR bpm</strong> <span class="mut">normal / +4 / +8 / baseline</span></span></label>
 </div></details>
 <div id="feeling-subplot">
@@ -106,7 +106,7 @@ same times.</p>
 <div class="chart-wrap"><canvas id="feeling-chart" class="subplot" tabindex="0" aria-label="Feeling panel, aligned day axis, 1 to 5 rating. Hover anywhere to snap to a day; click to pin or unpin."></canvas>
 <div class="node-tooltip" id="feeling-tooltip" role="tooltip" hidden></div></div>
 </div>
-<details class="panel-legend" data-panel-legend="feeling"><summary>4 - Feeling legend / layers</summary><div class="legend-grid">
+<details class="panel-legend" data-panel-legend="feeling"><summary>4 - Feeling legend</summary><div class="legend-grid">
 <label><input type="checkbox" data-layer="symptoms" checked style="width:auto"> <span class="legend-swatch area" data-swatch="symptoms" style="--sw:#ff6b6b;--sww:2px" aria-hidden="true"></span><span><strong>Feeling</strong> <span class="mut">1 best → 5 worst; gaps = missed</span></span></label>
 </div><div role="group" aria-label="Feeling display mode">
 <label><input type="radio" name="feeling-mode" value="stacked" checked style="width:auto"> Stacked areas — <span class="mut">bands per category, top ≈ composite</span></label>
@@ -138,7 +138,7 @@ same times.</p>
 <button id="viewer-make-current" class="secondary">Use as Current Trip plan</button>
 <div class="chart-wrap"><canvas id="viewer-chart" tabindex="0" aria-label="Trip viewer chart. Hover or tap a day node to query it."></canvas>
 <div class="node-tooltip" id="viewer-tooltip" role="tooltip" hidden></div></div>
-<div class="layer-toggles-clone" role="group" aria-label="Chart layers (same control)"></div>
+<div class="layer-toggles-clone" role="group" aria-label="Altitudes legend (same control)"></div>
 </section>
 
 <section class="card" data-tab-panel="builder" hidden><h2>Trip Builder</h2>

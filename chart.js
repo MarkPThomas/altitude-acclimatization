@@ -576,13 +576,13 @@ function drawDayDivides(ctx, dates, x, pad, iw, ih, opts = {}) {
  *  Points are per check-in, offset within the day (morning/midday/evening). */
 export const FEELING_CATEGORIES = [
   { key: 'headache', label: 'Headache', color: '#e6194b' },
-  { key: 'nausea', label: 'Nausea / appetite', color: '#f58231' },
+  { key: 'nausea', label: 'Nausea/appetite', color: '#f58231' },
   { key: 'dizziness', label: 'Dizziness', color: '#ffe119' },
   { key: 'fatigue', label: 'Fatigue', color: '#3cb44b' },
   { key: 'sleepQuality', label: 'Sleep quality', color: '#4363d8' },
-  { key: 'breathlessness', label: 'Breathlessness', color: '#911eb4' },
+  { key: 'breathlessness', label: 'Breathlessness at rest', color: '#911eb4' },
   { key: 'cough', label: 'Cough', color: '#42d4f4' },
-  { key: 'mood', label: 'Mood / overall', color: '#f032e6' },
+  { key: 'mood', label: 'Mood/overall', color: '#f032e6' },
   { key: 'exertion', label: 'Exertion', color: '#a9a9a9' },
 ];
 export const FEELING_CONTEXT_OFFSET = { morning: -0.25, midday: 0, evening: 0.25 };
@@ -654,6 +654,7 @@ export function drawFeelingChart(canvas, merged, checkins, opts = {}) {
     ctx.strokeStyle = '#8886'; ctx.beginPath();
     ctx.moveTo(pad.l, y(v)); ctx.lineTo(W - pad.r, y(v)); ctx.stroke();
     ctx.fillStyle = '#888'; ctx.fillText(String(v), pad.l - 16, y(v) + 3);
+    ctx.fillText(String(v), W - pad.r + 8, y(v) + 3); // right-side scale
   }
   // No Altitude label here (Mark Dec 17): this panel's axis is feeling.
   drawAxisLegends(ctx, pad, W, { leftLabel: 'feeling 1–5',
@@ -1053,9 +1054,12 @@ export function drawStrainChart(canvas, merged, entries, opts = {}) {
     ctx.strokeStyle = '#8886'; ctx.beginPath();
     ctx.moveTo(pad.l, y(v)); ctx.lineTo(W - pad.r, y(v)); ctx.stroke();
     ctx.fillStyle = '#e80'; ctx.fillText(String(Math.round(v)), pad.l - 30, y(v) + 3);
+    ctx.fillText(String(Math.round(v)), W - pad.r + 8, y(v) + 3); // right-side RHR scale
   }
   ctx.font = 'bold 11px system-ui'; ctx.fillStyle = '#e80';
   ctx.fillText(`Resting HR bpm${baseline != null ? ` · baseline ${Math.round(baseline)}` : ''}`, pad.l, 14);
+  { const t = '● RHR bpm'; // right scale title, right-justified to its values
+    ctx.fillText(t, W - pad.r + 8 + ctx.measureText('65').width - ctx.measureText(t).width, 14); }
   ctx.font = '11px system-ui';
   drawDayDivides(ctx, dates, x, pad, iw, ih, opts);
   drawTodayLine(ctx, dates, x, pad, ih, { ...opts, plotWidth: iw });
@@ -1335,7 +1339,8 @@ export function drawTripChart(canvas, merged, plannedModel, mergedModel, entries
   ctx.font = '11px system-ui'; ctx.strokeStyle = '#8886'; ctx.fillStyle = '#888';
   for (let i = 0; i <= 4; i++) { const v = lo + (hi - lo) * i / 4, yy = y(v);
     ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(W - pad.r, yy); ctx.stroke();
-    ctx.fillText(formatAltitudeAxisFt(v, opts.units), 6, yy + 3); }
+    ctx.fillText(formatAltitudeAxisFt(v, opts.units), 6, yy + 3);
+    ctx.fillText(formatAltitudeAxisFt(v, opts.units), W - pad.r + 8, yy + 3); }
   drawAxisLegends(ctx, pad, W, { ...opts, rightLabel: null });
   canvas._chartGeom = { pad, iw, n, dates: merged.map(r => r.date ?? null) };
   drawDayDivides(ctx, merged.map(r => r.date ?? null), x, pad, iw, ih, opts);

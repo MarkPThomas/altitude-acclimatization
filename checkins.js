@@ -43,7 +43,7 @@ export const DEFAULT_PROMPT_TIMES = { morning: '07:30', midday: '13:00', evening
 export const CHECKIN_ITEMS = [
   { key: 'headache', label: 'Headache',
     scale: ['none', 'mild', 'moderate', 'bad', 'severe'] },
-  { key: 'nausea', label: 'Nausea / appetite',
+  { key: 'nausea', label: 'Nausea/appetite',
     scale: ['none, appetite good', 'slight / appetite a bit off',
             'nauseous or poor appetite', 'very nauseous, hard to eat',
             'vomiting / cannot eat'] },
@@ -60,7 +60,7 @@ export const CHECKIN_ITEMS = [
             'hard to catch breath', 'gasping at rest'] },
   { key: 'cough', label: 'Cough',
     scale: ['none', 'occasional', 'frequent', 'persistent', 'constant'] },
-  { key: 'mood', label: 'Mood / overall',
+  { key: 'mood', label: 'Mood/overall',
     scale: ['great', 'good', 'okay', 'low / rough', 'awful'] },
   { key: 'exertion', label: 'Exertion today', contexts: ['evening'],
     inComposite: false,
