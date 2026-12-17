@@ -31,4 +31,4 @@ test('file dialogs open from buttons only, never label text/space', () => {
   assert.ok(app.includes("querySelectorAll('[data-file-for]')"));
 });
 
-test('sw version bumped', () => assert.ok(sw.includes('altitude-app-v111')));
+test('sw version bumped', () => assert.ok(sw.includes('altitude-app-v112')));

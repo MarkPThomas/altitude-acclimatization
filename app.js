@@ -8,7 +8,7 @@ syncEngine.init().catch(() => {});
 import { drawChart, drawTripChart, drawFeelingChart, drawSpo2Chart,
          drawStrainChart, panelTooltip, limitTooltip,
          normalizeLayers, FEELING_CATEGORIES, displayWindow, daySliderX, clampDateRange, panDateRange,
-         indexAtSliderX, tooltipLeft, tooltipTop } from './chart.js';
+         indexAtSliderX, tooltipLeft, tooltipTop, tooltipFlag } from './chart.js';
 import { normalizeTrip, normalizeDay, mergePlannedActual, modelForDays,
          entriesForDate, applyActivityToDay, exportBundle, parseBundle, warpedTripModel,
          tripDisplayName, renameTrip, editDayAltitudes, buildTrip, viewerTrips, selectorTrips,
@@ -362,6 +362,30 @@ function panelDetail(panel, idx) {
     dates: lastMerged.map(d => d.date ?? null),
     altitudeDetail: ($('#trip-chart')._dayDetails || [])[idx] });
 }
+// Shared tooltip placement (Mark, Dec 17): wide screens keep the
+// floating box beside the slice (flip left at the right edge);
+// phone widths (<=640px panel) switch to the compact flag pinned
+// to the panel edge away from the finger, pointer on the slice.
+function placeTooltip(tooltip, canvas, anchorX, clientY) {
+  const r = canvas.getBoundingClientRect();
+  const mobile = r.width <= 640;
+  tooltip.classList.toggle('flag', mobile);
+  if (mobile) {
+    const f = tooltipFlag(anchorX, clientY - r.top,
+      tooltip.offsetWidth, tooltip.offsetHeight,
+      r.width, canvas.clientHeight);
+    tooltip.dataset.side = f.side;
+    tooltip.style.setProperty('--pole-x', f.poleX + 'px');
+    tooltip.style.left = f.left + 'px';
+    tooltip.style.top = f.top + 'px';
+    return;
+  }
+  delete tooltip.dataset.side;
+  tooltip.style.left = tooltipLeft(anchorX, tooltip.offsetWidth,
+    r.width) + 'px';
+  tooltip.style.top = tooltipTop(clientY - r.top,
+    tooltip.offsetHeight, canvas.clientHeight) + 'px';
+}
 function showPanelTooltip(tooltip, canvas, panel, idx, clientX, clientY, geomKey) {
   const d = panelDetail(panel, idx); if (!d) { tooltip.hidden = true; return; }
   const r = canvas.getBoundingClientRect();
@@ -373,10 +397,7 @@ function showPanelTooltip(tooltip, canvas, panel, idx, clientX, clientY, geomKey
   const g = geomKey && canvas[geomKey];
   const anchorX = g ? daySliderX(idx, g.n, g.pad.l, g.iw)
     : clientX - r.left;
-  tooltip.style.left = tooltipLeft(anchorX, tooltip.offsetWidth,
-    r.width) + 'px';
-  tooltip.style.top = tooltipTop(clientY - r.top,
-    tooltip.offsetHeight, canvas.clientHeight) + 'px';
+  placeTooltip(tooltip, canvas, anchorX, clientY);
 }
 function hideTooltipsExcept(keep) {
   document.querySelectorAll('.node-tooltip').forEach(t => {
@@ -517,10 +538,7 @@ function attachNodeQuery(canvas, tooltip) {
     const g = canvas._chartGeom;
     const anchorX = g ? daySliderX(idx, g.n, g.pad.l, g.iw)
       : ev.clientX - r.left;
-    tooltip.style.left = tooltipLeft(anchorX, tooltip.offsetWidth,
-      r.width) + 'px';
-    tooltip.style.top = tooltipTop(ev.clientY - r.top,
-      tooltip.offsetHeight, canvas.clientHeight) + 'px';
+    placeTooltip(tooltip, canvas, anchorX, ev.clientY);
   };
   // Hover slice must REDRAW like Current Trip (Mark, Dec 17): the old
   // handler only moved the tooltip, so no slice line/node highlight

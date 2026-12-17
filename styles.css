@@ -77,6 +77,18 @@ li{margin:8px 0}.legend span{margin-right:14px;font-size:.9rem}
  box-shadow:0 6px 24px #0006;backdrop-filter:blur(1.5px);
  -webkit-backdrop-filter:blur(1.5px);
  text-shadow:0 0 4px var(--card),0 0 4px var(--card),0 1px 2px var(--card)}
+/* Mobile flag (Mark, Dec 17): compact, pinned to the panel edge
+   away from the finger, flying off the slice pole — the pointer
+   triangle at --pole-x aims back at the slice line. */
+.node-tooltip.flag{max-width:min(250px,68%);padding:6px 8px;
+ font-size:.78rem;line-height:1.25;border-radius:8px}
+.node-tooltip.flag .tt-title{margin-bottom:2px}
+.node-tooltip.flag div{margin:1px 0}
+.node-tooltip.flag::after{content:"";position:absolute;
+ left:var(--pole-x,50%);transform:translateX(-50%);
+ border:6px solid transparent;pointer-events:none}
+.node-tooltip.flag[data-side="top"]::after{top:100%;border-top-color:#888a;border-bottom:0}
+.node-tooltip.flag[data-side="bottom"]::after{bottom:100%;border-bottom-color:#888a;border-top:0}
 .node-tooltip .tt-title{font-weight:700;margin-bottom:4px}
 .node-tooltip .tt-swatch{display:inline-block;vertical-align:-2px;margin-right:5px}
 .node-tooltip div{margin:2px 0}

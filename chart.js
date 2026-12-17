@@ -1123,6 +1123,28 @@ export function tooltipTop(anchorY, tipHeight, height, gap = 20) {
   return Math.max(0, Math.min(
     (height - anchorY) >= anchorY ? below : above, maxTop));
 }
+/** Mobile tooltip flag (Mark, Dec 17): on phone widths the floating
+ *  box covers most of the graph even translucent. Instead it flies
+ *  as a compact flag off the slice "pole": pinned to the panel's
+ *  top edge when the finger/cursor is in the lower half, bottom
+ *  edge when in the upper half — the edge away from where he's
+ *  touching/looking, so the slice and most of the panel stay
+ *  visible. Horizontally the flag extends away from the pole
+ *  (right when the slice is left-of-center, left when right),
+ *  clamped inside the panel; poleX is where the flag's pointer
+ *  triangle sits so it still points at the slice line. */
+export function tooltipFlag(anchorX, anchorY, tipWidth, tipHeight,
+  width, height, edge = 6) {
+  const side = anchorY > height / 2 ? 'top' : 'bottom';
+  const top = side === 'top' ? edge
+    : Math.max(edge, height - tipHeight - edge);
+  const rawLeft = anchorX <= width / 2 ? anchorX : anchorX - tipWidth;
+  const left = Math.max(4, Math.min(rawLeft,
+    Math.max(4, width - tipWidth - 4)));
+  const poleX = Math.max(10, Math.min(anchorX - left,
+    Math.max(10, tipWidth - 10)));
+  return { left, top, side, poleX };
+}
 /** Resting-HR baseline = median of recorded RHR in range (own baseline,
  *  not population). Strain: amber at +4 bpm, red at >= +8 (gDoc). */
 export function rhrBaseline(points) {

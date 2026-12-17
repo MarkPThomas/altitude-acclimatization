@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { tooltipLeft, tooltipTop } from '../chart.js';
+import { tooltipLeft, tooltipTop, tooltipFlag } from '../chart.js';
 
 const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
@@ -37,12 +37,14 @@ test('tooltip flips below cursor when top lacks room', () => {
 });
 
 test('both chart paths anchor to slice and flip (no right-edge clamp)', () => {
+  // Shared placeTooltip: wide = floating flip box, phone = flag.
   assert.match(app, /tooltipLeft\(anchorX, tooltip\.offsetWidth/);
-  assert.equal((app.match(/tooltipLeft\(anchorX/g) || []).length, 2);
-  assert.equal((app.match(/tooltipTop\(/g) || []).length, 2);
+  assert.equal((app.match(/^\s+placeTooltip\(tooltip, canvas, anchorX/gm) || []).length, 2);
+  assert.match(app, /r\.width <= 640/);
+  assert.match(app, /tooltipFlag\(anchorX, clientY - r\.top/);
   assert.doesNotMatch(app,
     /clientX - r\.left \+ 14,\s*\n?\s*r\.width - tooltip\.offsetWidth/);
-  assert.match(sw, /altitude-app-v111/);
+  assert.match(sw, /altitude-app-v112/);
 });
 
 test('tooltip background translucent, text haloed readable', () => {
@@ -51,4 +53,42 @@ test('tooltip background translucent, text haloed readable', () => {
   assert.doesNotMatch(css, /\.node-tooltip\{[^}]*background:var\(--card\);/);
   assert.match(css, /\.node-tooltip\{[^}]*text-shadow:0 0 4px var\(--card\)/);
   assert.match(css, /\.node-tooltip\{[^}]*backdrop-filter:blur\(1\.5px\)/);
+});
+
+// Mark, Dec 17: on mobile the large tooltip covers most of the graph
+// even translucent — compact flag at the panel edge away from the
+// finger, flying off the slice pole.
+test('mobile flag pins to edge away from finger', () => {
+  // Finger lower half -> flag at top edge; upper half -> bottom edge.
+  const top = tooltipFlag(100, 300, 220, 100, 390, 358);
+  assert.equal(top.side, 'top'); assert.equal(top.top, 6);
+  const bot = tooltipFlag(100, 40, 220, 100, 390, 358);
+  assert.equal(bot.side, 'bottom'); assert.equal(bot.top, 358 - 100 - 6);
+});
+
+test('mobile flag flies away from pole and stays inside panel', () => {
+  // Slice left-of-center: flag extends right from the pole.
+  const l = tooltipFlag(80, 300, 220, 100, 390, 358);
+  assert.equal(l.left, 80); assert.equal(l.poleX, 10); // clamped in
+  // Slice right-of-center: flag extends left, ends at the pole.
+  const r = tooltipFlag(330, 300, 220, 100, 390, 358);
+  assert.equal(r.left + 220, 330); assert.equal(r.poleX, 210);
+  // Every slice position: flag inside panel, pole points at slice
+  // (within the 10px inset clamp at the extremes).
+  for (let x = 20; x <= 370; x += 10) {
+    const f = tooltipFlag(x, 300, 220, 100, 390, 358);
+    assert.ok(f.left >= 4 && f.left + 220 <= 390 - 4, `x=${x} inside`);
+    assert.ok(Math.abs(f.left + f.poleX - x) <= 10, `x=${x} pole`);
+    assert.ok(f.top + 100 < 358 / 2, `x=${x} top strip only`);
+  }
+});
+
+test('mobile flag compact CSS with pole pointer', () => {
+  assert.match(css, /\.node-tooltip\.flag\{max-width:min\(250px,68%\);padding:6px 8px;/);
+  assert.match(css, /\.node-tooltip\.flag\{[^}]*font-size:\.78rem/);
+  assert.match(css, /\.node-tooltip\.flag::after\{[^}]*left:var\(--pole-x,50%\)/);
+  assert.match(css, /\[data-side="top"\]::after\{top:100%;border-top-color:#888a/);
+  assert.match(css, /\[data-side="bottom"\]::after\{bottom:100%;border-bottom-color:#888a/);
+  assert.match(app, /classList\.toggle\('flag', mobile\)/);
+  assert.match(app, /setProperty\('--pole-x', f\.poleX/);
 });
