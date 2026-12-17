@@ -6,3 +6,11 @@ test('every #id referenced in app.js exists in index.html', () => {
   const refs = new Set([...app.matchAll(/\$\('#([a-zA-Z0-9_-]+)'\)/g)].map(m => m[1]));
   assert.deepEqual([...refs].filter(r => !ids.has(r)), []);
 });
+
+test('banned: Load seeded trips button/UI removed (auto-seed internal only)', () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const app = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  assert.ok(!html.includes('seed-trips') && !/load seeded trips/i.test(html));
+  assert.ok(!app.includes('seed-trips') && !/load seeded trips/i.test(app));
+  assert.ok(app.includes('loadTripSeed')); // first-install auto-seed retained
+});

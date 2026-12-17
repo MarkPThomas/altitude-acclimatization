@@ -369,7 +369,7 @@ function tripDays(tripId, kind) {
 function tripOptions(selectedId, { optional = false } = {}) {
   return (optional ? `<option value="">(no planned trip — actuals only)</option>` : '')
     + (trips.map(t => `<option value="${esc(t.id)}">${esc(tripDisplayName(t))}</option>`).join('')
-    || '<option value="">No trips yet — load seeded trips or build one</option>');
+    || '<option value="">No trips yet</option>');
 }
 function mergedForTrip(trip) {
   const planned = tripDays(trip.id, trip.kind === 'prior' ? 'prior' : 'planned');
@@ -765,7 +765,6 @@ $('#notify-permission').onclick = async () => {
 };
 setInterval(renderDueBanner, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) renderDueBanner(); });
-$('#seed-trips').onclick = loadTripSeed;
 $('#day-form').addEventListener('submit', async ev => {
   ev.preventDefault();
   if (!currentTripId) { alert('Load/select a trip first'); return; }
