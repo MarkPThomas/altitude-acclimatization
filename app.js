@@ -1204,7 +1204,19 @@ $('#import').addEventListener('change', async ev => {
   }
   await refresh(); await applyTripMigration();
 });
-addEventListener('resize', render);
+// Rotation (Mark, Dec 17): long graphs go landscape with the phone.
+// Resize can fire before the new layout settles (and some browsers only
+// fire orientationchange), so coalesce every signal into one redraw on
+// the next frame, when canvas clientWidth/Height are final.
+let redrawQueued = false;
+function scheduleRedraw() {
+  if (redrawQueued) return; redrawQueued = true;
+  requestAnimationFrame(() => { redrawQueued = false; render(); });
+}
+addEventListener('resize', scheduleRedraw);
+addEventListener('orientationchange', scheduleRedraw);
+screen.orientation?.addEventListener?.('change', scheduleRedraw);
+visualViewport?.addEventListener?.('resize', scheduleRedraw);
 function syncPromptInputs() {
   for (const c of CONTEXTS) $(`#prompt-${c}`).value = promptTimes[c];
 }

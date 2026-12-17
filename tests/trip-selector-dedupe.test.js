@@ -31,4 +31,4 @@ test('South America planned original deduped once current copy exists', () => {
   assert.match(app, /const selectable = selectorTrips\(trips\)/);
 });
 
-test('sw version bumped', () => assert.match(sw, /altitude-app-v105/));
+test('sw version bumped', () => assert.match(sw, /altitude-app-v106/));

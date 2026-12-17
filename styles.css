@@ -204,3 +204,18 @@ button.is-disabled{opacity:.55;cursor:not-allowed}
  #feeling-categories{grid-template-columns:minmax(0,1fr)}
  .panel-legend label,.viewer-legend label,#feeling-categories label{max-width:100%;min-width:0}
  .panel-legend label>span,.viewer-legend label>span{min-width:0;overflow-wrap:break-word}}
+
+/* Landscape phone (Mark, Dec 17): rotating the phone is how long graphs
+   get width — use all of it. Drop the 880px cap and page/card padding
+   (safe-area insets keep content clear of the notch), and size panels
+   to the short viewport height so a panel fits without scrolling. */
+@media(orientation:landscape) and (max-height:500px){
+ header,main{max-width:none;padding:6px max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left))}
+ .card{padding:8px;margin:8px 0}
+ h1{font-size:1.15rem}
+ #app-tabs button{min-height:44px}
+ #trip-chart{height:min(68vh,358px)}
+ #spo2-chart{height:min(56vh,248px)}
+ #strain-chart{height:min(42vh,176px)}
+ #feeling-chart{height:min(52vh,210px)}
+ #viewer-chart{height:min(68vh,320px)}}

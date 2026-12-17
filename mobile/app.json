@@ -29,7 +29,7 @@
       "supportsTablet": false
     },
     "name": "Altitude Acclimatization",
-    "orientation": "portrait",
+    "orientation": "default",
     "plugins": [
       [
         "expo-location",
