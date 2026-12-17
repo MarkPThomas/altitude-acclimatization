@@ -5,12 +5,17 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 
-test('manifest has 192/512 any + 512 maskable PNG and theme', () => {
+test('manifest has any + maskable icons and theme', () => {
   const m = JSON.parse(read('manifest.webmanifest'));
   const by = Object.fromEntries(m.icons.map(i => [i.src, i]));
-  assert.equal(by['icon-192.png'].sizes, '192x192');
-  assert.equal(by['icon-512.png'].sizes, '512x512');
-  assert.equal(by['icon-maskable-512.png'].purpose, 'maskable');
+  // Live entries are embedded-raster SVG: the GitHub snapshot push is
+  // UTF-8 only and the App cannot write .github/workflows, so PNGs
+  // (generated locally + icon-source.b64 + icons.yml) cannot be
+  // materialized on Pages yet. SVG sizes:any passes Chromium's
+  // installable-icon check; swap in icon-192/512/maskable PNG entries
+  // once the workflow lands.
+  assert.equal(by['icon.svg'].purpose, 'any');
+  assert.equal(by['icon-maskable.svg'].purpose, 'maskable');
   assert.equal(m.theme_color, '#0e1d3e');
   assert.equal(m.background_color, '#0e1d3e');
 });
