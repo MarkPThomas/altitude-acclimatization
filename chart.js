@@ -1086,8 +1086,10 @@ export function tooltipSwatch(shape, color, pattern = 'filled', extra) {
  *  the right side runs out of room, flip to the left of the slice
  *  instead of clamping against the right edge over the graph/slice.
  *  anchorX = slice x in canvas coords. If neither side fits whole
- *  (narrow phone), use the roomier side, clamped inside. */
-export function tooltipLeft(anchorX, tipWidth, width, gap = 14) {
+ *  (narrow phone), use the roomier side, clamped inside. Gap is a
+ *  generous 28px so the large box sits clear of the slice/nodes
+ *  being read (Mark, Dec 17); its background is translucent too. */
+export function tooltipLeft(anchorX, tipWidth, width, gap = 28) {
   const maxLeft = Math.max(0, width - tipWidth - 4);
   const right = anchorX + gap;
   if (right <= maxLeft) return right;
@@ -1098,11 +1100,11 @@ export function tooltipLeft(anchorX, tipWidth, width, gap = 14) {
 }
 /** Vertical twin: prefer above the cursor; flip below when the top
  *  runs out of room instead of clamping over the cursor/slice. */
-export function tooltipTop(anchorY, tipHeight, height, gap = 12) {
+export function tooltipTop(anchorY, tipHeight, height, gap = 20) {
   const maxTop = Math.max(0, height - tipHeight - 4);
   const above = anchorY - gap - tipHeight;
   if (above >= 0) return Math.min(above, maxTop);
-  const below = anchorY + gap + 2;
+  const below = anchorY + gap;
   if (below <= maxTop) return below;
   return Math.max(0, Math.min(
     (height - anchorY) >= anchorY ? below : above, maxTop));

@@ -49,9 +49,15 @@ li{margin:8px 0}.legend span{margin-right:14px;font-size:.9rem}
 .chart-wrap{position:relative}
 .chart-wrap canvas{cursor:crosshair}
 .chart-wrap canvas:focus{outline:3px solid var(--acc);outline-offset:2px}
+/* Translucent so the graph/slice shows through the large box instead
+   of being hidden behind it (Mark, Dec 17); text stays readable via
+   a card-colored halo (text-shadow) + slight backdrop blur. */
 .node-tooltip{position:absolute;z-index:5;pointer-events:none;max-width:min(340px,90%);
- background:var(--card);color:var(--fg);border:1px solid #8888;border-radius:10px;
- padding:10px 12px;font-size:.88rem;box-shadow:0 6px 24px #0008}
+ background:color-mix(in srgb,var(--card) 76%,transparent);color:var(--fg);
+ border:1px solid #888a;border-radius:10px;padding:10px 12px;font-size:.88rem;
+ box-shadow:0 6px 24px #0006;backdrop-filter:blur(1.5px);
+ -webkit-backdrop-filter:blur(1.5px);
+ text-shadow:0 0 4px var(--card),0 0 4px var(--card),0 1px 2px var(--card)}
 .node-tooltip .tt-title{font-weight:700;margin-bottom:4px}
 .node-tooltip .tt-swatch{display:inline-block;vertical-align:-2px;margin-right:5px}
 .node-tooltip div{margin:2px 0}

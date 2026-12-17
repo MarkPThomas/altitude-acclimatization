@@ -81,5 +81,5 @@ test('UI wiring: load on switch, filled marker, upsert, conflict dialogue, SW v8
   assert.match(html, /id="sync-conflicts"/);
   assert.match(app, /showSyncConflicts\(conflicts\)/);
   assert.match(app, /mergeSyncedWatchFields\(cur, row/);
-  assert.match(sw, /altitude-app-v96/);
+  assert.match(sw, /altitude-app-v97/);
 });
