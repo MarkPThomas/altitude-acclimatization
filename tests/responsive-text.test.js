@@ -37,4 +37,4 @@ test('canvas label size scales with canvas width', () => {
   assert.equal((chart.match(/setChartFontSize\(W\);/g) || []).length, 5);
 });
 
-test('sw version bumped', () => assert.match(sw, /altitude-app-v118/));
+test('sw version bumped', () => assert.match(sw, /altitude-app-v119/));

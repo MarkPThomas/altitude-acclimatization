@@ -36,7 +36,7 @@ export default function Pwa() {
       setSupportMultipleWindows={false}
       onError={e => setError(e.nativeEvent.description || 'WebView error')}
       onHttpError={e => setError(`HTTP ${e.nativeEvent.statusCode}`)}
-      style={{ flex: 1 }}
+      style={{ flex: 1, backgroundColor: '#101418' }}
     />
   );
 }

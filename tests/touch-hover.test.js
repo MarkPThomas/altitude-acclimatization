@@ -25,5 +25,5 @@ test('touch tap pins, horizontal drag scrubs, vertical scroll wins', () => {
   assert.match(css, /\.chart-wrap canvas\{[^}]*touch-action:pan-y/);
   assert.match(css, /-webkit-touch-callout:none/);
   assert.match(app, /contextmenu.*preventDefault/);
-  assert.match(sw, /altitude-app-v118/);
+  assert.match(sw, /altitude-app-v119/);
 });

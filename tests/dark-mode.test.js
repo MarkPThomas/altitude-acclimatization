@@ -4,8 +4,11 @@ import { readFileSync } from 'node:fs';
 const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
 // Mark, Dec 17: phone build should look dark like Chrome. The PWA is
-// scheme-aware (dark default, light on request); the native shell forces
-// dark so the WebView reports prefers-color-scheme: dark. No theme
+// scheme-aware (dark default, light on request). Expo
+// userInterfaceStyle:'dark' does NOT force Android WebView's
+// prefers-color-scheme (follows phone system theme — light phone got
+// light palette, Dec 17), so the phone bundle carries a dark override
+// after styles.css. No theme
 // toggle exists and none was added (unasked UI).
 test('phone shell forces dark; PWA follows prefers-color-scheme', () => {
   const cfg = JSON.parse(read('mobile/app.json')).expo;
@@ -49,4 +52,14 @@ test('dark and light palettes meet WCAG AA text contrast', () => {
   assert.ok(contrast('#888888', dark.card) >= 4.5, 'axis gray on dark card');
 });
 
-test('sw version bumped', () => assert.match(read('sw.js'), /altitude-app-v118/));
+test('sw version bumped', () => assert.match(read('sw.js'), /altitude-app-v119/));
+
+test('phone bundle forces dark palette regardless of system theme', () => {
+  const bundle = readFileSync(new URL('../mobile/scripts/bundle-pwa.js', import.meta.url), 'utf8');
+  assert.match(bundle, /color-scheme:dark;--bg:#101418/);
+  const pwaHtml = readFileSync(new URL('../mobile/src/pwaHtml.ts', import.meta.url), 'utf8');
+  // Override must come AFTER the light media block to win the cascade.
+  assert.ok(pwaHtml.indexOf('prefers-color-scheme:light') <
+    pwaHtml.indexOf('color-scheme:dark;--bg:#101418'),
+    'dark override after light block in bundled html');
+});
