@@ -6,6 +6,10 @@ header,main{max-width:880px;margin:auto;padding:12px 16px}h1{font-size:1.35rem;m
 label{display:block;font-size:.85rem;color:var(--mut);margin:8px 0 2px}
 input,select,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #8886;background:transparent;color:inherit;font:inherit}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px 12px;align-items:end}
+/* Connect cards: titles top-aligned (Strava/Garmin columns differ in height;
+   .grid bottom-align is for single-line form fields only) */
+#connect-accounts .grid{align-items:start}
+#connect-accounts h3{margin-top:0}
 .spo2-edit-rows{grid-column:1/-1;display:grid;gap:8px 12px}
 .spo2-edit-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px;align-items:end}
 .spo2-edit-row>div{min-width:0}
