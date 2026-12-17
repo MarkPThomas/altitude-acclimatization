@@ -92,6 +92,7 @@ const params = () => ({ correctedDecay: true }); // corrected decay is the model
 // day detail, click/tap pins the tooltip/slider (no persistent readout block). Derived
 // SA/CA/AA are smooth with no nodes. Keyboard: arrows move, Enter pins.
 const pinnedDay = { 'trip-chart': null, 'viewer-chart': null };
+let viewerHoverDay = null; // Trip Viewer hover slice (own state)
 let feelingMode = localStorage.getItem('altitude-feeling-mode') === 'individual'
   ? 'individual' : 'stacked';
 let feelingCats = JSON.parse(localStorage.getItem('altitude-feeling-cats') || '{}');
@@ -414,26 +415,44 @@ function attachNodeQuery(canvas, tooltip) {
       ev.clientY - r.top - tooltip.offsetHeight - 12,
       canvas.clientHeight - tooltip.offsetHeight - 4)) + 'px';
   };
+  // Hover slice must REDRAW like Current Trip (Mark, Dec 17): the old
+  // handler only moved the tooltip, so no slice line/node highlight
+  // ever followed the cursor in Trip Viewer.
   canvas.addEventListener('pointermove', ev => {
     if (pinnedDay[canvas.id] != null) return; // pinned: frozen
-    const idx = dayAt(ev); if (idx != null) showTip(idx, ev); });
+    const idx = dayAt(ev); if (idx == null) return;
+    if (idx !== viewerHoverDay) { viewerHoverDay = idx; renderViewer(); }
+    showTip(idx, ev); });
   canvas.addEventListener('pointerleave', () => {
-    if (pinnedDay[canvas.id] == null) tooltip.hidden = true; });
+    if (pinnedDay[canvas.id] != null) return; // pinned slice+tip stay
+    viewerHoverDay = null; tooltip.hidden = true; renderViewer(); });
   canvas.addEventListener('pointerdown', ev => {
     const idx = dayAt(ev); if (idx == null) return;
-    pinnedDay[canvas.id] = pinnedDay[canvas.id] === idx ? null : idx;
-    if (pinnedDay[canvas.id] == null) tooltip.hidden = true; else showTip(idx, ev);
-    renderViewer();
+    if (pinnedDay[canvas.id] === idx) {
+      pinnedDay[canvas.id] = null; viewerHoverDay = idx;
+      renderViewer(); showTip(idx, ev); return; }
+    pinnedDay[canvas.id] = idx; viewerHoverDay = idx;
+    renderViewer(); showTip(idx, ev);
   });
   tooltip.addEventListener('click', () => {
+    if (pinnedDay[canvas.id] == null) return;
+    viewerHoverDay = pinnedDay[canvas.id];
     pinnedDay[canvas.id] = null; tooltip.hidden = true; renderViewer(); });
   canvas.addEventListener('keydown', ev => {
     const details = canvas._dayDetails || [];
-    if (!details.length || !['ArrowLeft', 'ArrowRight'].includes(ev.key)) return;
+    if (!details.length
+      || !['ArrowLeft', 'ArrowRight', 'Enter'].includes(ev.key)) return;
     ev.preventDefault();
-    const cur = pinnedDay[canvas.id] ?? (details.length - 1);
-    pinnedDay[canvas.id] = Math.min(details.length - 1,
-      Math.max(0, cur + (ev.key === 'ArrowLeft' ? -1 : 1)));
+    const cur = pinnedDay[canvas.id] ?? viewerHoverDay ?? (details.length - 1);
+    if (ev.key === 'Enter') {
+      pinnedDay[canvas.id] = pinnedDay[canvas.id] === cur ? null : cur;
+      viewerHoverDay = cur;
+    } else {
+      const nxt = Math.min(details.length - 1,
+        Math.max(0, cur + (ev.key === 'ArrowLeft' ? -1 : 1)));
+      viewerHoverDay = nxt;
+      if (pinnedDay[canvas.id] != null) pinnedDay[canvas.id] = nxt;
+    }
     renderViewer();
   });
 }
@@ -523,7 +542,7 @@ function renderViewer() {
   const win = displayWindow(merged, { prior: !trip.startDate });
   if (activeTab === 'viewer')
     drawTripChart($('#viewer-chart'), win.merged, plannedModel, warpedModel, entries, checkins,
-      { layers, units, today: localDateStr(), displayStartIndex: win.startIndex, selectedIndex: pinnedDay['viewer-chart'], selectedPinned: pinnedDay['viewer-chart'] != null });
+      { layers, units, today: localDateStr(), displayStartIndex: win.startIndex, solidLines: true, selectedIndex: pinnedDay['viewer-chart'] ?? viewerHoverDay, selectedPinned: pinnedDay['viewer-chart'] != null });
   
 }
 // --- Trip Builder: new trips + edit sleep/max on existing days ---
@@ -756,7 +775,7 @@ wireTitleEdit('viewer', () => viewerTripId);
 $('#viewer-trip-select').addEventListener('change', e => {
   viewerTripId = e.target.value || null;
   localStorage.setItem('altitude-viewer-trip-id', viewerTripId || '');
-  pinnedDay['viewer-chart'] = null; renderViewer(); });
+  pinnedDay['viewer-chart'] = null; viewerHoverDay = null; renderViewer(); });
 $('#viewer-make-current').onclick = async () => {
   const existing = currentTrips(trips).find(t => t.basedOnTripId === viewerTripId);
   if (existing) { currentTripId = existing.id; }

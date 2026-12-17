@@ -207,6 +207,13 @@ export const FUTURE_LINE_STYLE = {
   sleep: { dash: [7, 4], width: 2.25, alpha: 0.9, fillAlpha: 0.10 },
   highpoint: { dash: [0.1, 5], width: 2.5, alpha: 0.9, fillAlpha: 0.07, lineCap: 'round' },
 };
+/** Trip Viewer (Mark, Dec 17): planned/completed trips are not
+ *  past-vs-future — every line full size, solid, full color, no
+ *  dashed/dotted future styling and no fill. */
+export const VIEWER_LINE_STYLE = {
+  sleep: { dash: [], width: 2.25, alpha: 1 },
+  highpoint: { dash: [], width: 2.5, alpha: 1 },
+};
 /** Blend a #rgb/#rrggbb color toward gray (future, grayscale-ish). */
 export function grayish(color, mix = PAST_FUTURE_STYLE.futureGrayMix) {
   const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color || '');
@@ -1460,15 +1467,32 @@ export function drawTripChart(canvas, merged, plannedModel, mergedModel, entries
   // original SA/CA (Mark, Dec 17). plannedModel arg kept for callers.
   // Derived SA/CA/AA: smooth curves, no nodes.
   const ti = todayIndexOf(merged.map(r => r.date ?? null), opts);
-  if (show.showAA)
-    smoothPastFuture(ctx, align(mergedModel, 'aaEffectiveFt'), x, y, SERIES_STYLE.aa.color,
-      SERIES_STYLE.aa.width, SERIES_STYLE.aa.alpha, ti);
-  if (show.showSA) smoothPastFuture(ctx, align(mergedModel, 'saFt'), x, y, SERIES_STYLE.sa.color,
-    SERIES_STYLE.sa.width, 1, ti);
-  if (show.showCA) smoothPastFuture(ctx, align(mergedModel, 'caFt'), x, y, SERIES_STYLE.ca.color,
-    SERIES_STYLE.ca.width, 1, ti);
-  if (layers.highpoint) linePastFuture(ctx, merged.map(r => r.instanceMaxFt ?? r.actualMaxFt), x, y, NODE_STYLE.highpoint.color, 1.5, 0.7, ti, [2, 3], { ...FUTURE_LINE_STYLE.highpoint, fillToY: pad.t + ih });
-  if (layers.sleep) linePastFuture(ctx, merged.map(r => r.instanceSleepFt ?? r.actualSleepFt), x, y, NODE_STYLE.sleep.color, 1.5, 0.7, ti, [], { ...FUTURE_LINE_STYLE.sleep, fillToY: pad.t + ih });
+  if (opts.solidLines) {
+    // Trip Viewer: full-size solid lines (Mark, Dec 17) — no
+    // past/future thinning, graying, dash/dot, or fill.
+    if (show.showAA) smoothLine(ctx, align(mergedModel, 'aaEffectiveFt'), x, y,
+      SERIES_STYLE.aa.color, [], SERIES_STYLE.aa.width, SERIES_STYLE.aa.alpha);
+    if (show.showSA) smoothLine(ctx, align(mergedModel, 'saFt'), x, y,
+      SERIES_STYLE.sa.color, [], SERIES_STYLE.sa.width, 1);
+    if (show.showCA) smoothLine(ctx, align(mergedModel, 'caFt'), x, y,
+      SERIES_STYLE.ca.color, [], SERIES_STYLE.ca.width, 1);
+    if (layers.highpoint) line(merged.map(r => r.instanceMaxFt ?? r.actualMaxFt),
+      NODE_STYLE.highpoint.color, VIEWER_LINE_STYLE.highpoint.dash,
+      VIEWER_LINE_STYLE.highpoint.width, VIEWER_LINE_STYLE.highpoint.alpha);
+    if (layers.sleep) line(merged.map(r => r.instanceSleepFt ?? r.actualSleepFt),
+      NODE_STYLE.sleep.color, VIEWER_LINE_STYLE.sleep.dash,
+      VIEWER_LINE_STYLE.sleep.width, VIEWER_LINE_STYLE.sleep.alpha);
+  } else {
+    if (show.showAA)
+      smoothPastFuture(ctx, align(mergedModel, 'aaEffectiveFt'), x, y, SERIES_STYLE.aa.color,
+        SERIES_STYLE.aa.width, SERIES_STYLE.aa.alpha, ti);
+    if (show.showSA) smoothPastFuture(ctx, align(mergedModel, 'saFt'), x, y, SERIES_STYLE.sa.color,
+      SERIES_STYLE.sa.width, 1, ti);
+    if (show.showCA) smoothPastFuture(ctx, align(mergedModel, 'caFt'), x, y, SERIES_STYLE.ca.color,
+      SERIES_STYLE.ca.width, 1, ti);
+    if (layers.highpoint) linePastFuture(ctx, merged.map(r => r.instanceMaxFt ?? r.actualMaxFt), x, y, NODE_STYLE.highpoint.color, 1.5, 0.7, ti, [2, 3], { ...FUTURE_LINE_STYLE.highpoint, fillToY: pad.t + ih });
+    if (layers.sleep) linePastFuture(ctx, merged.map(r => r.instanceSleepFt ?? r.actualSleepFt), x, y, NODE_STYLE.sleep.color, 1.5, 0.7, ti, [], { ...FUTURE_LINE_STYLE.sleep, fillToY: pad.t + ih });
+  }
   // Day nodes on top: hover/tap to query, click to pin (app.js).
   const saA = align(mergedModel, 'saFt'), caA = align(mergedModel, 'caFt');
   const aaA = align(mergedModel, 'aaEffectiveFt');

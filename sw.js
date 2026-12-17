@@ -2,7 +2,7 @@
 // always picks up new code when online (cache-first stranded Mark on a
 // stale shell Dec 17 — tooltip fixes live but invisible until a second
 // reload); cache fallback keeps full offline use.
-const CACHE = 'altitude-app-v67';
+const CACHE = 'altitude-app-v68';
 const SHELL = ['./','index.html','app.js','model.js','store.js','chart.js','trips.js',
   'importers.js','sync.js','units.js','altimeter.js','checkins.js','connect.js','styles.css','manifest.webmanifest','icon.svg','icon-maskable.svg',
   'seed-actuals.js','day-edit.js','seed-garmin.js','seed-spo2.js','seed-data.json','trips-seed.json'];
