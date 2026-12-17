@@ -2,7 +2,8 @@
   "expo": {
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#0b1d2a"
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0e1d3e"
       },
       "package": "com.markpthomas.altitude",
       "permissions": [
@@ -50,9 +51,12 @@
     "scheme": "altitude-acclimatization",
     "slug": "altitude-acclimatization",
     "splash": {
-      "backgroundColor": "#0b1d2a"
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0e1d3e"
     },
     "userInterfaceStyle": "automatic",
-    "version": "0.1.0"
+    "version": "0.1.0",
+    "icon": "./assets/icon.png"
   }
 }
