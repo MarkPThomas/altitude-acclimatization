@@ -9,7 +9,7 @@ const trip = Array.from({ length: 55 }, (_, i) => {
 });
 const labels = ds => ds.filter(d => d.label).map(d => d.label);
 
-test('every day gets a divide + minor tick; Mondays/today stronger', () => {
+test('every day gets a divide + minor tick; major = labeled only', () => {
   const ds = dayDivides(trip, { plotWidth: 900, today: '2026-12-15' });
   assert.equal(ds.length, 55);
   assert.ok(ds.every(d => d.minorTick));
@@ -21,7 +21,8 @@ test('every day gets a divide + minor tick; Mondays/today stronger', () => {
   assert.equal(byDate['2026-12-14'].kind, 'week');
   assert.equal(byDate['2026-12-15'].kind, 'today');
   assert.equal(byDate['2026-12-16'].kind, 'day');
-  assert.ok(byDate['2026-12-07'].major && byDate['2026-12-15'].major);
+  assert.ok(byDate['2026-12-07'].major); // labeled Monday
+  assert.ok(!byDate['2026-12-15'].major && !byDate['2026-12-15'].label); // today: orange line/pill, not major set
 });
 
 test('zoomed past+14 on wide preview: daily labels', () => {
@@ -53,4 +54,21 @@ test('undated points: Day N labels, week divide every 7', () => {
   assert.equal(ds[0].label, 'Day 1');
   assert.equal(ds[7].kind, 'week');
   assert.deepEqual(dayDivides([]), []);
+});
+
+test('major gridline = major tick = label at every step (Mark, Dec 17)', () => {
+  // Regression: strong gridlines used to follow Mondays (7d) while major
+  // ticks/labels followed the 2-3d label step. Now one set: major <=> label.
+  for (const [dates, plotWidth] of [[trip, 900], [trip, 320],
+      [trip.slice(0, 30), 720], [trip.slice(0, 15), 720],
+      [Array(10).fill(null), 720]]) {
+    const ds = dayDivides(dates, { plotWidth, today: '2026-12-15' });
+    assert.ok(ds.every(d => d.major === !!d.label),
+      `step ${ds[0].step}: major set must equal labeled set`);
+    assert.ok(ds.every(d => d.lineIndex === d.tickIndex && d.tickIndex === d.index));
+  }
+  // Mid-range step 2/3: a Monday between labels is minor, not a stray major.
+  const mid = dayDivides(trip.slice(0, 30), { plotWidth: 720 });
+  const monday = mid.find(d => d.kind === 'week' && !d.label);
+  if (monday) assert.ok(!monday.major);
 });

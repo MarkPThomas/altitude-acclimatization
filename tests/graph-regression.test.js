@@ -54,7 +54,7 @@ const drawAll = (opts = {}) => {
 };
 
 test('regression: SW version + shell includes every panel module', () => {
-  assert.match(sw, /altitude-app-v48/);
+  assert.match(sw, /altitude-app-v50/);
   for (const f of ['chart.js', 'app.js', 'seed-actuals.js', 'seed-garmin.js', 'connect.js'])
     assert.ok(sw.includes(f), f);
 });
@@ -210,7 +210,7 @@ test('regression: SpO2 lines chronological, HRV/strain seeded values', () => {
   assert.equal(C.strainLevel(8), 'red');
 });
 
-test('regression: feeling stacked + individual, gaps, blank empty', () => {
+test('regression: feeling stacked + individual, gaps, no-data empty', () => {
   const stacked = C.feelingSeries(checkins, dates, { mode: 'stacked' });
   const indiv = C.feelingSeries(checkins, dates, { mode: 'individual' });
   assert.equal(stacked.mode, 'stacked'); assert.equal(indiv.mode, 'individual');
@@ -219,7 +219,8 @@ test('regression: feeling stacked + individual, gaps, blank empty', () => {
   assert.deepEqual(C.feelingRuns([]), []);
   const empty = mockCanvas();
   C.drawFeelingChart(empty, merged, SEED_GARMIN_CHECKINS, { today: '2026-12-17' });
-  assert.ok(!empty._ctx.texts.some(x => /No feeling/.test(x.t)));
+  assert.ok(empty._ctx.texts.some(x =>
+    x.t === 'No feeling readings in this trip range yet.'));
   assert.equal(empty._feelingPoints.length, 0);
 });
 

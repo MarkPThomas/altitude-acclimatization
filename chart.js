@@ -115,8 +115,12 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
  *  day. Vertical line and axis tick BOTH sit at the day center
  *  (lineIndex === tickIndex === index, Mark Dec 15 — they must line up
  *  exactly; boundaryIndex kept as an alias of lineIndex). Every day
- *  gets a light divide + minor axis tick; Mondays ('week') and today get a
- *  stronger divide + major tick. Date labels adapt to plot width: daily
+ *  gets a light divide + minor axis tick. ONE major set (Mark, Dec 17):
+ *  major gridline = major tick = date label, all keyed to `major` below.
+ *  (Before, strong gridlines followed Mondays every 7 days while major
+ *  ticks/labels followed the 2–3-day label step, so they misaligned.)
+ *  Today keeps its separate orange line/pill (drawTodayLine).
+ *  Date labels adapt to plot width: daily
  *  when zoomed (e.g. past+14 on a wide preview), every 2–3 days mid-range,
  *  weekly/fortnightly Mondays across the whole trip on a phone.
  *  @param {(string|null)[]} dates YYYY-MM-DD per point (null = undated)
@@ -157,7 +161,7 @@ export function dayDivides(dates, opts = {}) {
     return { index: i, date: date ?? null,
       boundaryIndex: i, lineIndex: i, tickIndex: i,
       kind: isToday ? 'today' : isWeek[i] ? 'week' : 'day',
-      major: labeled || isWeek[i] || isToday,
+      major: labeled, // gridline + tick + label share this one set
       minorTick: true, label, step };
   });
 }
@@ -539,9 +543,9 @@ function drawDayDivides(ctx, dates, x, pad, iw, ih, opts = {}) {
   ctx.font = '11px system-ui';
   for (const d of divides) {
     // Vertical day line and axis tick share the day-center x exactly.
-    ctx.strokeStyle = d.kind === 'today' ? '#e80' : '#888';
-    ctx.globalAlpha = d.kind === 'today' ? 0.65 : d.kind === 'week' ? 0.45 : 0.16;
-    ctx.lineWidth = d.kind === 'day' ? 1 : 1.5;
+    ctx.strokeStyle = '#888';
+    ctx.globalAlpha = d.major ? 0.45 : 0.16;
+    ctx.lineWidth = d.major ? 1.5 : 1;
     ctx.beginPath(); ctx.moveTo(x(d.lineIndex), pad.t);
     ctx.lineTo(x(d.lineIndex), baseY); ctx.stroke();
     if (showDates) { ctx.strokeStyle = '#888'; ctx.globalAlpha = d.major ? 0.9 : 0.5;
@@ -665,7 +669,9 @@ export function drawFeelingChart(canvas, merged, checkins, opts = {}) {
       categories: opts.feelingCategories });
   canvas._feelingPoints = points.map(pt => ({ ...pt, x: x(pt.xIndex) }));
   canvas._feelingGeom = { pad, iw, n, dates: merged.map(r => r.date ?? null) };
-  // No points = blank plot, no label (Mark Dec 17).
+  // No points = same no-data disclaimer as SpO2/HRV/RHR panels (Mark Dec 17).
+  if (!points.length) { ctx.fillStyle = '#888';
+    ctx.fillText('No feeling readings in this trip range yet.', pad.l + 8, pad.t + ih / 2); }
   const runs = feelingRuns(points);
   if (mode === 'stacked') {
     for (const cat of categories) {
