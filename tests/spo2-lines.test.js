@@ -1,0 +1,50 @@
+import test from 'node:test'; import assert from 'node:assert';
+import { readFileSync } from 'node:fs';
+import { spo2Series, spo2Lines, spo2SeriesKey } from '../chart.js';
+const seed = JSON.parse(readFileSync(new URL('../seed-data.json', import.meta.url)));
+const dates = Array.from({ length: 6 }, (_, i) => `2026-12-${11 + i}`);
+
+test('SpO2 split morning/midday/evening, each chronological, never backtracks', () => {
+  const { points, lines } = spo2Series(seed, dates);
+  assert.deepEqual(lines.map(l => l.key), ['morning', 'midday', 'evening']);
+  const vals = Object.fromEntries(lines.map(l => [l.key, l.points.map(p => p.spo2)]));
+  assert.deepEqual(vals.morning, [93, 81, 93]);          // Dec13, 14, 16
+  assert.deepEqual(vals.midday, [95, 86, 90, 91, 90]);   // Dec12 noon, 13 post-hike, 14 x2, 15
+  assert.deepEqual(vals.evening, [90, 85, 85, 92]);      // Dec12, 13 nap, 14 01:44, 15
+  for (const line of lines) {
+    for (let i = 1; i < line.points.length; i++)
+      assert.ok(line.points[i].xIndex > line.points[i - 1].xIndex,
+        `${line.key} backtracks at ${line.points[i].date}`);
+    for (const run of line.runs)
+      for (let i = 1; i < run.length; i++)
+        assert.ok(run[i].xIndex > run[i - 1].xIndex);
+  }
+  // All points accounted for, sorted overall by time-of-day x.
+  assert.equal(lines.reduce((n, l) => n + l.points.length, 0), points.length);
+  assert.deepEqual(lines.map(l => l.shape), ['circle', 'diamond', 'square']);
+  assert.equal(new Set(lines.map(l => l.color)).size, 3);
+});
+
+test('series classification: context wins, hour buckets awake/other', () => {
+  assert.equal(spo2SeriesKey({ contextCategory: 'sleep' }, 1.7), 'evening');
+  assert.equal(spo2SeriesKey({ contextCategory: 'post-exertion' }), 'midday');
+  assert.equal(spo2SeriesKey({ contextCategory: 'awake' }, 11.85), 'midday');
+  assert.equal(spo2SeriesKey({}, 7), 'morning');
+  assert.equal(spo2SeriesKey({}, 20), 'evening');
+  assert.equal(spo2SeriesKey({}, 2), 'evening');
+  // Unsorted input still yields chronological lines.
+  const shuffled = [...seed].reverse();
+  for (const line of spo2Lines(spo2Series(shuffled, dates).points))
+    for (let i = 1; i < line.points.length; i++)
+      assert.ok(line.points[i].xIndex > line.points[i - 1].xIndex);
+});
+
+test('drawSpo2Chart draws per-series lines, legend swatches match', () => {
+  const chart = readFileSync(new URL('../chart.js', import.meta.url), 'utf8');
+  const fn = chart.slice(chart.indexOf('export function drawSpo2Chart'));
+  assert.match(fn, /for \(const line of spo2Lines\(spo2Points\)\)/);
+  assert.match(fn, /ctx\.strokeStyle = line\.color/);
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  for (const c of ['#34d399', '#38bdf8', '#a78bfa']) assert.ok(html.includes(c), c);
+  assert.match(html, /morning \/ midday \/ evening lines/);
+});

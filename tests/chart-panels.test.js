@@ -55,7 +55,8 @@ test('SpO2 panel series: context markers, PI suspect hollow flag, offsets', () =
     { timestamp: '2026-12-20T12:00:00', spo2: 90, pi: 5 },
   ], dates);
   assert.equal(points.length, 3); // out-of-range excluded
-  assert.deepEqual(points.map(p => p.shape), ['circle', 'triangle', 'cross']); // PI<3 red X
+  assert.deepEqual(points.map(p => p.shape), ['circle', 'diamond', 'cross']); // post-hike=midday ◆, PI<3 red X
+  assert.deepEqual(points.map(p => p.series), ['morning', 'midday', 'evening']);
   assert.equal(points[2].suspect, true); // PI 2.1 < 3 -> hollow
   assert.equal(points[0].suspect, false);
   assert.ok(points[0].xIndex < 1 && points[1].xIndex > 1);

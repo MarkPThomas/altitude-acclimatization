@@ -753,6 +753,40 @@ export function spo2MarkerFor(entry) {
   return SPO2_CONTEXT_MARKERS.find(m => m.match.test(ctxText))
     || { shape: 'cross', label: 'other' };
 }
+/** SpO2 lines split by time-of-day context (Mark, Dec 17): morning /
+ *  midday / evening are separate lines, each chronological and never
+ *  backtracking — one mixed line zig-zagged between morning anchors and
+ *  evening/sleep values. Shape+color per series; PI<3% still red X. */
+export const SPO2_SERIES = [
+  { key: 'morning', label: 'morning', shape: 'circle', color: '#34d399', nominalHour: 7.5 },
+  { key: 'midday', label: 'midday', shape: 'diamond', color: '#38bdf8', nominalHour: 13 },
+  { key: 'evening', label: 'evening', shape: 'square', color: '#a78bfa', nominalHour: 21 },
+];
+export function spo2SeriesKey(entry, hour = null) {
+  const text = `${entry.contextCategory || ''} ${entry.context || ''}`;
+  if (/morning|\bwake\b|woke/i.test(text)) return 'morning';
+  if (/evening|bed|night|sleep|nap/i.test(text)) return 'evening';
+  if (/midday|noon|afternoon|post|hike|exert|summit|high/i.test(text)) return 'midday';
+  if (hour != null) return hour < 4 ? 'evening' : hour < 11 ? 'morning'
+    : hour < 17 ? 'midday' : 'evening';
+  return 'midday';
+}
+/** Group points into per-context lines, each sorted by xIndex ascending
+ *  (chronological; xIndex is date + time-of-day fraction, so a line can
+ *  never move left). Gaps > 3 days break a line into runs. */
+export function spo2Lines(points) {
+  return SPO2_SERIES.map(series => {
+    const pts = (points || []).filter(p => p.series === series.key)
+      .slice().sort((a, b) => a.xIndex - b.xIndex);
+    const runs = [];
+    for (const pt of pts) {
+      const run = runs[runs.length - 1];
+      if (!run || pt.xIndex - run[run.length - 1].xIndex > 3) runs.push([pt]);
+      else run.push(pt);
+    }
+    return { ...series, points: pts, runs };
+  });
+}
 /** @param {Spo2Entry[]} entries @param {(string|null)[]} dates */
 export function spo2Series(entries, dates) {
   const dateIndex = new Map(dates.map((d, i) => [d, i]));
@@ -763,19 +797,23 @@ export function spo2Series(entries, dates) {
       const date = String(e.timestamp || e.datetimeLabel || '').slice(0, 10);
       const index = dateIndex.get(date);
       const hm = /T(\d{2}):(\d{2})/.exec(String(e.timestamp || ''));
-      const marker = spo2MarkerFor(e);
-      const offset = hm
-        ? Math.max(-0.45, Math.min(0.45, ((+hm[1] + +hm[2] / 60) - 12) / 24))
-        : (FEELING_CONTEXT_OFFSET[marker.label] ?? 0);
+      const hour = hm ? +hm[1] + +hm[2] / 60 : null;
+      const seriesKey = spo2SeriesKey(e, hour);
+      const series = SPO2_SERIES.find(s => s.key === seriesKey);
+      // x = date + actual time-of-day fraction (nominal context hour when
+      // no timestamp): strictly chronological within each series.
+      const offset = ((hour ?? series.nominalHour) - 12) / 24;
       const suspect = e.pi != null && e.pi < 3;
       return { kind: 'spo2', index, date, xIndex: index + offset, spo2: e.spo2,
         pi: e.pi ?? null, hr: e.hr ?? null, suspect,
         piQuality: e.pi == null ? 'unknown' : suspect ? 'suspect' : 'good',
-        shape: suspect ? 'cross' : marker.shape, contextLabel: marker.label,
+        shape: suspect ? 'cross' : series.shape, series: seriesKey,
+        color: series.color, contextLabel: series.label,
         context: e.contextCategory || e.context || '', entry: e };
     })
     .sort((a, b) => a.xIndex - b.xIndex);
-  return { points, range: spo2AxisRange(points.map(pt => pt.spo2)) };
+  return { points, lines: spo2Lines(points),
+    range: spo2AxisRange(points.map(pt => pt.spo2)) };
 }
 
 
@@ -895,7 +933,7 @@ export function bloodPointDetail(pt) {
 function drawSpo2Marker(ctx, pt, cx, cy) {
   // Color+shape = PI quality (Mark, Dec 15): PI >= 3% filled green
   // context shape; PI < 3% hollow red X (suspect, underreads).
-  const r = 5, color = pt.suspect ? '#c33' : '#2a7';
+  const r = 5, color = pt.suspect ? '#c33' : (pt.color || '#2a7');
   ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2;
   ctx.beginPath();
   if (pt.suspect || pt.shape === 'cross') {
@@ -1088,14 +1126,21 @@ export function drawSpo2Chart(canvas, merged, entries, opts = {}) {
   drawTodayLine(ctx, dates, x, pad, ih, { ...opts, plotWidth: iw });
   const geom = [];
   if (showSpo2) {
-    ctx.strokeStyle = '#2a7'; ctx.lineWidth = 2; ctx.globalAlpha = 0.75;
-    ctx.beginPath(); let started = false, prev = null;
-    for (const pt of spo2Points) {
-      if (!started || pt.xIndex - prev > 3) ctx.moveTo(x(pt.xIndex), y(pt.spo2));
-      else ctx.lineTo(x(pt.xIndex), y(pt.spo2));
-      started = true; prev = pt.xIndex;
+    // Separate morning/midday/evening lines, each chronological (never
+    // backtracks); gaps > 3 days break a run.
+    ctx.lineWidth = 2; ctx.globalAlpha = 0.85;
+    for (const line of spo2Lines(spo2Points)) {
+      ctx.strokeStyle = line.color;
+      for (const run of line.runs) {
+        if (run.length < 2) continue;
+        ctx.beginPath();
+        run.forEach((pt, i) => i === 0
+          ? ctx.moveTo(x(pt.xIndex), y(pt.spo2))
+          : ctx.lineTo(x(pt.xIndex), y(pt.spo2)));
+        ctx.stroke();
+      }
     }
-    ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.globalAlpha = 1;
     for (const pt of spo2Points) {
       drawSpo2Marker(ctx, pt, x(pt.xIndex), y(pt.spo2));
       geom.push({ ...pt, x: x(pt.xIndex), y: y(pt.spo2) });
