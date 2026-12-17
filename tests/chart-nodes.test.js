@@ -72,8 +72,8 @@ test('day detail: sleep+highpoint, planned vs recorded, SpO2/feeling/source', ()
       note: 'tired' }] });
   assert.match(detail.title, /2026-12-13.*recorded/);
   const text = detail.lines.join('\n');
-  assert.match(text, /Sleep: recorded 10,152 ft/);
-  assert.match(text, /Highpoint: recorded 10,400 ft/); assert.doesNotMatch(text, /planned 14,000|Original planned/);
+  assert.match(text, /Sleep: 10,152 ft recorded/);
+  assert.match(text, /Highpoint: 10,400 ft recorded/); assert.doesNotMatch(text, /planned 14,000|Original planned/);
   assert.match(text, /SA can sleep at 12,888 ft · CA can climb to 16,888 ft/);
   assert.match(text, /Source: phone/);
   assert.match(text, /Note: Turquoise Lake/);
@@ -84,7 +84,7 @@ test('day detail: sleep+highpoint, planned vs recorded, SpO2/feeling/source', ()
   const future = buildDayDetail(merged.find(d => d.date === '2026-12-20'),
     { today: TODAY });
   assert.match(future.title, /planned/);
-  assert.match(future.lines.join('\n'), /Sleep: planned 9,350 ft/);
+  assert.match(future.lines.join('\n'), /Sleep: 9,350 ft planned/);
   assert.doesNotMatch(future.lines.join('\n'), /No SpO2/);
 });
 

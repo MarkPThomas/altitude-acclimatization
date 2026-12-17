@@ -54,7 +54,7 @@ const drawAll = (opts = {}) => {
 };
 
 test('regression: SW version + shell includes every panel module', () => {
-  assert.match(sw, /altitude-app-v44/);
+  assert.match(sw, /altitude-app-v45/);
   for (const f of ['chart.js', 'app.js', 'seed-actuals.js', 'seed-garmin.js', 'connect.js'])
     assert.ok(sw.includes(f), f);
 });
@@ -142,6 +142,31 @@ test('regression: tooltips panel-scoped, max lines, swatch prefixes', () => {
   assert.match(C.panelTooltip('spo2-hrv', { date: '2026-12-14' }, ctx).lines[1], /^◆ HRV 31 ms/);
   assert.deepEqual(C.panelTooltip('spo2-hrv', { date: '2027-01-12' }, ctx).lines,
     ['○ SpO2 —', '◆ HRV —']);
+  // Tooltip swatches colored/filled as drawn (Mark, Dec 17), not white:
+  // Dec 14 suspect SpO2 = red X, HRV diamond = amber strain filled,
+  // resting-HR circle = amber strain half; evening orb = violet filled;
+  // missing = hollow gray. app.js renders them as inline SVG.
+  const d14 = C.panelTooltip('spo2-hrv', { date: '2026-12-14' }, ctx);
+  assert.deepEqual(d14.swatches, [
+    { shape: 'cross', color: '#c33', pattern: 'cross' },
+    { shape: 'diamond', color: C.STRAIN_COLORS.amber, pattern: 'filled' }]);
+  assert.deepEqual(C.panelTooltip('strain', { date: '2026-12-14' }, ctx).swatches,
+    [{ shape: 'circle', color: C.STRAIN_COLORS.amber, pattern: 'half' }]);
+  assert.deepEqual(C.panelTooltip('spo2-hrv', { date: '2026-12-15' }, ctx).swatches[0],
+    { shape: 'circle', color: '#a78bfa', pattern: 'filled' }); // evening violet
+  assert.deepEqual(C.panelTooltip('spo2-hrv', { date: '2026-12-12' }, ctx).swatches[0],
+    { shape: 'circle', color: '#34d399', pattern: 'filled' }); // morning teal
+  assert.deepEqual(C.panelTooltip('spo2-hrv', { date: '2027-01-12' }, ctx).swatches,
+    [{ shape: 'circle', color: '#888', pattern: 'hollow' },
+     { shape: 'diamond', color: '#888', pattern: 'hollow' }]);
+  assert.match(app, /ttSwatchSvg\(d\.swatches/);
+  assert.match(css, /\.tt-swatch\{/);
+  // Altitude THEN source in hover detail (Mark, Dec 17).
+  const alt = C.buildDayDetail({ date: '2026-12-13', actualSleepFt: 10152,
+    actualMaxFt: 10400, plannedSleepFt: 10152, plannedMaxFt: 14000 },
+    { today: '2026-12-17' });
+  assert.match(alt.lines[0], /^Sleep: 10,152 ft recorded$/);
+  assert.match(alt.lines[1], /^Highpoint: 10,400 ft recorded$/);
   assert.match(C.piReliability(2.1), /unreliable|suspect/i);
   assert.match(C.piReliability(7), /reliable/i);
 });

@@ -337,8 +337,9 @@ export function buildDayDetail(day, ctx = {}) {
       ? (day.instanceSleepFt ?? actualFt ?? plannedFt)
       : (day.instanceMaxFt ?? actualFt ?? plannedFt);
     if (instanceFt == null) return `${label}: –`;
-    return `${label}: ${kind === 'assumed' && actualFt == null
-      ? 'assumed from plan' : kind} ${fmt(instanceFt)}`;
+    // Altitude THEN source (Mark, Dec 17): "10,152 ft recorded".
+    return `${label}: ${fmt(instanceFt)} ${kind === 'assumed' && actualFt == null
+      ? 'assumed from plan' : kind}`;
   };
   const lines = [
     field('Sleep', day.actualSleepFt, day.plannedSleepFt, 'sleep'),
@@ -962,10 +963,21 @@ export function panDateRange(range,delta,total){const r=clampDateRange(range,tot
  *  thin resting-HR strain / optional Feeling; major date ticks repeat
  *  on every panel (Mark Dec 17), today pill bottom only. */
 export const MERGED_PANELS = ['altitude', 'spo2-hrv', 'strain', 'feeling'];
-/** Tooltip cap (gDoc): title + at most 3 lines = 4 lines total. */
+/** Tooltip cap (gDoc): title + at most 3 lines = 4 lines total.
+ *  `swatches` (parallel to lines) is sliced the same way. */
 export function limitTooltip(detail, maxLines = 4) {
   if (!detail) return detail;
-  return { ...detail, lines: (detail.lines || []).slice(0, Math.max(0, maxLines - 1)) };
+  const n = Math.max(0, maxLines - 1);
+  return { ...detail, lines: (detail.lines || []).slice(0, n),
+    ...(detail.swatches ? { swatches: detail.swatches.slice(0, n) } : {}) };
+}
+/** Tooltip node swatch colored/filled exactly as drawn in the graph
+ *  (Mark, Dec 17) so hover lines associate with their nodes:
+ *  SpO2 orb = time-of-day color (red X when suspect), HRV diamond and
+ *  resting-HR circle = strain color + hollow/half/filled pattern.
+ *  Rendered as inline SVG by app.js; lines keep their text glyph. */
+export function tooltipSwatch(shape, color, pattern = 'filled') {
+  return { shape, color, pattern };
 }
 /** Resting-HR baseline = median of recorded RHR in range (own baseline,
  *  not population). Strain: amber at +4 bpm, red at >= +8 (gDoc). */
@@ -1018,6 +1030,17 @@ export function panelTooltip(panel, day, ctx = {}) {
       watch?.overnightHrvMs != null
         ? `◆ HRV ${watch.overnightHrvMs} ms${strain ? ` · RHR ${strain.level === 'red' ? 'high' : strain.level === 'amber' ? 'med' : strain.level} (+${Math.round(strain.elevation)})` : ''}`
         : '◆ HRV —',
+    ], swatches: [
+      // Same fill/color as drawn: SpO2 orb time color, suspect red X;
+      // HRV diamond strain color, hollow when normal (as drawn).
+      ...(spo2s.length ? spo2s.map(spo2 => spo2.suspect
+        ? tooltipSwatch('cross', '#c33', 'cross')
+        : tooltipSwatch('circle', spo2.color, 'filled'))
+        : [tooltipSwatch('circle', '#888', 'hollow')]),
+      watch?.overnightHrvMs != null
+        ? tooltipSwatch('diamond', strain?.color || STRAIN_COLORS.normal,
+            strain?.pattern === 'hollow' ? 'hollow' : 'filled')
+        : tooltipSwatch('diamond', '#888', 'hollow'),
     ] });
   }
   if (panel === 'strain') {
@@ -1027,7 +1050,10 @@ export function panelTooltip(panel, day, ctx = {}) {
       pt?.overnightRestingHrBpm != null
         ? `● Resting HR ${pt.overnightRestingHrBpm} bpm · ${pt.elevation >= 0 ? '+' : ''}${Math.round(pt.elevation)} vs baseline ${Math.round(baseline)} (${pt.level})`
         : '○ Resting HR —',
-    ] });
+    ], swatches: [pt?.overnightRestingHrBpm != null
+      // Same strain color + hollow/half/filled pattern as drawn.
+      ? tooltipSwatch('circle', pt.color, pt.pattern)
+      : tooltipSwatch('circle', '#888', 'hollow')] });
   }
   const feels = (ctx.checkins || []).filter(c => c.date === date && c.composite != null);
   return limitTooltip({ title: `${date} · feeling`, lines: [

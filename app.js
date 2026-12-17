@@ -240,9 +240,38 @@ document.querySelectorAll('[name="feeling-mode"]').forEach(el => {
 // to nearest day, matched line in all panels (dashed hover / solid
 // pinned), tooltip = hovered panel only, max 4 lines. Click day pins,
 // click same day / pinned tooltip unpins.
+// Tooltip node swatch (Mark, Dec 17): inline SVG colored/filled exactly
+// as the node is drawn in the graph (SpO2 orb time color / red suspect X,
+// HRV diamond + resting-HR circle strain color, hollow/half/filled),
+// replacing the line's plain text glyph so hover lines match nodes.
+let ttSwatchSeq = 0;
+function ttSwatchSvg(s) {
+  if (!s || !/^#[0-9a-f]{3,8}$/i.test(s.color || '')) return '';
+  const c = s.color, id = `tt-sw-${++ttSwatchSeq}`;
+  const shape = s.shape === 'diamond'
+    ? '<polygon points="7,1 13,7 7,13 1,7"/>'
+    : '<circle cx="7" cy="7" r="5.5"/>';
+  let inner;
+  if (s.shape === 'cross' || s.pattern === 'cross')
+    inner = `<path d="M2 2 L12 12 M12 2 L2 12" stroke="${c}" stroke-width="2.4" fill="none"/>`;
+  else if (s.pattern === 'hollow')
+    inner = `<g fill="none" stroke="${c}" stroke-width="2">${shape}</g>`;
+  else if (s.pattern === 'half')
+    inner = `<clipPath id="${id}"><rect x="0" y="0" width="7" height="14"/></clipPath>`
+      + `<g fill="${c}" clip-path="url(#${id})">${shape}</g>`
+      + `<g fill="none" stroke="${c}" stroke-width="2">${shape}</g>`;
+  else
+    inner = `<g fill="${c}" stroke="#101418" stroke-width="1">${shape}</g>`;
+  return `<svg class="tt-swatch" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">${inner}</svg>`;
+}
 const detailHtml = d => { d = limitTooltip(d); return d
   ? `<div class="tt-title">${esc(d.title)}</div>`
-    + d.lines.map(l => `<div>${esc(l)}</div>`).join('') : ''; };
+    + d.lines.map((l, i) => {
+        const svg = ttSwatchSvg(d.swatches?.[i]);
+        // Swatch replaces the leading glyph + space in the line text.
+        return `<div>${svg ? svg + esc(l.replace(/^\S\s/, ''))
+          : esc(l)}</div>`;
+      }).join('') : ''; };
 function panelDetail(panel, idx) {
   const day = lastMerged[idx]; if (!day) return null;
   return panelTooltip(panel, day, { entries, checkins,
