@@ -68,7 +68,7 @@ at a set time — no background push without a server, and browser periodic-sync
 not dependable. Notifications here only fire while the app is open (or recently
 open) with permission granted. For a guaranteed nudge, set phone alarms at the
 same times.</p>
-<h3>Recent check-ins</h3><ul id="checkins"></ul></section>
+<details class="collapsible" open><summary>Recent check-ins</summary><ul id="checkins"></ul></details></section>
 
 <section class="card" data-tab-panel="current"><h2>Current Trip</h2>
 <label>Current Trip — dated copy of a planned trip, updated day by day with actuals</label>
@@ -243,7 +243,7 @@ Connect and import below / here.</p>
 <label>Notes</label><textarea name="notes" rows="2"></textarea>
 <button type="submit">Save entry (on-device)</button></form></section>
 
-<section class="card" data-tab-panel="log"><h2>Entries</h2><ul id="entries"></ul>
+<section class="card" data-tab-panel="log"><details class="collapsible" open><summary>Entries</summary><ul id="entries"></ul></details>
 <p class="mut" id="sync-status">Sync: offline · local-only</p>
 <button id="export-json" class="secondary">Export all JSON (entries+trips+days+activities+check-ins)</button>
 <button id="export-csv" class="secondary">Export entries CSV</button>
