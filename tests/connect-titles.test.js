@@ -6,11 +6,11 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 test('Strava/Garmin titles top-aligned in Connect accounts', () => {
   // Both titles live in the same .grid inside #connect-accounts
-  assert.match(html, /id="connect-accounts"[\s\S]*?<div class="grid">[\s\S]*?<h3>Strava<\/h3>[\s\S]*?<h3>Garmin<\/h3>/);
+  assert.match(html, /id="connect-accounts"[\s\S]*?<div class="grid">[\s\S]*?<h3>(?:<svg[^>]*>[\s\S]*?<\/svg>)?Strava<\/h3>[\s\S]*?<h3>(?:<svg[^>]*>[\s\S]*?<\/svg>)?Garmin<\/h3>/);
   // .grid bottom-aligns form fields; Connect grid must override to start
   // so the shorter Strava column's title is not pushed down to Garmin's height.
   assert.match(css, /\.grid\{[^}]*align-items:end\}/);
   assert.match(css, /#connect-accounts \.grid\{align-items:start\}/);
   assert.match(css, /#connect-accounts h3\{margin-top:0\}/);
-  assert.match(sw, /altitude-app-v82/);
+  assert.match(sw, /altitude-app-v85/);
 });
