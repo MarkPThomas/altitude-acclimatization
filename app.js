@@ -482,6 +482,13 @@ function renderCheckins() {
     $('#checkin-note').value = c.note || '';
     $('#checkin-hrv').value = c.overnightHrvMs ?? '';
     $('#checkin-rhr').value = c.overnightRestingHrBpm ?? '';
+    $('#checkin-garmin-recovery').value = c.garminRecoveryHours ?? '';
+    $('#checkin-garmin-status').value = c.garminTrainingStatus ?? '';
+    $('#checkin-garmin-load').value = c.garminTrainingLoad ?? '';
+    $('#checkin-garmin-battery').value = c.garminBodyBattery ?? '';
+    $('#checkin-garmin-stress').value = c.garminStress ?? '';
+    $('#checkin-garmin-rest').value = c.garminRest ?? '';
+    $('#checkin-garmin-acclimation').value = c.garminAltitudeAcclimationFt ?? '';
     $('#checkin-status').textContent = `Editing ${c.date} ${c.context} — save overwrites it.`;
     renderCheckinForm();
     $('#checkin-card').scrollIntoView({ behavior: 'smooth' }); });
@@ -641,12 +648,21 @@ $('#checkin-save').onclick = async () => {
     altitudeSource: ciAltitudeTouched ? 'manual' : altitudeForDate(days, date, currentTripId).altitudeSource,
     tripId: currentTripId, note: $('#checkin-note').value.trim(),
     overnightHrvMs: $('#checkin-hrv').value, overnightRestingHrBpm: $('#checkin-rhr').value,
+    garminRecoveryHours: $('#checkin-garmin-recovery').value,
+    garminTrainingStatus: $('#checkin-garmin-status').value.trim(),
+    garminTrainingLoad: $('#checkin-garmin-load').value,
+    garminBodyBattery: $('#checkin-garmin-battery').value,
+    garminStress: $('#checkin-garmin-stress').value,
+    garminRest: $('#checkin-garmin-rest').value.trim(),
+    garminAltitudeAcclimationFt: $('#checkin-garmin-acclimation').value,
+    garminSource: 'manual',
     createdAt: existing?.createdAt, updatedAt: new Date().toISOString() });
   await store.checkins.put(rec);
   $('#checkin-status').textContent =
     `Saved ${rec.date} ${rec.context}: composite ${rec.composite?.toFixed(1)}/5 (${rec.answered}/${rec.total}).`;
   ciAnswers = {}; ciEditingId = null; ciAltitudeTouched = false; $('#checkin-note').value = '';
   $('#checkin-hrv').value = ''; $('#checkin-rhr').value = '';
+  for (const id of ['#checkin-garmin-recovery','#checkin-garmin-status','#checkin-garmin-load','#checkin-garmin-battery','#checkin-garmin-stress','#checkin-garmin-rest','#checkin-garmin-acclimation']) $(id).value = '';
   ciContext = suggestedContext({ checkins: [...checkins, rec], promptTimes });
   await refresh(); renderCheckinForm();
 };

@@ -32,6 +32,13 @@ row. Under 30 seconds; partial saves count.</p>
 <div class="grid">
 <div><label>Overnight HRV (ms, watch — morning)</label><input type="number" step="1" min="0" id="checkin-hrv" placeholder="Garmin HRV"></div>
 <div><label>Overnight resting HR (bpm, watch — morning)</label><input type="number" step="1" min="0" id="checkin-rhr" placeholder="Garmin resting HR"></div>
+<div><label>Garmin recovery (hours)</label><input type="number" step="0.1" min="0" id="checkin-garmin-recovery" placeholder="e.g. 36"></div>
+<div><label>Garmin Training Status</label><input id="checkin-garmin-status" placeholder="e.g. Overreaching / Productive"></div>
+<div><label>Garmin Training Load</label><input type="number" step="1" min="0" id="checkin-garmin-load"></div>
+<div><label>Garmin Body Battery (0–100)</label><input type="number" step="1" min="0" max="100" id="checkin-garmin-battery"></div>
+<div><label>Garmin stress (avg)</label><input type="number" step="1" min="0" max="100" id="checkin-garmin-stress"></div>
+<div><label>Garmin rest (stress/rest detail)</label><input id="checkin-garmin-rest" placeholder="e.g. rest 6h / low stress"></div>
+<div><label>Garmin Altitude Acclimation (ft)</label><input type="number" step="1" min="0" id="checkin-garmin-acclimation" placeholder="e.g. 6500"></div>
 </div>
 <label>Note (optional)</label><input id="checkin-note" placeholder="cold fingers, big day tomorrow…">
 <button id="checkin-save">Save check-in</button>

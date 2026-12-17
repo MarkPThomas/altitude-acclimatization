@@ -130,3 +130,13 @@ test('store: checkins + settings collections (memory fallback in Node)', async (
   assert.equal((await s.checkins.all())[0].id, 'c1');
   assert.equal((await s.settings.all())[0].promptTimes.morning, '07:30');
 });
+
+test('Garmin manual morning fields normalize + CSV', () => {
+  const c = normalizeCheckin({ date:'2026-12-16', context:'morning', answers:{headache:1},
+    overnightHrvMs:'42', overnightRestingHrBpm:'68', garminRecoveryHours:'36',
+    garminTrainingStatus:'Overreaching', garminTrainingLoad:'812', garminBodyBattery:'55',
+    garminStress:'38', garminRest:'rest 6h', garminAltitudeAcclimationFt:'6500' });
+  assert.equal(c.garminRecoveryHours,36); assert.equal(c.garminTrainingStatus,'Overreaching');
+  assert.equal(c.garminAltitudeAcclimationFt,6500); assert.equal(c.garminSource,'manual');
+  assert.match(checkinsToCsv([c]), /garminBodyBattery/);
+});

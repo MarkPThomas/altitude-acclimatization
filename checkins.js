@@ -11,6 +11,10 @@
  *   context: CheckinContext, timestamp: string, answers: CheckinAnswers,
  *   altitudeFt: number|null, altitudeSource: string, tripId: string|null,
  *   overnightHrvMs: number|null, overnightRestingHrBpm: number|null,
+ *   garminRecoveryHours: number|null, garminTrainingStatus: string,
+ *   garminTrainingLoad: number|null, garminBodyBattery: number|null,
+ *   garminStress: number|null, garminRest: string,
+ *   garminAltitudeAcclimationFt: number|null, garminSource: string,
  *   note: string, createdAt: string, updatedAt: string} & CheckinScore} Checkin
  * @typedef {Record<string, string>} PromptTimes
  */
@@ -109,6 +113,14 @@ export function normalizeCheckin(raw = {}) {
     overnightHrvMs: num(raw.overnightHrvMs ?? raw.hrvMs ?? raw.hrv ?? raw.HRV),
     overnightRestingHrBpm: num(raw.overnightRestingHrBpm ?? raw.restingHrBpm
       ?? raw.restingHr ?? raw.restingHeartRate),
+    garminRecoveryHours: num(raw.garminRecoveryHours ?? raw.recoveryHours),
+    garminTrainingStatus: String(raw.garminTrainingStatus ?? raw.trainingStatus ?? ''),
+    garminTrainingLoad: num(raw.garminTrainingLoad ?? raw.trainingLoad),
+    garminBodyBattery: num(raw.garminBodyBattery ?? raw.bodyBattery),
+    garminStress: num(raw.garminStress ?? raw.stress),
+    garminRest: String(raw.garminRest ?? raw.rest ?? ''),
+    garminAltitudeAcclimationFt: num(raw.garminAltitudeAcclimationFt ?? raw.altitudeAcclimationFt),
+    garminSource: String(raw.garminSource ?? (raw.garminRecoveryHours!=null||raw.garminBodyBattery!=null?'manual':'')),
     tripId: raw.tripId || null, note: raw.note || '',
     createdAt: raw.createdAt || now, updatedAt: raw.updatedAt || now };
 }
@@ -200,7 +212,9 @@ export function overlayByDate(merged = [], mergedModel = [], entries = [], check
 export const CHECKIN_FIELDS = ['id', 'date', 'context', 'timestamp', 'altitudeFt',
   'altitudeSource', 'tripId', 'composite', 'composite100', 'answered', 'total',
   'complete', ...CHECKIN_ITEMS.map(i => i.key),
-  'overnightHrvMs', 'overnightRestingHrBpm', 'note', 'createdAt', 'updatedAt'];
+  'overnightHrvMs', 'overnightRestingHrBpm', 'garminRecoveryHours',
+  'garminTrainingStatus', 'garminTrainingLoad', 'garminBodyBattery',
+  'garminStress', 'garminRest', 'garminAltitudeAcclimationFt', 'garminSource', 'note', 'createdAt', 'updatedAt'];
 /** @param {Checkin[]} checkins @returns {string} */
 export function checkinsToCsv(checkins) {
   return toCsv(checkins.map(c => ({ ...c, ...c.answers })), CHECKIN_FIELDS);

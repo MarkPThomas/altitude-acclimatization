@@ -56,3 +56,13 @@ fields, and either endianness handled; CRCs not verified. GPX `<ele>`/TCX
   ellipsoid** (not mean sea level; geoid offset can be tens of metres), may be
   null, with `altitudeAccuracy` (~95%) when provided. The app shows both and
   fills the log form for you to confirm. Manual entry always available.
+
+## Garmin fields + API sync spec (Dec 16, 2026)
+Manual morning check-in (offline, source=manual): overnightHrvMs, overnightRestingHrBpm,
+garminRecoveryHours, garminTrainingStatus, garminTrainingLoad, garminBodyBattery,
+garminStress, garminRest, garminAltitudeAcclimationFt. Compare Garmin acclimation vs SA/CA/AA.
+API sync (not wired, no key handling in PWA): Personal API key route, own data pull-only;
+backend/token exchange holds key (never commit/paste into static PWA); pull Health/Activity
+JSON+FIT when online (e.g. Plaza de Mulas Wi-Fi), map to same fields, source=garmin-api,
+dedupe by date, manual wins on conflict unless Mark chooses. Verify field availability
+(HRV/Body Battery/Training Status/Altitude Acclimation may be summary-only) before promising.
