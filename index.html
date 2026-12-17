@@ -26,20 +26,18 @@
 <div id="due-banner" class="banner" role="status" hidden></div>
 
 <section class="card" id="checkin-card" data-tab-panel="log"><h2>Feeling check-in</h2>
-<p class="mut">Tap 1–5 per row — <strong>1 = none / best, 5 = worst</strong> on every
-row. Under 30 seconds; partial saves count.</p>
 <div class="segmented" id="checkin-context" role="group" aria-label="Check-in time of day">
 <button type="button" data-context="morning">Morning</button>
 <button type="button" data-context="midday">Midday</button>
 <button type="button" data-context="evening">Evening</button></div>
 <div class="grid">
 <div><label>Date</label><input type="date" id="checkin-date"></div>
-<div><label>Altitude <span class="alt-unit">ft</span> (editable)</label><input type="number" step="1" id="checkin-altitude" data-altitude-input></div>
+<div><label>Altitude <span class="alt-unit">ft</span></label><input type="number" step="1" id="checkin-altitude" data-altitude-input></div>
 </div><p class="mut" id="checkin-altitude-source"></p>
 <div id="checkin-items"></div>
 <div class="grid">
-<div><label>Overnight HRV (ms, watch — morning)</label><input type="number" step="1" min="0" id="checkin-hrv" placeholder="Garmin HRV"></div>
-<div><label>Overnight resting HR (bpm, watch — morning)</label><input type="number" step="1" min="0" id="checkin-rhr" placeholder="Garmin resting HR"></div>
+<div><label>Overnight HRV (ms)</label><input type="number" step="1" min="0" id="checkin-hrv" placeholder="Garmin HRV"></div>
+<div><label>Overnight resting HR (bpm)</label><input type="number" step="1" min="0" id="checkin-rhr" placeholder="Garmin resting HR"></div>
 <div><label>Garmin recovery (hours)</label><input type="number" step="0.1" min="0" id="checkin-garmin-recovery" placeholder="e.g. 36"></div>
 <div><label>Garmin Training Status</label><input id="checkin-garmin-status" placeholder="e.g. Overreaching / Productive"></div>
 <div><label>Garmin Training Load</label><input type="number" step="1" min="0" id="checkin-garmin-load"></div>

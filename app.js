@@ -602,7 +602,7 @@ function ciAltitudeAutofill() {
   const a = altitudeForDate(days, date, currentTripId);
   $('#checkin-altitude').value = ftToAltitudeInput(a.altitudeFt, units);
   $('#checkin-altitude-source').textContent = a.altitudeFt != null
-    ? `Altitude from ${a.altitudeSource}${a.label ? ' (' + a.label + ')' : ''} — edit if wrong.`
+    ? ''
     : 'No planned/actual day for this date — altitude optional, type it if known.';
 }
 function renderCheckinForm() {
