@@ -794,10 +794,10 @@ function renderDueBanner() {
      <button type="button" data-due="${r.context}">Do it now</button>`).join(' ');
   banner.querySelectorAll('[data-due]').forEach(b => b.onclick = () => {
     switchCheckin(localDateStr(), b.dataset.due);
-    // Banner shows on every tab but the form lives on Current Trip below
-    // the graphs/Edit day — switch and unfold first, else scrollIntoView
-    // targets a hidden panel and nothing visibly happens.
-    setTab('current');
+    // Banner shows on every tab but the form lives on Log — switch and
+    // unfold first, else scrollIntoView targets a hidden panel and
+    // nothing visibly happens.
+    setTab('log');
     const fold = $('#checkin-fold'); if (fold) fold.open = true;
     $('#checkin-card').scrollIntoView({ behavior: 'smooth' });
     document.querySelector('#checkin-items button')?.focus({ preventScroll: true }); });
@@ -830,8 +830,8 @@ function renderCheckins() {
     ciDrafts.delete(`${c.date}|${c.context}`);
     switchCheckin(c.date, c.context);
     $('#checkin-status').textContent = `Editing ${c.date} ${c.context} — save overwrites it.`;
-    // Recent check-ins live on Log; the form is on Current Trip.
-    setTab('current');
+    // Recent check-ins and the form both live on Log.
+    setTab('log');
     const fold = $('#checkin-fold'); if (fold) fold.open = true;
     $('#checkin-card').scrollIntoView({ behavior: 'smooth' }); });
 }

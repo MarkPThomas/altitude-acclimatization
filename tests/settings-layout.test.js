@@ -20,11 +20,13 @@ test('Settings tab holds connectivity, altimeter/barometer, and data', () => {
   assert.match(html, /\['current','viewer','builder','log','settings'\]/);
 });
 
-test('Current Trip order: graphs, editable fields, check-in; each folds', () => {
+test('Current Trip order: graphs then editable fields; check-in on Log; each folds', () => {
   const graphs = html.indexOf('id="graphs-fold"');
   const edit = html.indexOf('id="edit-day-fold"');
   const checkin = html.indexOf('id="checkin-fold"');
-  assert.ok(graphs > -1 && graphs < edit && edit < checkin);
+  assert.ok(graphs > -1 && graphs < edit && edit < html.indexOf('data-tab-panel="viewer"'));
+  assert.ok(checkin > html.indexOf('<h2>Log entry</h2>'));
+  assert.match(html, /id="checkin-card" data-tab-panel="log" hidden/);
   for (const [id, title] of [['graphs-fold','Graphs'],['edit-day-fold','Edit day'],
       ['checkin-fold','Feeling check-in']])
     assert.match(html, new RegExp(`<details class="section-fold" id="${id}" open><summary>${title}</summary>`));
@@ -32,4 +34,4 @@ test('Current Trip order: graphs, editable fields, check-in; each folds', () => 
   assert.match(app, /querySelectorAll\('\.graph-section, #graphs-fold'\)/);
 });
 
-test('sw version bumped', () => assert.ok(sw.includes('altitude-app-v97')));
+test('sw version bumped', () => assert.ok(sw.includes('altitude-app-v98')));

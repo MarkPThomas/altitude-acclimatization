@@ -11,18 +11,19 @@ test('Log: Recent check-ins and Entries are collapsible details', () => {
   assert.match(html, /<details class="collapsible" open><summary>Entries<\/summary><ul id="entries"><\/ul><\/details>/);
   assert.ok(!html.includes('<h3>Recent check-ins</h3>'));
   assert.ok(!html.includes('<h2>Entries</h2>'));
-  // Recent check-ins belong on Log, not inside Current Trip's check-in card.
-  const currentCheckin = html.slice(html.indexOf('id="checkin-card"'),
+  // Feeling check-in and Recent check-ins both belong on Log.
+  assert.match(html, /id="checkin-card" data-tab-panel="log" hidden/);
+  const current = html.slice(html.indexOf('data-tab-panel="current"'),
     html.indexOf('data-tab-panel="viewer"'));
-  assert.ok(!currentCheckin.includes('Recent check-ins'));
-  assert.ok(!currentCheckin.includes('id="checkins"'));
+  assert.ok(!current.includes('Feeling check-in'));
   const log = html.slice(html.indexOf('data-tab-panel="log"'), html.indexOf('</main>'));
-  assert.ok(log.indexOf('<h2>Log entry</h2>') < log.indexOf('<summary>Recent check-ins</summary>'));
+  assert.ok(log.indexOf('<h2>Log entry</h2>') < log.indexOf('id="checkin-card"'));
+  assert.ok(log.indexOf('id="checkin-card"') < log.indexOf('<summary>Recent check-ins</summary>'));
   assert.ok(log.indexOf('<summary>Recent check-ins</summary>') < log.indexOf('<summary>Entries</summary>'));
-  // Editing a recent check-in switches from Log to the Current Trip form.
+  // Editing a recent check-in routes to the Log form.
   const editHandler = app.slice(app.indexOf("querySelectorAll('[data-ci-edit]')"),
     app.indexOf("wireTitleEdit('current'"));
-  assert.match(editHandler, /setTab\('current'\)/);
+  assert.match(editHandler, /setTab\('log'\)/);
   // Export/import controls live in Settings Data, outside Entries.
   const entries = html.slice(html.indexOf('<summary>Entries</summary>'));
   assert.ok(!entries.includes('id="export-json"'));
@@ -37,5 +38,5 @@ test('single-line fields sharing a row bottom-align', () => {
   assert.match(css, /\.grid\{[^}]*align-items:end\}/);
   assert.match(css, /\.spo2-edit-row\{[^}]*align-items:end\}/);
   assert.match(css, /\.builder-row\{[^}]*align-items:end\}/);
-  assert.match(sw, /altitude-app-v97/);
+  assert.match(sw, /altitude-app-v98/);
 });
