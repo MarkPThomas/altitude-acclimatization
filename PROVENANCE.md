@@ -65,3 +65,13 @@ Spec only (Dec 17, 2026). Existing chart already renders half-filled
 assumed nodes; confirmation prompt UI, route-map display, and per-value
 provenance fields in export/backend are future work. No UI change in this
 pass beyond the existing assumed-node label.
+
+## Trip lifecycle (Dec 17, 2026)
+
+Planned trips (Trip Viewer, no date in the name) are immutable originals.
+Starting one copies it into a distinct Current Trip (dated name,
+`basedOnTripId`); actuals update only that copy, day by day, and curves
+recalculate from the copy. Completing it turns the copy into the
+Completed trip (dated name), which returns to the Viewer. The Current
+Trip never appears in the Viewer, so the same trip is never shown twice
+as if planned and current were one record.

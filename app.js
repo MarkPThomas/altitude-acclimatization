@@ -12,7 +12,9 @@ import { drawChart, drawTripChart, drawFeelingChart, drawSpo2Chart,
          indexAtSliderX } from './chart.js';
 import { normalizeTrip, normalizeDay, mergePlannedActual, modelForDays,
          entriesForDate, applyActivityToDay, exportBundle, parseBundle, warpedTripModel,
-         tripDisplayName, renameTrip, editDayAltitudes, buildTrip } from './trips.js';
+         tripDisplayName, renameTrip, editDayAltitudes, buildTrip, viewerTrips,
+         currentTrips, startCurrentTrip, completeTrip, migrateTrips,
+         normalizeTripKind } from './trips.js';
 import { parseActivityFile } from './importers.js';
 import { seedActualsToApply } from './seed-actuals.js';
 import { seedGarminToApply } from './seed-garmin.js';
@@ -446,13 +448,12 @@ function tripDays(tripId, kind) {
   return days.filter(d => d.tripId === tripId && d.kind === kind);
 }
 
-function tripOptions(selectedId, { optional = false } = {}) {
-  return (optional ? `<option value="">(no planned trip — actuals only)</option>` : '')
-    + (trips.map(t => `<option value="${esc(t.id)}">${esc(tripDisplayName(t))}</option>`).join('')
-    || '<option value="">No trips yet</option>');
+function tripOptions(selectedId, { list = trips, empty = 'No trips yet', kind = false } = {}) {
+  return list.map(t => `<option value="${esc(t.id)}">${esc(tripDisplayName(t))}${kind ? ` (${normalizeTripKind(t.kind)})` : ''}</option>`).join('')
+    || `<option value="">${esc(empty)}</option>`;
 }
 function mergedForTrip(trip) {
-  const planned = tripDays(trip.id, trip.kind === 'prior' ? 'prior' : 'planned');
+  const planned = days.filter(d => d.tripId === trip.id && d.kind !== 'actual');
   const actual = tripDays(trip.id, 'actual');
   const merged = mergePlannedActual(planned, actual);
   const models = warpedTripModel(merged, localDateStr(), params());
@@ -474,12 +475,13 @@ function dayTableHtml(merged) {
     }).join('') + '</tbody></table>';
 }
 function renderTrip() {
-  if (currentTripId && !trips.some(t => t.id === currentTripId)) currentTripId = null;
-  if (!currentTripId && trips.length && !localStorage.getItem('altitude-trip-none'))
-    currentTripId = trips[0].id;
+  const currents = currentTrips(trips);
+  if (!currents.some(t => t.id === currentTripId)) currentTripId = currents[0]?.id || null;
   for (const id of ['#model-trip-select']) {
-    $(id).innerHTML = tripOptions(currentTripId, { optional: true });
+    $(id).innerHTML = tripOptions(currentTripId,
+      { list: currents, empty: 'No current trip — start a planned trip in Trip Viewer' });
     $(id).value = currentTripId || ''; }
+  $('#current-trip-complete').hidden = !currentTripId;
   const trip = trips.find(t => t.id === currentTripId);
   if ($('#current-trip-edit-row').hidden) $('#current-trip-title').value = trip?.name || '';
   if (!trip) {
@@ -488,7 +490,7 @@ function renderTrip() {
   }
   const { merged, plannedModel, warpedModel: mergedModel } = mergedForTrip(trip);
   // Display starts at trip start; pre-trip baseline remains in computation.
-  const win = displayWindow(merged, { prior: trip.kind === 'prior' });
+  const win = displayWindow(merged, { prior: !trip.startDate });
   fullMerged = win.merged;
   if (!dateRange || dateRange.end >= fullMerged.length)
     dateRange = clampDateRange(dateRange, fullMerged.length);
@@ -502,14 +504,22 @@ function renderTrip() {
 }
 // --- Trip Viewer: browse any trip, editable title, same display window ---
 function renderViewer() {
-  if (!trips.some(t => t.id === viewerTripId)) viewerTripId = currentTripId || trips[0]?.id || null;
-  $('#viewer-trip-select').innerHTML = tripOptions(viewerTripId);
+  // Viewer: fully planned (undated) + fully completed (dated) only —
+  // the Current Trip copy never repeats here (Mark, Dec 17).
+  const viewable = viewerTrips(trips, currentTripId);
+  if (!viewable.some(t => t.id === viewerTripId)) viewerTripId = viewable[0]?.id || null;
+  $('#viewer-trip-select').innerHTML = tripOptions(viewerTripId,
+    { list: viewable, kind: true, empty: 'No planned or completed trips yet' });
   $('#viewer-trip-select').value = viewerTripId || '';
-  const trip = trips.find(t => t.id === viewerTripId);
+  const trip = viewable.find(t => t.id === viewerTripId);
+  const existing = currentTrips(trips).find(t => t.basedOnTripId === viewerTripId);
+  $('#viewer-make-current').textContent = existing
+    ? 'Open Current Trip copy' : 'Start as Current Trip (copy)';
+  $('#viewer-make-current').hidden = !trip;
   if ($('#viewer-trip-edit-row').hidden) $('#viewer-trip-title').value = trip?.name || '';
   if (!trip) return;
   const { merged, plannedModel, warpedModel } = mergedForTrip(trip);
-  const win = displayWindow(merged, { prior: trip.kind === 'prior' });
+  const win = displayWindow(merged, { prior: !trip.startDate });
   if (activeTab === 'viewer')
     drawTripChart($('#viewer-chart'), win.merged, plannedModel, warpedModel, entries, checkins,
       { layers, units, today: localDateStr(), displayStartIndex: win.startIndex, selectedIndex: pinnedDay['viewer-chart'], selectedPinned: pinnedDay['viewer-chart'] != null });
@@ -542,7 +552,7 @@ function renderBuilder() {
     renderBuilder(); });
   const sel = $('#builder-trip-select');
   const prev = sel.value || viewerTripId || currentTripId;
-  sel.innerHTML = tripOptions(prev); sel.value = trips.some(t => t.id === prev) ? prev : (trips[0]?.id || '');
+  sel.innerHTML = tripOptions(prev, { kind: true }); sel.value = trips.some(t => t.id === prev) ? prev : (trips[0]?.id || '');
   const kind = $('#builder-kind').value;
   const editDays = days.filter(d => d.tripId === sel.value && d.kind === kind)
     .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
@@ -672,6 +682,13 @@ function render() {
   renderCheckins();
   renderTrip();
 }
+async function applyTripMigration() {
+  const m = migrateTrips(trips, days, currentTripId);
+  if (!m.trips.length && !m.days.length) return;
+  for (const t of m.trips) await store.trips.put(t);
+  for (const d of m.days) await store.days.put(d);
+  await refresh();
+}
 async function refresh() {
   [entries, trips, days, activities, checkins] = await Promise.all(
     [store.entries.all(), store.trips.all(), store.days.all(),
@@ -735,8 +752,25 @@ $('#viewer-trip-select').addEventListener('change', e => {
   viewerTripId = e.target.value || null;
   localStorage.setItem('altitude-viewer-trip-id', viewerTripId || '');
   pinnedDay['viewer-chart'] = null; renderViewer(); });
-$('#viewer-make-current').onclick = () => { currentTripId = viewerTripId;
+$('#viewer-make-current').onclick = async () => {
+  const existing = currentTrips(trips).find(t => t.basedOnTripId === viewerTripId);
+  if (existing) { currentTripId = existing.id; }
+  else {
+    const source = trips.find(t => t.id === viewerTripId); if (!source) return;
+    const { trip, days: copied } = startCurrentTrip(source,
+      days.filter(d => d.tripId === source.id));
+    await store.trips.put(trip);
+    for (const d of copied) await store.days.put(d);
+    currentTripId = trip.id; await refresh();
+  }
   localStorage.removeItem('altitude-trip-none'); persistGraphPrefs(); setTab('current'); };
+$('#current-trip-complete').onclick = async () => {
+  const trip = trips.find(t => t.id === currentTripId); if (!trip) return;
+  const done = completeTrip(trip, days.filter(d => d.tripId === trip.id));
+  await store.trips.put(done);
+  viewerTripId = done.id; currentTripId = null;
+  localStorage.setItem('altitude-viewer-trip-id', done.id);
+  persistGraphPrefs(); await refresh(); setTab('viewer'); };
 $('#builder-add-day').onclick = () => { builderRows = readBuilderRows('builder');
   const last = builderRows.at(-1);
   let date = '';
@@ -752,11 +786,11 @@ $('#builder-create').onclick = async () => {
       rows: readBuilderRows('builder') });
     await store.trips.put(trip);
     for (const d of newDays) await store.days.put(d);
-    viewerTripId = trip.id; currentTripId = trip.id;
-    localStorage.removeItem('altitude-trip-none'); persistGraphPrefs();
-    $('#builder-status').textContent = `Created ${tripDisplayName(trip)} (${newDays.length} days) — now the Current Trip plan.`;
+    viewerTripId = trip.id;
+    localStorage.setItem('altitude-viewer-trip-id', trip.id);
+    $('#builder-status').textContent = `Created planned trip ${tripDisplayName(trip)} (${newDays.length} days) — start it from Trip Viewer when ready.`;
     builderRows = [{ date: '', label: '', sleepFt: '', maxFt: '' }];
-    await refresh(); setTab('current');
+    await refresh(); setTab('viewer');
   } catch (err) { $('#builder-status').textContent = err.message; alert(err.message); } };
 $('#builder-trip-select').addEventListener('change', renderBuilder);
 $('#builder-kind').addEventListener('change', renderBuilder);
@@ -963,7 +997,7 @@ $('#import').addEventListener('change', async ev => {
     if (b.promptTimes) { promptTimes = normalizePromptTimes(b.promptTimes);
       await store.settings.put({ id: 'prompt-times', promptTimes }); syncPromptInputs(); }
   }
-  await refresh();
+  await refresh(); await applyTripMigration();
 });
 addEventListener('resize', render);
 function syncPromptInputs() {
@@ -994,6 +1028,7 @@ if ('serviceWorker' in navigator) {
   syncPromptInputs(); applyUnitsUI();
   $('#checkin-date').value = localDateStr();
   await refresh();
+  await applyTripMigration();
   // SpO2 seed merge on EVERY load (Mark Dec 17): seed-data.json grows as
   // Wombie logs readings; loading only into an empty DB stranded Dec
   // 15-17 readings. Missing/changed seed rows apply; manual edits and
@@ -1013,10 +1048,11 @@ if ('serviceWorker' in navigator) {
   // SF final day seed fix: workbook sleep 0 / max 8000 was cabin altitude;
   // home is ~50/50, cabin excluded (as Dec 11). Only the stale seed row.
   try {
-    const sf = days.find(d => d.id === 'sa2026-planned-2027-01-24'
+    const stale = days.filter(d => d.date === '2027-01-24' && d.kind !== 'actual'
       && d.sleepFt === 0 && d.maxFt === 8000);
-    if (sf) { await store.days.put({ ...sf, sleepFt: 50, maxFt: 50,
-      notes: 'Home ~50 ft; flight cabin altitude excluded.' }); await refresh(); }
+    for (const sf of stale) await store.days.put({ ...sf, sleepFt: 50, maxFt: 50,
+      notes: 'Home ~50 ft; flight cabin altitude excluded.' });
+    if (stale.length) await refresh();
   } catch { /* best-effort */ }
   // Existing preview DBs: backfill Dec 1-15 actual seed once (idempotent).
   try {

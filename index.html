@@ -71,11 +71,12 @@ same times.</p>
 <h3>Recent check-ins</h3><ul id="checkins"></ul></section>
 
 <section class="card" data-tab-panel="current"><h2>Current Trip</h2>
-<label>Planned trip (optional, remembered) — actuals override it day by day from trip start</label>
+<label>Current Trip — dated copy of a planned trip, updated day by day with actuals</label>
 <div class="trip-picker"><select id="model-trip-select"></select><button type="button" id="current-trip-edit" class="secondary">Edit</button></div>
 <div id="current-trip-edit-row" hidden><label>Trip title</label><input id="current-trip-title">
 <button type="button" id="current-trip-rename" class="secondary">Save title</button>
 <button type="button" id="current-trip-edit-cancel" class="secondary">Cancel</button></div>
+<button type="button" id="current-trip-complete" class="secondary">Complete trip</button>
 <div id="stacked-panels">
 <div id="day-slider" hidden><div id="day-slider-line"></div>
 <button type="button" id="day-slider-handle" role="slider" aria-label="Day slider — drag to scrub days across all panels" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-valuetext=""></button></div>
@@ -142,12 +143,12 @@ same times.</p>
 <p class="mut">Actual overrides planned for that date in the merged model; planned stays untouched. Click a day in the graph to pin it and fill this form; click it again to unpin and empty the form. SpO2/HR/PI/HRV/resting-HR edits save as manual and override synced values.</p></section>
 
 <section class="card" data-tab-panel="viewer" hidden><h2>Trip Viewer</h2>
-<label>Browse trips</label>
+<label>Planned trips (no date) and completed trips (dated)</label>
 <div class="trip-picker"><select id="viewer-trip-select"></select><button type="button" id="viewer-trip-edit" class="secondary">Edit</button></div>
 <div id="viewer-trip-edit-row" hidden><label>Trip title</label><input id="viewer-trip-title">
 <button type="button" id="viewer-trip-rename" class="secondary">Save title</button>
 <button type="button" id="viewer-trip-edit-cancel" class="secondary">Cancel</button></div>
-<button id="viewer-make-current" class="secondary">Use as Current Trip plan</button>
+<button id="viewer-make-current" class="secondary">Start as Current Trip (copy)</button>
 <div class="chart-wrap"><canvas id="viewer-chart" tabindex="0" aria-label="Trip viewer chart. Hover or tap a day node to query it."></canvas>
 <div class="node-tooltip" id="viewer-tooltip" role="tooltip" hidden></div></div>
 <div class="layer-toggles-clone" role="group" aria-label="Altitudes legend (same control)"></div>
@@ -155,7 +156,7 @@ same times.</p>
 
 <section class="card" data-tab-panel="builder" hidden><h2>Trip Builder</h2>
 <h3>New trip</h3>
-<div class="grid"><div><label>Name</label><input id="builder-name" placeholder="Kilimanjaro 2027"></div>
+<div class="grid"><div><label>Name</label><input id="builder-name" placeholder="Kilimanjaro"></div>
 <div><label>Start date</label><input type="date" id="builder-start"></div></div>
 <div id="builder-rows"></div>
 <button id="builder-add-day" class="secondary">Add day</button>
@@ -163,7 +164,7 @@ same times.</p>
 <p class="mut" id="builder-status"></p>
 <h3>Edit existing trip days</h3>
 <label>Trip</label><select id="builder-trip-select"></select>
-<label>Days to edit</label><select id="builder-kind"><option value="planned">planned (future predictions)</option><option value="actual">actual (correct past)</option><option value="prior">prior profile</option></select>
+<label>Days to edit</label><select id="builder-kind"><option value="planned">planned (future predictions)</option><option value="actual">actual (correct past)</option><option value="prior">planned profile</option></select>
 <div id="builder-edit-rows"></div>
 <button id="builder-edit-add" class="secondary">Add day to this trip</button>
 <button id="builder-edit-save">Save day edits</button>

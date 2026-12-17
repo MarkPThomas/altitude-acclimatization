@@ -22,8 +22,13 @@
  *   activities: ActivitySummary[], checkins: any[],
  *   promptTimes: Record<string, string>|null}} ExportBundle
  */
-// Trips: prior profiles (viewable), current planned trip, and actual-as-it-plays-out
-// per-day log. Pure functions; storage lives in store.js, UI in app.js.
+// Trip lifecycle (Mark, Dec 17): Planned trips live in Trip Viewer and
+// carry NO date in the name. Starting one copies it into a distinct
+// Current Trip (dated name, basedOnTripId) whose copy is updated day by
+// day with actuals; the planned original is never modified. Finishing
+// turns that copy into a Completed trip (dated name), back in the Viewer.
+// Current trips never appear in the Viewer. Pure functions; storage in
+// store.js, UI in app.js.
 // Day record: {id, tripId, kind:'planned'|'actual'|'prior', date:'YYYY-MM-DD'|null,
 //   dayIndex?, label, activity?, sleepFt, maxFt, hours?,
 //   source:'manual'|'garmin'|'phone'|string, notes, activityId?, entryIds?[]}
@@ -45,9 +50,101 @@ export function normalizeDay(raw) {
 /** @param {Record<string, any>} raw @returns {Trip} */
 export function normalizeTrip(raw) {
   return { ...raw, id: raw.id || newId(), name: raw.name || 'Untitled trip',
-    kind: raw.kind || 'current-planned',
+    kind: normalizeTripKind(raw.kind),
     startDate: raw.startDate || null,
     endDate: raw.endDate || null, source: raw.source || '', notes: raw.notes || '' };
+}
+/** Legacy kinds fold into planned/current/completed. */
+export function normalizeTripKind(kind) {
+  if (kind === 'current' || kind === 'current-planned') return 'current';
+  if (kind === 'completed' || kind === 'complete' || kind === 'done') return 'completed';
+  return 'planned'; // planned, prior profiles, builder trips
+}
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONTH_RE = '(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)';
+/** Planned-trip name: no date. Strips month/year ranges and bare years. */
+export function plannedTripName(name) {
+  let n = String(name || 'Untitled trip')
+    .replace(/\s*\(workbook[^)]*\)/gi, '')
+    .replace(new RegExp(`\\b${MONTH_RE}\\.?\\s+\\d{4}\\s*[\u2013\u2014-]\\s*(?:${MONTH_RE}\\.?\\s+)?\\d{4}\\b`, 'gi'), '')
+    .replace(new RegExp(`\\b${MONTH_RE}\\.?\\s+\\d{4}\\b`, 'gi'), '')
+    .replace(/\b(?:19|20)\d{2}\s*[\u2013\u2014-]\s*(?:(?:19|20)\d{2}|\d{2})\b/g, '')
+    .replace(/\b(?:19|20)\d{2}\b/g, '')
+    .replace(/\s{2,}/g, ' ').replace(/\s+([,)])/g, '$1').trim();
+  return n || 'Untitled trip';
+}
+const monthYear = d => d ? `${MONTHS[+d.slice(5,7)-1]} ${d.slice(0,4)}` : null;
+/** Dated name for current/completed copies, date before any parenthetical. */
+export function datedTripName(name, startDate, endDate) {
+  const base = plannedTripName(name);
+  const a = monthYear(startDate), b = monthYear(endDate || startDate);
+  const when = a ? (b && b !== a ? `${a}\u2013${b}` : a) : null;
+  if (!when) return base;
+  const i = base.indexOf(' (');
+  return i > 0 ? `${base.slice(0,i)} ${when}${base.slice(i)}` : `${base} ${when}`;
+}
+/** Viewer = fully planned (undated) + fully completed (dated). Never current. */
+export function viewerTrips(trips = [], currentTripId = null) {
+  return trips.filter(t => t.id !== currentTripId && normalizeTripKind(t.kind) !== 'current');
+}
+export function currentTrips(trips = []) {
+  return trips.filter(t => normalizeTripKind(t.kind) === 'current');
+}
+/** Start a planned (or completed, to repeat) trip: distinct dated copy.
+ *  Planned/prior days are copied (new ids); actuals start empty and
+ *  update the copy as days pass. Original untouched. */
+export function startCurrentTrip(source, sourceDays = [], opts = {}) {
+  const startDate = opts.startDate || source.startDate
+    || sourceDays.map(d => d.date).filter(Boolean).sort()[0] || null;
+  const endDate = opts.endDate || source.endDate
+    || sourceDays.map(d => d.date).filter(Boolean).sort().at(-1) || null;
+  const trip = normalizeTrip({ ...source, id: opts.id || newId(), kind: 'current',
+    basedOnTripId: source.id, startDate, endDate,
+    name: datedTripName(source.name, startDate, endDate) });
+  const days = sourceDays.filter(d => d.kind !== 'actual').map(d => normalizeDay({
+    ...d, id: newId(), tripId: trip.id, kind: 'planned', basedOnDayId: d.id }));
+  return { trip, days };
+}
+/** Finish the current copy: it becomes the completed, dated trip. */
+export function completeTrip(trip, tripDays = []) {
+  const dates = tripDays.map(d => d.date).filter(Boolean).sort();
+  const startDate = trip.startDate || dates[0] || null;
+  const endDate = trip.endDate || dates.at(-1) || startDate;
+  return normalizeTrip({ ...trip, kind: 'completed', startDate, endDate,
+    name: datedTripName(trip.name, startDate, endDate) });
+}
+/** Migrate legacy stores: a current-planned trip (or the selected trip
+ *  carrying actuals) splits into undated planned original + dated
+ *  current copy holding copies of the planned days and the actuals.
+ *  Prior profiles become planned. Idempotent. Returns changed records. */
+export function migrateTrips(trips = [], days = [], currentTripId = null) {
+  const outTrips = [], outDays = [];
+  for (const t of trips) {
+    const mine = days.filter(d => d.tripId === t.id);
+    const isLegacyCurrent = t.kind === 'current-planned'
+      || (t.id === currentTripId && normalizeTripKind(t.kind) !== 'current'
+          && mine.some(d => d.kind === 'actual'));
+    if (isLegacyCurrent && !trips.some(x => x.basedOnTripId === t.id || x.id === `${t.id}-planned`)) {
+      const planned = normalizeTrip({ ...t, id: `${t.id}-planned`, kind: 'planned',
+        name: plannedTripName(t.name) });
+      const current = normalizeTrip({ ...t, kind: 'current', basedOnTripId: planned.id,
+        name: datedTripName(t.name, t.startDate, t.endDate) });
+      outTrips.push(planned, current);
+      for (const d of mine.filter(d => d.kind !== 'actual')) {
+        outDays.push(normalizeDay({ ...d, tripId: planned.id }));
+        outDays.push(normalizeDay({ ...d, id: newId(), tripId: current.id,
+          kind: 'planned', basedOnDayId: d.id }));
+      }
+      // actuals already carry the current id; no rewrite needed
+    } else {
+      const kind = normalizeTripKind(t.kind);
+      const name = kind === 'planned' ? plannedTripName(t.name)
+        : datedTripName(t.name, t.startDate, t.endDate);
+      if (kind !== t.kind || name !== t.name)
+        outTrips.push(normalizeTrip({ ...t, kind, name }));
+    }
+  }
+  return { trips: outTrips, days: outDays };
 }
 /** Merge planned + actual days (same trip) by date (falling back to dayIndex).
  *  Effective sleep/max = actual when logged, else planned — this is the series the
@@ -241,7 +338,9 @@ export function tripNameError(trips, name, excludeId = null) {
 /** @param {Trip} trip @param {{name?: string}} edit @param {Trip[]} [allTrips]
  *  @returns {Trip} renamed copy; throws informative error on duplicate */
 export function renameTrip(trip, edit = {}, allTrips = null) {
-  const name = edit.name?.trim().replace(/\s+/g, ' ') || trip.name;
+  const raw = edit.name?.trim().replace(/\s+/g, ' ') || trip.name;
+  const name = normalizeTripKind(trip.kind) === 'planned'
+    ? plannedTripName(raw) : datedTripName(raw, trip.startDate, trip.endDate);
   if (allTrips) {
     const err = tripNameError(allTrips, name, trip.id);
     if (err) throw new Error(err);
@@ -273,8 +372,8 @@ export function editDayAltitudes(day, edit = {}) {
  *    rows: Array<Record<string, any>>}} input
  *  @returns {{trip: Trip, days: TripDay[]}} */
 export function buildTrip(input) {
-  const name = input?.name?.trim();
-  if (!name) throw new Error('Trip needs a name');
+  const name = plannedTripName(input?.name?.trim() || '');
+  if (!input?.name?.trim()) throw new Error('Trip needs a name');
   const rows = (input.rows || []).filter(r => r && (r.date || r.label
     || num(r.sleepFt) != null || num(r.maxFt) != null));
   if (!rows.length) throw new Error('Trip needs at least one day');

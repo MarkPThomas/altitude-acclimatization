@@ -9,14 +9,14 @@ test('title UX: no distinguisher, display = title, unique enforced', () => {
   const t = { id: 't', name: 'SA', kind: 'current-planned', startDate: '2026-12-11' };
   assert.equal(tripDisplayName(t), 'SA');
   const r = renameTrip(t, { name: 'Andes' });
-  assert.equal(tripDisplayName(r), 'Andes');
+  assert.equal(tripDisplayName(r), 'Andes Dec 2026'); // current copy: dated name
   assert.equal('distinguisher' in r, false);
-  assert.equal(renameTrip(r, { name: '  ' }).name, 'Andes');
-  const all = [r, { id: 'u', name: 'Denali' }];
-  assert.match(tripNameError(all, ' denali ', 't'), /already exists.*unique/);
-  assert.equal(tripNameError(all, 'Andes', 't'), null); // own name ok
+  assert.equal(renameTrip(r, { name: '  ' }).name, 'Andes Dec 2026');
+  const all = [r, { id: 'u', name: 'Denali Dec 2026' }];
+  assert.match(tripNameError(all, ' denali dec 2026 ', 't'), /already exists.*unique/);
+  assert.equal(tripNameError(all, 'Andes Dec 2026', 't'), null); // own name ok
   assert.match(tripNameError(all, '  '), /blank/);
-  assert.throws(() => renameTrip(r, { name: 'DENALI' }, all), /already exists/);
+  assert.throws(() => renameTrip(r, { name: 'DENALI Dec 2026' }, all), /already exists/);
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.doesNotMatch(html, /distinguisher/i);
   assert.match(html, /id="model-trip-select"><\/select><button[^>]*id="current-trip-edit"/);

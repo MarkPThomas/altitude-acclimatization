@@ -41,7 +41,7 @@ test('smart trim prior trips: placeholder ends + repeated home tail', () => {
   const expect = { denali: [26, 24, 2], peru: [50, 41, 9],
     'mexico-orizaba': [26, 16, 10], ca14ers: [48, 43, 5],
     africa: [50, 41, 9] };
-  for (const t of seed.trips.filter(t => t.kind === 'prior')) {
+  for (const t of seed.trips.filter(t => t.kind === 'planned' && !t.startDate)) {
     const trim = smartTrimRange(t.plannedDays);
     const [total, shown, trail] = expect[t.id];
     assert.equal(t.plannedDays.length, total, t.id);
