@@ -9,5 +9,5 @@ test('all Dec9-16 readings seeded, Dec11-16 plotted',()=>{
  assert.equal(pts.length,12); // Dec12x2 13x3 14x4 15x2 16x1, none Dec11
  assert.ok(pts.some(p=>p.date==='2026-12-16'&&p.spo2===93&&p.pi===3.6));
  const tt=panelTooltip('spo2-hrv',{date:'2026-12-15'},{entries:seed,checkins:[],dates});
- assert.match(tt.lines[0],/◆ SpO2 90%/); assert.match(tt.lines[1],/■ SpO2 92%.*reliable/);
+ assert.match(tt.lines[0],/● SpO2 90%/); assert.match(tt.lines[1],/● SpO2 92%.*reliable/);
 });

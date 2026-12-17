@@ -1,5 +1,5 @@
 // Offline-first service worker: cache-first app shell, no network dependency.
-const CACHE = 'altitude-app-v28';
+const CACHE = 'altitude-app-v29';
 const SHELL = ['./','index.html','app.js','model.js','store.js','chart.js','trips.js',
   'importers.js','sync.js','units.js','altimeter.js','checkins.js','connect.js','styles.css','manifest.webmanifest','icon.svg',
   'seed-actuals.js','seed-garmin.js','seed-data.json','trips-seed.json'];

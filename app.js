@@ -8,7 +8,7 @@ const renderSyncStatus = () => { const el = document.querySelector('#sync-status
 syncEngine.init().then(renderSyncStatus).catch(() => {});
 import { drawChart, drawTripChart, drawFeelingChart, drawSpo2Chart,
          drawStrainChart, panelTooltip, limitTooltip,
-         normalizeLayers, FEELING_CATEGORIES, displayWindow, daySliderX,
+         normalizeLayers, FEELING_CATEGORIES, displayWindow, daySliderX, clampDateRange, panDateRange,
          indexAtSliderX } from './chart.js';
 import { normalizeTrip, normalizeDay, mergePlannedActual, modelForDays,
          entriesForDate, applyActivityToDay, exportBundle, parseBundle, warpedTripModel,
@@ -86,8 +86,49 @@ const pinnedDay = { 'trip-chart': null, 'viewer-chart': null };
 let feelingMode = localStorage.getItem('altitude-feeling-mode') || 'stacked';
 let feelingCats = JSON.parse(localStorage.getItem('altitude-feeling-cats') || '{}');
 let lastMerged = [], hoverDay = null, pinnedPanel = null;
+let fullMerged = [], dateRange = null;
 const selectedPinned = () => pinnedDay['trip-chart'] != null
   && (hoverDay == null || hoverDay === pinnedDay['trip-chart']);
+function updateRangeUI(){
+ const n=fullMerged.length, box=$('#date-range'); if(!box)return;
+ box.hidden=!n; if(!n)return;
+ dateRange=clampDateRange(dateRange||{start:0,end:n-1},n);
+ const pct=i=>n===1?50:i/(n-1)*100;
+ $('#range-window').style.left=pct(dateRange.start)+'%';
+ $('#range-window').style.width=Math.max(2,pct(dateRange.end)-pct(dateRange.start))+'%';
+ for(const [id,i] of [['#range-start',dateRange.start],['#range-end',dateRange.end]]){
+  const el=$(id);el.style.left=pct(i)+'%';el.setAttribute('aria-valuemin','0');
+  el.setAttribute('aria-valuemax',String(n-1));el.setAttribute('aria-valuenow',String(i));
+  el.setAttribute('aria-valuetext',fullMerged[i]?.date||'');}
+ $('#range-min').textContent=fullMerged[0]?.date||'';
+ $('#range-max').textContent=fullMerged[n-1]?.date||'';
+ $('#range-selected').textContent=(dateRange.start===0&&dateRange.end===n-1)?'Full trip':
+  `${fullMerged[dateRange.start]?.date} → ${fullMerged[dateRange.end]?.date}`;
+}
+function setDateRange(r){dateRange=clampDateRange(r,fullMerged.length);
+ hoverDay=null;pinnedDay['trip-chart']=null;pinnedPanel=null;renderTrip();}
+{
+ let drag=null;
+ const idxAt=x=>{const r=$('#range-track').getBoundingClientRect();
+  return Math.round((x-r.left)/Math.max(1,r.width)*(fullMerged.length-1));};
+ const bind=(id,mode)=>{const el=$(id);
+  el.addEventListener('pointerdown',e=>{drag={mode,x:e.clientX,range:{...dateRange}};
+   el.setPointerCapture(e.pointerId);e.preventDefault();});
+  el.addEventListener('pointermove',e=>{if(!drag||drag.mode!==mode)return;
+   const i=idxAt(e.clientX);
+   if(mode==='start')setDateRange({start:Math.min(i,drag.range.end-1),end:drag.range.end});
+   else if(mode==='end')setDateRange({start:drag.range.start,end:Math.max(i,drag.range.start+1)});
+   else {const r=$('#range-track').getBoundingClientRect();
+    setDateRange(panDateRange(drag.range,(e.clientX-drag.x)/r.width*(fullMerged.length-1),fullMerged.length));}});
+  el.addEventListener('pointerup',()=>drag=null);
+  el.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
+   const d=e.key==='ArrowLeft'?-1:1;e.preventDefault();
+   if(mode==='start')setDateRange({start:dateRange.start+d,end:dateRange.end});
+   else if(mode==='end')setDateRange({start:dateRange.start,end:dateRange.end+d});});};
+ bind('#range-start','start');bind('#range-end','end');bind('#range-window','pan');
+ $('#date-range-reset').onclick=()=>setDateRange({start:0,end:fullMerged.length-1});
+ $('#range-track').addEventListener('dblclick',()=>setDateRange({start:0,end:fullMerged.length-1}));
+}
 function drawPanels() {
   const selectedIndex = hoverDay ?? pinnedDay['trip-chart'];
   const common = { selectedIndex, selectedPinned: selectedPinned(),
@@ -357,9 +398,14 @@ function renderTrip() {
   const { merged, plannedModel, warpedModel: mergedModel } = mergedForTrip(trip);
   // Display starts at trip start; pre-trip baseline remains in computation.
   const win = displayWindow(merged, { prior: trip.kind === 'prior' });
-  drawTripChart($('#trip-chart'), win.merged, plannedModel, mergedModel, entries, checkins,
+  fullMerged = win.merged;
+  if (!dateRange || dateRange.end >= fullMerged.length)
+    dateRange = clampDateRange(dateRange, fullMerged.length);
+  updateRangeUI();
+  const ranged = fullMerged.slice(dateRange.start, dateRange.end + 1);
+  drawTripChart($('#trip-chart'), ranged, plannedModel, mergedModel, entries, checkins,
     { layers, units, today: localDateStr(), displayStartIndex: win.startIndex, selectedIndex: hoverDay ?? pinnedDay['trip-chart'], selectedPinned: selectedPinned(), showDateAxis: true, showTodayLabel: !(layers.spo2 || layers.watch || layers.symptoms) });
-  lastMerged = win.merged; drawPanels();
+  lastMerged = ranged; drawPanels();
   
   renderViewer(); renderBuilder();
 }

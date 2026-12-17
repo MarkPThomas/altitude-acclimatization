@@ -759,8 +759,8 @@ export function spo2MarkerFor(entry) {
  *  evening/sleep values. Shape+color per series; PI<3% still red X. */
 export const SPO2_SERIES = [
   { key: 'morning', label: 'morning', shape: 'circle', color: '#34d399', nominalHour: 7.5 },
-  { key: 'midday', label: 'midday', shape: 'diamond', color: '#38bdf8', nominalHour: 13 },
-  { key: 'evening', label: 'evening', shape: 'square', color: '#a78bfa', nominalHour: 21 },
+  { key: 'midday', label: 'midday', shape: 'circle', color: '#38bdf8', nominalHour: 13 },
+  { key: 'evening', label: 'evening', shape: 'circle', color: '#a78bfa', nominalHour: 21 },
 ];
 export function spo2SeriesKey(entry, hour = null) {
   const text = `${entry.contextCategory || ''} ${entry.context || ''}`;
@@ -952,6 +952,13 @@ function drawSpo2Marker(ctx, pt, cx, cy) {
   ctx.fill(); ctx.strokeStyle = '#101418'; ctx.lineWidth = 1; ctx.stroke();
 }
 
+export function clampDateRange(range,total){
+ total=Math.max(1,total||1); let start=Math.max(0,Math.min(total-1,Math.round(range?.start??0)));
+ let end=Math.max(start,Math.min(total-1,Math.round(range?.end??total-1)));
+ if(end-start<1&&total>1){ if(start<total-1)end=start+1; else start=end-1; }
+ return {start,end};}
+export function panDateRange(range,delta,total){const r=clampDateRange(range,total);const w=r.end-r.start;
+ const start=Math.max(0,Math.min(Math.max(0,total-1-w),r.start+Math.round(delta)));return {start,end:start+w};}
 /** Merged stacked chart order (gDoc, Dec 16): Altitude / SpO2+HRV /
  *  thin resting-HR strain / optional Feeling; major date ticks repeat
  *  on every panel (Mark Dec 17), today pill bottom only. */
@@ -1104,15 +1111,15 @@ export function drawSpo2Chart(canvas, merged, entries, opts = {}) {
   for (const v of range.ticks) {
     ctx.strokeStyle = '#8886'; ctx.beginPath();
     ctx.moveTo(pad.l, y(v)); ctx.lineTo(W - pad.r, y(v)); ctx.stroke();
-    if (showSpo2) { ctx.fillStyle = '#2a7'; ctx.fillText(`${v}%`, pad.l - 34, y(v) + 3); }
+    if (showSpo2) { ctx.fillStyle = '#cbd5e1'; ctx.fillText(`${v}%`, pad.l - 34, y(v) + 3); }
   }
   if (showWatch) for (let i = 0; i <= 4; i++) {
     const vv = hrvRange.min + (hrvRange.max - hrvRange.min) * i / 4;
     ctx.fillStyle = '#e8b13a'; ctx.fillText(String(Math.round(vv)), W - pad.r + 8, yHrv(vv) + 3);
   }
   ctx.font = 'bold 11px system-ui';
-  if (showSpo2) { ctx.fillStyle = '#2a7';
-    ctx.fillText(`SpO2 % (${range.min}–100)`, pad.l, 14); }
+  if (showSpo2) { ctx.fillStyle = '#e8ecef';
+    ctx.fillText(`● SpO2 % (${range.min}–100)`, pad.l, 14); }
   if (showWatch) { ctx.fillStyle = '#e8b13a';
     // HRV label right-justified (Mark Dec 17): its right edge aligns with
     // the right edge of the HRV axis values (drawn at W-pad.r+8).

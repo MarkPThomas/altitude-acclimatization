@@ -132,13 +132,13 @@ test('per-panel accordion legends with descriptions + checkboxes', () => {
   for (const panel of ['altitude', 'spo2-hrv', 'strain', 'feeling']) {
     assert.match(html, new RegExp(`<details class="panel-legend" data-panel-legend="${panel}"><summary>`));
   }
-  // Each legend sits with its panel (before its canvas), feeling controls inside.
+  // Each legend expands beneath its graph (Mark Dec 17).
   const pos = x => html.indexOf(x);
-  assert.ok(pos('data-panel-legend="altitude"') < pos('id="trip-chart"'));
-  assert.ok(pos('data-panel-legend="spo2-hrv"') < pos('id="spo2-chart"'));
-  assert.ok(pos('data-panel-legend="strain"') < pos('id="strain-chart"'));
+  assert.ok(pos('id="trip-chart"') < pos('data-panel-legend="altitude"'));
+  assert.ok(pos('id="spo2-chart"') < pos('data-panel-legend="spo2-hrv"'));
+  assert.ok(pos('id="strain-chart"') < pos('data-panel-legend="strain"'));
+  assert.ok(pos('id="feeling-chart"') < pos('data-panel-legend="feeling"'));
   assert.ok(pos('data-panel-legend="feeling"') < pos('id="feeling-categories"'));
-  assert.ok(pos('id="feeling-categories"') < pos('id="feeling-chart"'));
   for (const layer of ['sa', 'ca', 'sleep', 'highpoint', 'planned', 'aa', 'spo2', 'watch', 'symptoms'])
     assert.match(html, new RegExp(`data-layer="${layer}"[^>]*>[\\s\\S]{0,600}<strong>`));
   for (const cls of ['filled-circle','half-circle','hollow-circle','filled-triangle','half-triangle','x-mark','filled-diamond'])

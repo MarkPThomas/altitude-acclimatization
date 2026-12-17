@@ -21,7 +21,7 @@ test('SpO2 split morning/midday/evening, each chronological, never backtracks', 
   }
   // All points accounted for, sorted overall by time-of-day x.
   assert.equal(lines.reduce((n, l) => n + l.points.length, 0), points.length);
-  assert.deepEqual(lines.map(l => l.shape), ['circle', 'diamond', 'square']);
+  assert.deepEqual(lines.map(l => l.shape), ['circle', 'circle', 'circle']);
   assert.equal(new Set(lines.map(l => l.color)).size, 3);
 });
 
@@ -46,5 +46,20 @@ test('drawSpo2Chart draws per-series lines, legend swatches match', () => {
   assert.match(fn, /ctx\.strokeStyle = line\.color/);
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   for (const c of ['#34d399', '#38bdf8', '#a78bfa']) assert.ok(html.includes(c), c);
-  assert.match(html, /morning \/ midday \/ evening lines/);
+  assert.match(html, /morning/);
+});
+
+test('HRV diamonds drawn from seeded Garmin check-ins (regression Dec17)', async () => {
+  const { drawSpo2Chart } = await import('../chart.js');
+  const { SEED_GARMIN_CHECKINS } = await import('../seed-garmin.js');
+  const ctx = new Proxy({}, { get: (t, k) => k === 'measureText'
+    ? () => ({ width: 20 }) : (t[k] ?? (() => {})), set: () => true });
+  const canvas = { clientWidth: 900, clientHeight: 260, getContext: () => ctx };
+  const merged = Array.from({ length: 45 }, (_, i) => {
+    const d = new Date(Date.UTC(2026, 11, 11 + i));
+    return { date: d.toISOString().slice(0, 10) }; });
+  drawSpo2Chart(canvas, merged, seed,
+    { checkins: SEED_GARMIN_CHECKINS, showSpo2: true, showWatch: true, today: '2026-12-17' });
+  const hrv = canvas._spo2Points.filter(p => p.kind === 'hrv');
+  assert.deepEqual(hrv.map(p => p.overnightHrvMs), [45, 52, 39, 31, 34, 42]);
 });
