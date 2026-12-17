@@ -10,6 +10,12 @@ test('connect interface honest, no secret fields', () => {
   assert.match(html, /Do not paste your API key into this page/);
   assert.match(html, /id="garmin-connect">Connect Garmin</);
   assert.doesNotMatch(html, /Honest limits/);
+  // No dev/process copy in the public app (Mark, Dec 17): no doc filenames,
+  // backend-contract talk, or implementation narration in Connect/import UI.
+  assert.doesNotMatch(html, /Backend contract/);
+  assert.doesNotMatch(html, /CONNECT-ACCOUNTS\.md/);
+  assert.doesNotMatch(html, /GARMIN\.md/);
+  assert.doesNotMatch(html, /static PWA|OAuth token exchange|fakes a sync|needs backend/);
   assert.doesNotMatch(html, /type="password"/i);
   assert.match(spec, /static PWA/); assert.match(spec, /refresh token/);
 });
