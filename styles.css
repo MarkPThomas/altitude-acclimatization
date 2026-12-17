@@ -11,12 +11,23 @@ header,main{max-width:880px;margin:auto;padding:12px 16px}h1{font-size:1.35rem;m
 label{display:block;font-size:.85rem;color:var(--mut);margin:8px 0 2px}
 /* Fields keep a 16px floor: below that, mobile Safari auto-zooms on focus. */
 input,select,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #8886;background:transparent;color:inherit;font:inherit;font-size:max(1rem,16px)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px 12px;align-items:end}
+/* Two-column layouts (Mark, Dec 17): text/general columns need ~240px,
+   so they pair up only when ~492px of content fits (laptop/small tablet)
+   and stack on a portrait phone. Short numeric/time fields are the
+   exception below: they stay paired on phones. */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px 12px;align-items:end}
+@media(max-width:640px){
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ /* Text/date/select fields take the full row; numeric/time fields keep
+    their half-row pairing. A lone field (e.g. QNH) stays full width. */
+ .grid>div:has(>input:not([type=number]):not([type=time]),>select,>textarea),
+ .grid>div:only-child{grid-column:span 2}}
 /* Connect cards: titles top-aligned (Strava/Garmin columns differ in height;
    .grid bottom-align is for single-line form fields only). Columns need
    ~260px each to be comfortable, so below ~530px they stack one per row
-   instead of squeezing into the generic 140px-minimum grid. */
+   instead of squeezing into the generic 240px-minimum grid. */
 #connect-accounts .grid{align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+#connect-accounts .grid>div{grid-column:auto}
 #connect-accounts h3{margin-top:0}
 #connect-accounts .service h3{display:flex;align-items:center;gap:.45rem}
 #connect-accounts .service-icon{width:22px;height:22px;flex:none;border-radius:5px}
@@ -82,13 +93,17 @@ canvas.subplot.thin{height:110px}
 #day-slider-line.pinned{width:3px}
 #feeling-categories{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 12px}
 #feeling-categories label{display:flex;align-items:center;gap:6px;margin:4px 0;font-size:.92rem;color:var(--fg)}
-@media(max-width:640px){#feeling-categories{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){#feeling-categories{grid-template-columns:minmax(0,1fr)}}
 #app-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 #app-tabs button{flex:1;min-height:52px;background:#8886;color:inherit;font-weight:700}
 #app-tabs button[aria-selected="true"]{background:var(--acc);color:#fff}
 .builder-row{display:grid;grid-template-columns:150px 1fr 1fr 110px 110px 44px;gap:6px;margin:6px 0;align-items:end}
 .builder-row button{margin:0;padding:8px}
-@media(max-width:640px){.builder-row{grid-template-columns:1fr 1fr}.builder-row button{grid-column:span 2}}
+/* Builder rows on phones: date/camp/high-point text fields full width,
+   sleep/max numeric fields stay paired, delete full width. */
+@media(max-width:640px){.builder-row{grid-template-columns:1fr 1fr}
+ .builder-row>:nth-child(1),.builder-row>:nth-child(2),.builder-row>:nth-child(3),
+ .builder-row>button{grid-column:span 2}}
 #viewer-days table{border-collapse:collapse;width:100%;font-size:.88rem}
 #viewer-days th,#viewer-days td{border-bottom:1px solid #8885;padding:6px 8px;text-align:left}
 
