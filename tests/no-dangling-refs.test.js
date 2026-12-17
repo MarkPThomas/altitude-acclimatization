@@ -14,3 +14,13 @@ test('banned: Load seeded trips button/UI removed (auto-seed internal only)', ()
   assert.ok(!app.includes('seed-trips') && !/load seeded trips/i.test(app));
   assert.ok(app.includes('loadTripSeed')); // first-install auto-seed retained
 });
+
+test('banned: offline-first/spreadsheet-model header text removed everywhere UI', () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const app = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  for (const banned of ['Offline-first log', 'spreadsheet model', 'one signal among several',
+      'symptoms and trends override', 'store-kind', 'Storage: ${']) {
+    assert.ok(!html.includes(banned), `index.html still has: ${banned}`);
+    assert.ok(!app.includes(banned), `app.js still has: ${banned}`);
+  }
+});

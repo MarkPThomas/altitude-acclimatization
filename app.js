@@ -31,7 +31,6 @@ import { CONTEXTS, CHECKIN_ITEMS, itemsForContext, scoreCheckin, normalizeChecki
 
 const store = createAppStore();
 const $ = s => document.querySelector(s);
-$('#store-kind').textContent = `Storage: ${store.entries.kind}.`;
 let entries = [], trips = [], days = [], activities = [], checkins = [];
 // Selected trip + chart layers are remembered (localStorage + settings store).
 let currentTripId = localStorage.getItem('altitude-trip-id') || null;
