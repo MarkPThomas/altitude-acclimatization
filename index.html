@@ -60,13 +60,8 @@ worst on everything. Sleep quality is morning-only.</p>
 <div><label>Midday</label><input type="time" id="prompt-midday"></div>
 <div><label>Evening</label><input type="time" id="prompt-evening"></div>
 </div>
-<button id="notify-permission" class="secondary">Enable notifications (while app open)</button>
-<p class="mut" id="notify-status">Prompts show as a banner in the app when a check-in
-is due or missed today. Honest limit: an offline PWA cannot reliably wake itself
-at a set time — no background push without a server, and browser periodic-sync is
-not dependable. Notifications here only fire while the app is open (or recently
-open) with permission granted. For a guaranteed nudge, set phone alarms at the
-same times.</p>
+<button id="notify-permission" class="secondary">Enable notifications</button>
+<p class="mut" id="notify-status" role="status"></p>
 <details class="collapsible" open><summary>Recent check-ins</summary><ul id="checkins"></ul></details></section>
 
 <section class="card" data-tab-panel="current"><h2>Current Trip</h2>

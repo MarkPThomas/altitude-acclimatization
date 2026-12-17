@@ -640,7 +640,7 @@ function renderDueBanner() {
     renderCheckinForm();
     $('#checkin-card').scrollIntoView({ behavior: 'smooth' });
     document.querySelector('#checkin-items button')?.focus({ preventScroll: true }); });
-  // Optional Notification API: only fires while the app is open (see UI note).
+  // Optional Notification API: fires while the app is open.
   if ('Notification' in window && Notification.permission === 'granted')
     for (const r of pending) {
       const key = `${r.date}-${r.context}`;
@@ -883,16 +883,41 @@ for (const c of CONTEXTS) $(`#prompt-${c}`).addEventListener('change', async e =
   await store.settings.put({ id: 'prompt-times', promptTimes });
   renderDueBanner();
 });
+// Notifications fire while the app is open; the in-app banner is the prompt.
+// No explanatory copy when it works — the button shows its state, and only a
+// blocked/unsupported state explains itself (hover title + tap message).
+function syncNotifyButton() {
+  const btn = $('#notify-permission');
+  const state = !('Notification' in window) ? 'unsupported' : Notification.permission;
+  btn.dataset.notifyState = state;
+  btn.classList.toggle('is-disabled', state !== 'default');
+  btn.setAttribute('aria-disabled', state !== 'default' ? 'true' : 'false');
+  if (state === 'granted') {
+    btn.textContent = 'Notifications on';
+    btn.title = 'Check-in notifications are on while the app is open.';
+  } else if (state === 'denied') {
+    btn.textContent = 'Notifications blocked';
+    btn.title = 'Blocked in browser settings — allow notifications for this site to enable them. The in-app banner still prompts you.';
+  } else if (state === 'unsupported') {
+    btn.textContent = 'Notifications unavailable';
+    btn.title = 'This browser does not support notifications. The in-app banner still prompts you.';
+  } else {
+    btn.textContent = 'Enable notifications';
+    btn.removeAttribute('title');
+  }
+}
 $('#notify-permission').onclick = async () => {
-  if (!('Notification' in window)) {
-    $('#notify-status').textContent = 'Notifications not supported in this browser. In-app banner + phone alarms are the reliable prompts.';
+  const state = $('#notify-permission').dataset.notifyState;
+  if (state === 'granted') return;
+  if (state === 'denied' || state === 'unsupported') {
+    $('#notify-status').textContent = $('#notify-permission').title;
     return; }
   const p = await Notification.requestPermission();
-  $('#notify-status').textContent = p === 'granted'
-    ? 'Notifications allowed — they fire only while the app is open when a check-in comes due. No reliable background/offline push from a PWA; keep phone alarms for guaranteed prompts.'
-    : `Notification permission: ${p}. In-app banner still works; phone alarms recommended.`;
+  syncNotifyButton();
+  $('#notify-status').textContent = p === 'denied' ? $('#notify-permission').title : '';
   renderDueBanner();
 };
+syncNotifyButton();
 setInterval(renderDueBanner, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) renderDueBanner(); });
 $('#day-form').addEventListener('submit', async ev => {

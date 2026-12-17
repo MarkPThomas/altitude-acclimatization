@@ -146,3 +146,5 @@ svg.sample{width:14px;height:13px;overflow:visible}
 .collapsible summary::-webkit-details-marker{display:none}
 .collapsible summary::before{content:'\25B6';display:inline-block;font-size:.72em;transition:transform .15s ease}
 .collapsible[open] summary::before{transform:rotate(90deg)}
+
+button.is-disabled{opacity:.55;cursor:not-allowed}
