@@ -610,12 +610,10 @@ function renderCheckinForm() {
     b.setAttribute('aria-pressed', String(b.dataset.context === ciContext)));
   $('#checkin-items').innerHTML = itemsForContext(ciContext).map(item => `
     <div class="checkin-row"><span class="row-label">${esc(item.label)}</span>
-    <span class="row-scale">1 ${esc(item.scale[0])} → 5 ${esc(item.scale[4])}${
-      ciAnswers[item.key] ? ` · <strong>${ciAnswers[item.key]}: ${esc(item.scale[ciAnswers[item.key] - 1])}</strong>` : ''}</span>
     <div class="scale-btns">${[1, 2, 3, 4, 5].map(v =>
-      `<button type="button" data-item="${item.key}" data-value="${v}"
+      `<div class="scale-choice${ciAnswers[item.key] === v ? ' selected' : ''}"><button type="button" data-item="${item.key}" data-value="${v}"
         aria-pressed="${ciAnswers[item.key] === v}"
-        aria-label="${esc(item.label)} ${v}: ${esc(item.scale[v - 1])}">${v}</button>`).join('')}
+        aria-label="${esc(item.label)} ${v}: ${esc(item.scale[v - 1])}">${v}</button><span class="scale-desc">${esc(item.scale[v - 1])}</span></div>`).join('')}
     </div></div>`).join('');
   document.querySelectorAll('#checkin-items button').forEach(b => b.onclick = () => {
     ciAnswers[b.dataset.item] = Number(b.dataset.value); renderCheckinForm(); });
@@ -844,9 +842,6 @@ document.querySelectorAll('[data-layer]').forEach(el =>
   }));
 syncLayerInputs();
 // Check-in form events
-$('#checkin-scales').innerHTML = CHECKIN_ITEMS.map(i =>
-  `<p><strong>${esc(i.label)}</strong>${i.contexts ? ` (${i.contexts.join('/')} only)` : ''}: ` +
-  i.scale.map((s, v) => `${v + 1} ${esc(s)}`).join(' · ') + '</p>').join('');
 document.querySelectorAll('#checkin-context button').forEach(b => b.onclick = () => {
   ciContext = b.dataset.context; ciEditingId = null;
   ciAnswers = Object.fromEntries(Object.entries(ciAnswers)
