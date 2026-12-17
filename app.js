@@ -97,12 +97,12 @@ function drawPanels() {
   if (!oWrap.hidden)
     drawSpo2Chart($('#spo2-chart'), lastMerged, entries,
       { checkins, showSpo2: layers.spo2, showWatch: layers.watch,
-        showDateAxis: false, ...common });
+        showDateAxis: true, showTodayLabel: false, ...common });
   const sWrap = $('#strain-subplot');
   sWrap.hidden = !layers.watch || !lastMerged.length;
   if (!sWrap.hidden)
     drawStrainChart($('#strain-chart'), lastMerged, entries,
-      { checkins, showDateAxis: !feelingVisible, ...common });
+      { checkins, showDateAxis: true, showTodayLabel: !feelingVisible, ...common });
   const fWrap = $('#feeling-subplot');
   fWrap.hidden = !feelingVisible;
   if (!fWrap.hidden)
@@ -357,7 +357,7 @@ function renderTrip() {
   // Display starts at trip start; pre-trip baseline remains in computation.
   const win = displayWindow(merged, { prior: trip.kind === 'prior' });
   drawTripChart($('#trip-chart'), win.merged, plannedModel, mergedModel, entries, checkins,
-    { layers, units, today: localDateStr(), displayStartIndex: win.startIndex, selectedIndex: hoverDay ?? pinnedDay['trip-chart'], selectedPinned: selectedPinned(), showDateAxis: !(layers.spo2 || layers.watch || layers.symptoms) });
+    { layers, units, today: localDateStr(), displayStartIndex: win.startIndex, selectedIndex: hoverDay ?? pinnedDay['trip-chart'], selectedPinned: selectedPinned(), showDateAxis: true, showTodayLabel: !(layers.spo2 || layers.watch || layers.symptoms) });
   lastMerged = win.merged; drawPanels();
   
   renderViewer(); renderBuilder();

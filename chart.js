@@ -257,7 +257,7 @@ export function displayWindow(merged, opts = {}) {
 /** Axis legends at the top of each vertical axis (Mark, Dec 15). */
 export function axisLegends(opts = {}) {
   const unit = opts.units === 'si' ? 'm' : 'ft';
-  return { left: opts.leftLabel || `Altitude (${unit})`,
+  return { left: opts.leftLabel === null ? null : (opts.leftLabel || `Altitude (${unit})`),
     right: opts.rightLabel === undefined
       ? (opts.spo2Range?.label || 'SpO2 %') : opts.rightLabel };
 }
@@ -426,11 +426,14 @@ function smoothLine(ctx, vals, x, y, color, dash = [], width = 2, alpha = 1) {
 function drawAxisLegends(ctx, pad, W, opts = {}) {
   const { left, right } = axisLegends(opts);
   ctx.font = 'bold 11px system-ui'; ctx.globalAlpha = 1;
-  ctx.fillStyle = '#9aa7b1'; ctx.fillText(left, 2, 12);
-  if (opts.rightLabel !== null) {
+  if (left) { ctx.fillStyle = '#9aa7b1'; ctx.fillText(left, 2, 12); }
+  if (opts.rightLabel !== null && right) {
     ctx.fillStyle = opts.rightColor || '#2a7';
     const tw = ctx.measureText(right).width;
-    ctx.fillText(right, W - tw - 2, 12);
+    // Mark Dec 17: feeling scale note centered, not clipped at right edge.
+    const rx = opts.rightAlign === 'center'
+      ? Math.max(pad.l, (pad.l + W - pad.r - tw) / 2) : W - tw - 2;
+    ctx.fillText(right, rx, 12);
   }
   ctx.font = '11px system-ui';
 }
@@ -446,7 +449,7 @@ export function indexAtSliderX(px, n, padL, iw) {
   return Math.min(n - 1, Math.max(0, Math.round((px - padL) / iw * (n - 1))));
 }
 function drawTodayLine(ctx, dates, x, pad, ih, opts = {}) {
-  if (opts.showDateAxis === false) { // line only; label on bottom panel
+  if (opts.showDateAxis === false || opts.showTodayLabel === false) { // line only; today pill on bottom panel
     const i0 = dates.indexOf(opts.today || localToday());
     if (i0 >= 0) { ctx.strokeStyle = PAST_FUTURE_STYLE.todayLineColor;
       ctx.globalAlpha = 0.9; ctx.lineWidth = 2; ctx.beginPath();
@@ -627,8 +630,9 @@ export function drawFeelingChart(canvas, merged, checkins, opts = {}) {
     ctx.moveTo(pad.l, y(v)); ctx.lineTo(W - pad.r, y(v)); ctx.stroke();
     ctx.fillStyle = '#888'; ctx.fillText(String(v), pad.l - 16, y(v) + 3);
   }
-  drawAxisLegends(ctx, pad, W, { rightLabel: '1 best – 5 worst', rightColor: '#9aa7b1' });
-  ctx.fillStyle = '#888'; ctx.fillText('feeling 1–5', 2, pad.t + 3);
+  // No Altitude label here (Mark Dec 17): this panel's axis is feeling.
+  drawAxisLegends(ctx, pad, W, { leftLabel: 'feeling 1–5',
+    rightLabel: '1 best – 5 worst', rightColor: '#9aa7b1', rightAlign: 'center' });
   drawDayDivides(ctx, merged.map(r => r.date ?? null), x, pad, iw, ih, opts);
   drawTodayLine(ctx, merged.map(r => r.date ?? null), x, pad, ih, { ...opts, plotWidth: iw });
   const { mode, categories, points } = feelingSeries(checkins,
@@ -885,7 +889,8 @@ function drawSpo2Marker(ctx, pt, cx, cy) {
 }
 
 /** Merged stacked chart order (gDoc, Dec 16): Altitude / SpO2+HRV /
- *  thin resting-HR strain / optional Feeling; date axis bottom only. */
+ *  thin resting-HR strain / optional Feeling; major date ticks repeat
+ *  on every panel (Mark Dec 17), today pill bottom only. */
 export const MERGED_PANELS = ['altitude', 'spo2-hrv', 'strain', 'feeling'];
 /** Tooltip cap (gDoc): title + at most 3 lines = 4 lines total. */
 export function limitTooltip(detail, maxLines = 4) {
@@ -1041,10 +1046,14 @@ export function drawSpo2Chart(canvas, merged, entries, opts = {}) {
     ctx.fillStyle = '#e8b13a'; ctx.fillText(String(Math.round(vv)), W - pad.r + 8, yHrv(vv) + 3);
   }
   ctx.font = 'bold 11px system-ui';
+  let titleX = pad.l;
   if (showSpo2) { ctx.fillStyle = '#2a7';
-    ctx.fillText(`SpO2 % (${range.min}–100) · filled PI≥3% · red ✕ PI<3%`, pad.l, 14); }
+    const spo2Title = `SpO2 % (${range.min}–100) · filled PI≥3% · red ✕ PI<3%`;
+    ctx.fillText(spo2Title, pad.l, 14);
+    titleX = pad.l + ctx.measureText(spo2Title).width + 24; }
   if (showWatch) { ctx.fillStyle = '#e8b13a';
-    ctx.fillText('HRV ms ◆ (color = RHR strain)', W - pad.r - 110, 14); }
+    // HRV title shifted left beside SpO2 (Mark Dec 17), freeing right side.
+    ctx.fillText('HRV ms ◆ (color = RHR strain)', titleX, 14); }
   ctx.font = '11px system-ui';
   drawDayDivides(ctx, dates, x, pad, iw, ih, opts);
   drawTodayLine(ctx, dates, x, pad, ih, { ...opts, plotWidth: iw });

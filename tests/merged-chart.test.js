@@ -61,3 +61,21 @@ test('hover snap all panels, click pin/unpin, dashed vs solid', () => {
   const spo2Fn = chart.slice(chart.indexOf('export function drawSpo2Chart'));
   assert.ok(!spo2Fn.includes('pulse-hr') && !spo2Fn.includes('resting-hr'));
 });
+
+test('Dec17 tweaks: HRV title left, feeling label, repeated date ticks', () => {
+  const chart = readFileSync(new URL('../chart.js', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  // HRV title beside SpO2 title, not anchored to right edge.
+  assert.match(chart, /titleX = pad\.l \+ ctx\.measureText\(spo2Title\)\.width \+ 24/);
+  assert.ok(!chart.includes("W - pad.r - 110"));
+  // Feeling panel: own label, centered scale note, no Altitude (ft).
+  const feelingFn = chart.slice(chart.indexOf('export function drawFeelingChart'),
+    chart.indexOf('function drawSelectionLine'));
+  assert.match(feelingFn, /leftLabel: 'feeling 1–5'/);
+  assert.match(feelingFn, /rightAlign: 'center'/);
+  assert.ok(!feelingFn.includes('Altitude ('));
+  // Major date ticks repeat on every merged panel; today pill bottom only.
+  assert.equal((app.match(/showDateAxis: true/g) || []).length, 4);
+  assert.match(app, /showTodayLabel: false/);
+  assert.match(chart, /opts\.showTodayLabel === false/);
+});

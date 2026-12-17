@@ -35,6 +35,11 @@ li{margin:8px 0}.legend span{margin-right:14px;font-size:.9rem}
 #trip-days th,#trip-days td{border-bottom:1px solid #8885;padding:6px 8px;text-align:left;vertical-align:top}
 canvas.subplot{height:210px}
 canvas.subplot.thin{height:110px}
+/* Repeated major date ticks per panel (Mark Dec 17): taller upper panels
+   so plot height is preserved. */
+#trip-chart{height:358px}
+#spo2-chart{height:248px}
+#strain-chart{height:148px}
 .node-tooltip.pinned{pointer-events:auto;cursor:pointer}
 #day-slider-line.pinned{width:3px}
 #feeling-categories label{display:inline-block;margin-right:12px}
