@@ -8,7 +8,7 @@ test('date range clamp/pan/reset bounds',()=>{
 test('SpO2 orbs, HRV diamond legend, title accordions above graphs',()=>{
  assert.ok(SPO2_SERIES.every(s=>s.shape==='circle'));
  const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
- assert.match(html,/sample orb/);assert.match(html,/HRV ms/);assert.match(html,/hollow-diamond/);
+ assert.doesNotMatch(html,/sample orb/);assert.doesNotMatch(html,/solid orbs, color = time of day/);assert.match(html,/<strong>SpO2 %<\/strong><br>/);assert.match(html,/HRV ms/);assert.match(html,/hollow-diamond/);
  for(const [canvas,legend] of [['trip-chart','altitude'],['spo2-chart','spo2-hrv'],['strain-chart','strain'],['feeling-chart','feeling']])
   assert.ok(html.indexOf(`data-panel-legend="${legend}"`)<html.indexOf(canvas),legend);
  assert.match(html,/id="range-start"/);assert.match(html,/id="range-window"/);assert.match(html,/Reset full trip/);});

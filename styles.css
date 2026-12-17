@@ -107,7 +107,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .sample.x-mark::before{transform:rotate(45deg)}
 .sample.x-mark::after{transform:rotate(-45deg)}
 
-.sample.orb{border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff 0 18%,#cbd5e1 38%,#64748b 100%);box-shadow:inset -2px -2px 4px #0006}
 /* Date range (Mark Dec 17): compact sticky top row — stays pinned while
    scrolling the stacked panels, bounded by the Current Trip card so it
    releases after the Feeling panel. Opaque card bg + shadow so panels

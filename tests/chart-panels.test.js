@@ -33,13 +33,15 @@ test('legend swatches: every layer, color/thickness/pattern/marker', () => {
   assert.deepEqual(LAYER_SWATCHES.planned.dash, [6, 4]);
   assert.deepEqual(LAYER_SWATCHES.highpoint.dash, [2, 3]);
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  // Line swatches only where a line key helps (SA/CA/AA/SpO2);
+  // Line swatches only where a line key helps (SA/CA/AA); SpO2 has
+  // no white orb / redundant description (Mark Dec 17) — its colored
+  // morning/midday/evening category samples below are the key;
   // sleep/highpoint/planned/watch show node samples instead (Mark Dec 17:
   // no generic grayscale line key when unique nodes are shown). Feeling
   // has mode radios + per-category swatches, no Feeling checkbox/swatch.
-  for (const k of ['sa', 'ca', 'aa', 'spo2'])
+  for (const k of ['sa', 'ca', 'aa'])
     assert.ok(html.includes(`data-swatch="${k}"`), `swatch in legend: ${k}`);
-  for (const k of ['sleep', 'highpoint', 'planned', 'watch'])
+  for (const k of ['sleep', 'highpoint', 'planned', 'watch', 'spo2'])
     assert.ok(!html.includes(`data-swatch="${k}"`), `no line key: ${k}`);
   assert.ok(html.includes('id="spo2-chart"'));
   assert.ok(html.includes('Resting-HR strain')); assert.ok(!html.includes('watch-chart'));
@@ -74,7 +76,7 @@ test('SpO2 panel series: context markers, PI suspect hollow flag, offsets', () =
   assert.ok(!chart.includes('ySpo2')); // no SpO2 on altitude axis
 });
 
-test('combined panel: seeded Dec9-16 map to Dec11-start dates/values', () => {
+test('combined panel: seeded Dec9-17 map to Dec11-start dates/values', () => {
   const seed = JSON.parse(readFileSync(new URL('../seed-data.json', import.meta.url), 'utf8'));
   const dates = [];
   for (let d = new Date(2026, 11, 11); d <= new Date(2027, 0, 24); d.setDate(d.getDate() + 1))
@@ -83,14 +85,15 @@ test('combined panel: seeded Dec9-16 map to Dec11-start dates/values', () => {
     [{ date: '2026-12-15', context: 'morning', overnightHrvMs: 42, overnightRestingHrBpm: 68 }],
     dates);
   // Dec 9-10 home readings are pre-trip (display starts Dec 11): excluded.
-  assert.equal(c.spo2Points.length, 12);
+  assert.equal(c.spo2Points.length, 13);
   assert.deepEqual(c.spo2Points.map(p => [p.date, p.spo2, p.hr]),
     [['2026-12-12', 95, 70], ['2026-12-12', 90, 80],
      ['2026-12-13', 93, 63], ['2026-12-13', 86, 84],
      ['2026-12-13', 85, 77], ['2026-12-14', 85, 71],
      ['2026-12-14', 81, 69], ['2026-12-14', 90, 72],
      ['2026-12-14', 91, 77], ['2026-12-15', 90, 66],
-     ['2026-12-15', 92, 83], ['2026-12-16', 93, 101]]);
+     ['2026-12-15', 92, 83], ['2026-12-16', 93, 101],
+     ['2026-12-17', 96, 80]]);
   // xIndex: Dec12=day1, Dec13=day2, Dec14=day3 (+ time-of-day offset)
   assert.equal(c.spo2Points[0].xIndex, 1); // noon
   assert.ok(c.spo2Points[2].xIndex > 1.7 && c.spo2Points[2].xIndex < 2);
