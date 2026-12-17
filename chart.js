@@ -26,22 +26,22 @@
  */
 import { formatAltitudeAxisFt, formatAltitudeFt } from './units.js';
 /** Emphasis (Mark, Dec 15): SA/CA are the decision curves — thick, default
- *  on. AA_effective is secondary — thin, faded, visible by default (Mark, Dec 15).
+ *  on. AA_effective thin/faded, visible by default.
  *  SA = altitude you can sleep at; CA = altitude you can climb to. */
 export const SERIES_STYLE = {
-  sa: { label: 'SA — can sleep at', color: '#1fae6b', width: 3.5, alpha: 1, defaultOn: true },
-  ca: { label: 'CA — can climb to', color: '#8b3dff', width: 3.5, alpha: 1, defaultOn: true },
-  aa: { label: 'AA effective (secondary)', color: '#5b8db8', width: 1.25, alpha: 0.45, defaultOn: true },
+  sa: { label: 'SA — sleeping allowance (can sleep at)', color: '#1fae6b', width: 3.5, alpha: 1, defaultOn: true },
+  ca: { label: 'CA — climbing allowance (can climb to)', color: '#8b3dff', width: 3.5, alpha: 1, defaultOn: true },
+  aa: { label: 'AA — acclimatization altitude (effective)', color: '#5b8db8', width: 1.25, alpha: 0.45, defaultOn: true },
 };
 /** Shared layer set (Mark, Dec 15): ONE toggle set drives Model-vs-logged
  *  AND Trips, persisted by app.js. SA/CA hero curves; AA thin/faded, on by default. */
 export const LAYERS = [
-  { key: 'sa', label: 'SA — can sleep at', defaultOn: true },
-  { key: 'ca', label: 'CA — can climb to', defaultOn: true },
+  { key: 'sa', label: 'SA — sleeping allowance (can sleep at)', defaultOn: true },
+  { key: 'ca', label: 'CA — climbing allowance (can climb to)', defaultOn: true },
   { key: 'sleep', label: 'Recorded sleep', defaultOn: true },
   { key: 'highpoint', label: 'Recorded highpoint', defaultOn: true },
   { key: 'planned', label: 'Planned (incl. original SA/CA faint)', defaultOn: true },
-  { key: 'aa', label: 'AA effective (secondary)', defaultOn: true },
+  { key: 'aa', label: 'AA — acclimatization altitude (effective)', defaultOn: true },
   { key: 'spo2', label: 'SpO2', defaultOn: true },
   { key: 'symptoms', label: 'Feeling composite', defaultOn: true },
   { key: 'watch', label: 'HRV + resting-HR strain', defaultOn: true },
@@ -58,7 +58,7 @@ export const LAYER_SWATCHES = {
   aa: { color: '#5b8db8', width: 1.25, dash: [], alpha: 0.45, marker: null },
   spo2: { color: '#2a7', width: 2, dash: [], alpha: 1, marker: 'context' },
   symptoms: { color: '#ff6b6b', width: 2, dash: [], alpha: 0.8, marker: 'area' },
-  watch: { color: '#e8b13a', width: 2, dash: [], alpha: 1, marker: 'diamond-filled' },
+  watch: { color: '#4ade80', width: 2, dash: [], alpha: 1, marker: 'diamond-filled' },
 };
 /** Altitude axis range (Mark, Dec 15): min is ALWAYS 0 unless negative
  *  data is given (rare, below sea level), then extend below to a round
@@ -579,11 +579,10 @@ export const FEELING_CATEGORIES = [
   { key: 'nausea', label: 'Nausea/appetite', color: '#f58231' },
   { key: 'dizziness', label: 'Dizziness', color: '#ffe119' },
   { key: 'fatigue', label: 'Fatigue', color: '#3cb44b' },
-  { key: 'sleepQuality', label: 'Sleep quality', color: '#4363d8' },
+  { key: 'sleepQuality', label: 'Poor sleep', color: '#4363d8' },
   { key: 'breathlessness', label: 'Breathlessness at rest', color: '#911eb4' },
   { key: 'cough', label: 'Cough', color: '#42d4f4' },
-  { key: 'mood', label: 'Mood/overall', color: '#f032e6' },
-  { key: 'exertion', label: 'Exertion', color: '#a9a9a9' },
+  { key: 'mood', label: 'Low mood/overall', color: '#f032e6' },
 ];
 export const FEELING_CONTEXT_OFFSET = { morning: -0.25, midday: 0, evening: 0.25 };
 /** @param {Checkin[]} checkins @param {(string|null)[]} dates day axis
@@ -653,12 +652,16 @@ export function drawFeelingChart(canvas, merged, checkins, opts = {}) {
   for (let v = 1; v <= 5; v++) {
     ctx.strokeStyle = '#8886'; ctx.beginPath();
     ctx.moveTo(pad.l, y(v)); ctx.lineTo(W - pad.r, y(v)); ctx.stroke();
-    ctx.fillStyle = '#888'; ctx.fillText(String(v), pad.l - 16, y(v) + 3);
+    ctx.fillStyle = '#888';
+    // Anchored once on the left (Mark Dec 17): worst 5 top, best 1 bottom.
+    ctx.textAlign = 'right';
+    ctx.fillText(v === 5 ? 'worst 5' : v === 1 ? 'best 1' : String(v),
+      pad.l - 6, y(v) + 3);
+    ctx.textAlign = 'left';
     ctx.fillText(String(v), W - pad.r + 8, y(v) + 3); // right-side scale
   }
   // No Altitude label here (Mark Dec 17): this panel's axis is feeling.
-  drawAxisLegends(ctx, pad, W, { leftLabel: 'feeling 1–5',
-    rightLabel: '1 best – 5 worst', rightColor: '#9aa7b1', rightAlign: 'center' });
+  drawAxisLegends(ctx, pad, W, { leftLabel: 'feeling', rightLabel: null });
   drawDayDivides(ctx, merged.map(r => r.date ?? null), x, pad, iw, ih, opts);
   drawTodayLine(ctx, merged.map(r => r.date ?? null), x, pad, ih, { ...opts, plotWidth: iw });
   const { mode, categories, points } = feelingSeries(checkins,
@@ -982,7 +985,9 @@ export function strainLevel(elevation) {
   if (elevation == null || !Number.isFinite(elevation)) return 'unknown';
   return elevation >= 8 ? 'red' : elevation >= 4 ? 'amber' : 'normal';
 }
-export const STRAIN_COLORS = { normal: '#e8b13a', amber: '#f59e0b', red: '#ef4444', unknown: '#888' };
+export const STRAIN_COLORS = { normal: '#4ade80', amber: '#fb923c', red: '#ef4444', unknown: '#888' };
+/** Node pattern by strain (Mark Dec 17): normal hollow, elevated half/filled, high filled — color is not the only signal. */
+export const STRAIN_PATTERNS = { normal: 'hollow', amber: 'half', red: 'filled', unknown: 'hollow' };
 export function strainSeries(checkins, entries, dates) {
   const watch = watchSeries(checkins, entries, dates);
   const baseline = rhrBaseline(watch.points);
@@ -991,7 +996,7 @@ export function strainSeries(checkins, entries, dates) {
       ? pt.overnightRestingHrBpm - baseline : null;
     const level = strainLevel(elevation);
     return { ...pt, kind: 'strain', baseline, elevation, level,
-      color: STRAIN_COLORS[level] };
+      color: STRAIN_COLORS[level], pattern: STRAIN_PATTERNS[level] };
   });
   return { points, baseline, range: watch.rhrRange, hrvRange: watch.hrvRange };
 }
@@ -1077,9 +1082,14 @@ export function drawStrainChart(canvas, merged, entries, opts = {}) {
   }
   const geom = pts.map(pt => ({ ...pt, x: x(pt.index), y: y(pt.overnightRestingHrBpm) }));
   for (const pt of geom) {
-    ctx.fillStyle = pt.color; ctx.beginPath();
-    ctx.arc(pt.x, pt.y, 4.5, 0, 7); ctx.fill();
-    ctx.strokeStyle = '#101418'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.beginPath(); ctx.arc(pt.x, pt.y, 4.5, 0, 7);
+    if (pt.pattern === 'hollow') { ctx.strokeStyle = pt.color; ctx.lineWidth = 2; ctx.stroke(); }
+    else if (pt.pattern === 'half') { ctx.fillStyle = pt.color;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, 4.5, -Math.PI / 2, Math.PI / 2); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, 4.5, 0, 7);
+      ctx.strokeStyle = pt.color; ctx.lineWidth = 2; ctx.stroke(); }
+    else { ctx.fillStyle = pt.color; ctx.fill();
+      ctx.strokeStyle = '#101418'; ctx.lineWidth = 1; ctx.stroke(); }
   }
   if (!geom.length) { ctx.fillStyle = '#888';
     ctx.fillText('No resting HR in this trip range yet.', pad.l + 8, pad.t + ih / 2); }
@@ -1119,12 +1129,12 @@ export function drawSpo2Chart(canvas, merged, entries, opts = {}) {
   }
   if (showWatch) for (let i = 0; i <= 4; i++) {
     const vv = hrvRange.min + (hrvRange.max - hrvRange.min) * i / 4;
-    ctx.fillStyle = '#e8b13a'; ctx.fillText(String(Math.round(vv)), W - pad.r + 8, yHrv(vv) + 3);
+    ctx.fillStyle = '#cbd5e1'; ctx.fillText(String(Math.round(vv)), W - pad.r + 8, yHrv(vv) + 3);
   }
   ctx.font = 'bold 11px system-ui';
   if (showSpo2) { ctx.fillStyle = '#e8ecef';
     ctx.fillText(`● SpO2 % (${range.min}–100)`, pad.l, 14); }
-  if (showWatch) { ctx.fillStyle = '#e8b13a';
+  if (showWatch) { ctx.fillStyle = '#cbd5e1';
     // HRV label right-justified (Mark Dec 17): its right edge aligns with
     // the right edge of the HRV axis values (drawn at W-pad.r+8).
     const hrvTitle = 'HRV ms ◆';
@@ -1163,20 +1173,21 @@ export function drawSpo2Chart(canvas, merged, entries, opts = {}) {
     const pts = watchPoints.filter(pt => pt.overnightHrvMs != null);
     for (let i = 1; i < pts.length; i++) {
       if (pts[i].index - pts[i - 1].index > 3) continue;
-      ctx.strokeStyle = strainByDate.get(pts[i].date)?.color || '#e8b13a';
+      ctx.strokeStyle = strainByDate.get(pts[i].date)?.color || STRAIN_COLORS.normal;
       ctx.lineWidth = 2.5; ctx.beginPath();
       ctx.moveTo(x(pts[i - 1].index), yHrv(pts[i - 1].overnightHrvMs));
       ctx.lineTo(x(pts[i].index), yHrv(pts[i].overnightHrvMs)); ctx.stroke();
     }
     for (const pt of pts) {
-      const color = strainByDate.get(pt.date)?.color || '#e8b13a';
+      const strainPt = strainByDate.get(pt.date); const color = strainPt?.color || STRAIN_COLORS.normal;
       ctx.fillStyle = color; ctx.beginPath();
       ctx.moveTo(x(pt.index), yHrv(pt.overnightHrvMs) - 6);
       ctx.lineTo(x(pt.index) + 6, yHrv(pt.overnightHrvMs));
       ctx.lineTo(x(pt.index), yHrv(pt.overnightHrvMs) + 6);
       ctx.lineTo(x(pt.index) - 6, yHrv(pt.overnightHrvMs));
-      ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = '#101418'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.closePath();
+      if (strainPt?.pattern === 'hollow') { ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke(); }
+      else { ctx.fill(); ctx.strokeStyle = '#101418'; ctx.lineWidth = 1; ctx.stroke(); }
       geom.push({ ...pt, kind: 'hrv', x: x(pt.index), y: yHrv(pt.overnightHrvMs) });
     }
   }

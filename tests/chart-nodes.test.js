@@ -150,8 +150,11 @@ test('feeling subplot: stacked normalized on 1-5, individual values, toggles', (
   const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
   for (const id of ['feeling-chart', 'feeling-categories', 'feeling-tooltip'])
     assert.ok(html.includes(`id="${id}"`), id);
-  assert.match(html, /Stacked areas/);
-  assert.match(html, /Individual lines/);
+  assert.match(html, /name="feeling-mode" value="stacked"/);
+  assert.match(html, /name="feeling-mode" value="individual"/);
+  assert.match(html, /Stacked areas/); assert.match(html, /Individual lines/);
+  assert.doesNotMatch(html, /data-layer="symptoms"/);
+  assert.doesNotMatch(html, /circle fill\/color = strain vs baseline/); assert.match(html, /baseline \(own median RHR\)/);
   assert.match(app, /drawFeelingChart/);
   assert.match(app, /hoverDay = idx; drawPanels\(\)/);
 });

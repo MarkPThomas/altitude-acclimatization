@@ -52,9 +52,12 @@ canvas.subplot.thin{height:110px}
 #viewer-days table{border-collapse:collapse;width:100%;font-size:.88rem}
 #viewer-days th,#viewer-days td{border-bottom:1px solid #8885;padding:6px 8px;text-align:left}
 
-.panel-legend{margin:2px 0 6px}
-.panel-legend summary{cursor:pointer;min-height:44px;display:flex;align-items:center;
- font-size:.9rem;font-weight:600;color:var(--mut)}
+.panel-legend{margin:10px 0 2px}
+.panel-legend summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px;
+ font-size:.9rem;font-weight:700;color:var(--mut);list-style:none}
+.panel-legend summary::-webkit-details-marker{display:none}
+.panel-legend summary::before{content:'\25B8';display:inline-block;transition:transform .15s ease}
+.panel-legend[open] summary::before{transform:rotate(90deg)}
 .panel-legend .legend-grid{display:grid;gap:2px}
 .panel-legend label{display:flex;align-items:flex-start;gap:6px;margin:4px 0;
  font-size:.92rem;color:var(--fg)}
@@ -70,7 +73,6 @@ canvas.subplot.thin{height:110px}
 #feeling-categories .legend-swatch{width:20px}
 
 #stacked-panels{position:relative}
-.panel-head{margin:10px 0 2px;font-size:.9rem;color:var(--mut)}
 #day-slider{position:absolute;inset:0;pointer-events:none;z-index:6}
 #day-slider-line{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff;opacity:.9;box-shadow:0 0 0 1px #0006}
 #day-slider-handle{position:absolute;top:0;transform:translateX(-50%);pointer-events:auto;cursor:ew-resize;
@@ -91,6 +93,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
  background:linear-gradient(to right,var(--c) 50%,transparent 50%)}
 .sample.filled-square{background:var(--c)}
 .sample.filled-diamond{background:var(--c);transform:rotate(45deg) scale(.82)}
+.sample.hollow-diamond{border:2px solid var(--c);box-sizing:border-box;transform:rotate(45deg) scale(.82)}
 .sample.filled-triangle{background:var(--c);clip-path:polygon(50% 0,100% 100%,0 100%)}
 .sample.half-triangle{clip-path:polygon(50% 0,100% 100%,0 100%);
  background:linear-gradient(to right,var(--c) 50%,#8886 50%)}
@@ -102,8 +105,23 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .sample.x-mark::after{transform:rotate(-45deg)}
 
 .sample.orb{border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff 0 18%,#cbd5e1 38%,#64748b 100%);box-shadow:inset -2px -2px 4px #0006}
-#date-range{margin:8px 0 4px}.range-track{position:relative;height:44px;background:#8883;border-radius:10px;touch-action:none}
-.range-window{position:absolute;top:6px;bottom:6px;background:#27c8;border:2px solid #7dd3fc;border-radius:8px;cursor:grab}
-.range-handle{position:absolute;top:2px;width:28px;height:40px;margin:0;padding:0;transform:translateX(-50%);background:#e8ecef;color:#101418;font-weight:800;cursor:ew-resize;touch-action:none;z-index:2}
-.range-labels{display:flex;justify-content:space-between;gap:8px;font-size:.85rem;color:var(--mut)}
-#date-range-reset{min-height:36px;padding:6px 10px}
+/* Date range (Mark Dec 17): compact sticky top row — stays pinned while
+   scrolling the stacked panels, bounded by the Current Trip card so it
+   releases after the Feeling panel. Opaque card bg + shadow so panels
+   slide underneath; z-index above day-slider overlay (6) and tooltips (5). */
+#date-range{position:sticky;top:0;z-index:20;background:var(--card);
+ margin:0 -6px 2px;padding:6px 6px 8px;border-radius:0 0 10px 10px;
+ box-shadow:0 8px 14px -8px #000a;
+ display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;align-items:center}
+.range-labels{grid-column:1/-1;display:flex;justify-content:space-between;gap:8px;
+ font-size:.8rem;line-height:1.25;color:var(--mut);margin-bottom:3px;white-space:nowrap}
+.range-labels strong{color:var(--fg);overflow:hidden;text-overflow:ellipsis}
+.range-track{position:relative;height:38px;background:#8883;border-radius:10px;touch-action:none;min-width:0}
+.range-window{position:absolute;top:5px;bottom:5px;background:#27c8;border:2px solid #7dd3fc;border-radius:8px;cursor:grab}
+.range-handle{position:absolute;top:1px;width:28px;height:36px;margin:0;padding:0;transform:translateX(-50%);background:#e8ecef;color:#101418;font-weight:800;cursor:ew-resize;touch-action:none;z-index:2}
+#date-range-reset{min-height:38px;padding:6px 10px;margin:0;white-space:nowrap}
+@media(max-width:640px){
+ #date-range{padding-top:5px;padding-bottom:7px}
+ .range-labels{font-size:.76rem}
+ .range-track{height:40px}.range-handle{height:38px;width:30px}
+ #date-range-reset{min-height:40px;padding:6px 8px;font-size:.9rem}}

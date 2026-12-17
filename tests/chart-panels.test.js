@@ -33,8 +33,14 @@ test('legend swatches: every layer, color/thickness/pattern/marker', () => {
   assert.deepEqual(LAYER_SWATCHES.planned.dash, [6, 4]);
   assert.deepEqual(LAYER_SWATCHES.highpoint.dash, [2, 3]);
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  for (const l of LAYERS)
-    assert.ok(html.includes(`data-swatch="${l.key}"`), `swatch in legend: ${l.key}`);
+  // Line swatches only where a line key helps (SA/CA/AA/SpO2);
+  // sleep/highpoint/planned/watch show node samples instead (Mark Dec 17:
+  // no generic grayscale line key when unique nodes are shown). Feeling
+  // has mode radios + per-category swatches, no Feeling checkbox/swatch.
+  for (const k of ['sa', 'ca', 'aa', 'spo2'])
+    assert.ok(html.includes(`data-swatch="${k}"`), `swatch in legend: ${k}`);
+  for (const k of ['sleep', 'highpoint', 'planned', 'watch'])
+    assert.ok(!html.includes(`data-swatch="${k}"`), `no line key: ${k}`);
   assert.ok(html.includes('id="spo2-chart"'));
   assert.ok(html.includes('Resting-HR strain')); assert.ok(!html.includes('watch-chart'));
 });

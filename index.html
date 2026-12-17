@@ -72,47 +72,40 @@ same times.</p>
 <div id="stacked-panels">
 <div id="day-slider" hidden><div id="day-slider-line"></div>
 <button type="button" id="day-slider-handle" role="slider" aria-label="Day slider — drag to scrub days across all panels" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-valuetext=""></button></div>
-<div id="date-range" aria-label="Date range"><div class="range-labels"><span id="range-min"></span><strong id="range-selected">Full trip</strong><span id="range-max"></span></div><div class="range-track" id="range-track"><div class="range-window" id="range-window" title="Drag to pan; double-click to reset"></div><button type="button" class="range-handle" id="range-start" role="slider" aria-label="Range start date">‹</button><button type="button" class="range-handle" id="range-end" role="slider" aria-label="Range end date">›</button></div><button type="button" id="date-range-reset" class="secondary">Reset full trip</button></div>
-<p class="panel-head"><strong>1 - Altitudes</strong></p>
+<div id="date-range" aria-label="Date range"><div class="range-labels"><span id="range-min"></span><strong id="range-selected">Full trip</strong><span id="range-max"></span></div><div class="range-track" id="range-track"><div class="range-window" id="range-window" title="Drag to pan; double-click to reset"></div><button type="button" class="range-handle" id="range-start" role="slider" aria-label="Range start date">‹</button><button type="button" class="range-handle" id="range-end" role="slider" aria-label="Range end date">›</button></div><button type="button" id="date-range-reset" class="secondary" title="Reset full trip" aria-label="Reset full trip">Reset</button></div>
+<details class="panel-legend" data-panel-legend="altitude"><summary>1 - Altitudes</summary><div class="legend-grid">
+<label><input type="checkbox" data-layer="sa" checked style="width:auto"> <span class="legend-swatch" data-swatch="sa" style="--sw:#1fae6b;--sww:3.5px" aria-hidden="true"></span><span><strong>SA — sleeping allowance</strong> <span class="mut">can sleep at</span></span></label>
+<label><input type="checkbox" data-layer="ca" checked style="width:auto"> <span class="legend-swatch" data-swatch="ca" style="--sw:#8b3dff;--sww:3.5px" aria-hidden="true"></span><span><strong>CA — climbing allowance</strong> <span class="mut">can climb to</span></span></label>
+<label><input type="checkbox" data-layer="aa" checked style="width:auto"> <span class="legend-swatch" data-swatch="aa" style="--sw:#5b8db8;--sww:1.25px" aria-hidden="true"></span><span><strong>AA — acclimatization altitude</strong> <span class="mut">effective</span></span></label>
+<label><input type="checkbox" data-layer="sleep" checked style="width:auto"> <span class="legend-samples" aria-hidden="true"><span class="sample filled-circle" style="--c:#1fae6b"></span><span class="sample half-circle" style="--c:#1fae6b"></span><span class="sample hollow-circle" style="--c:#1fae6b"></span></span> <span><strong>Sleep</strong> <span class="mut">recorded / assumed / planned</span></span></label>
+<label><input type="checkbox" data-layer="highpoint" checked style="width:auto"> <span class="legend-samples" aria-hidden="true"><span class="sample filled-triangle" style="--c:#e80"></span><span class="sample half-triangle" style="--c:#e80"></span><span class="sample hollow-triangle" style="--c:#e80"></span></span> <span><strong>Highpoint</strong> <span class="mut">recorded / assumed / planned</span></span></label>
+</div></details>
 <div class="chart-wrap"><canvas id="trip-chart" tabindex="0" aria-label="Altitude panel. Hover anywhere to snap to a day; click to pin or unpin; arrow keys move between days."></canvas>
 <div class="node-tooltip" id="trip-tooltip" role="tooltip" hidden></div></div>
-<details class="panel-legend" data-panel-legend="altitude"><summary>1 - Altitudes legend</summary><div class="legend-grid">
-<label><input type="checkbox" data-layer="sa" checked style="width:auto"> <span class="legend-swatch" data-swatch="sa" style="--sw:#1fae6b;--sww:3.5px" aria-hidden="true"></span><span><strong>SA — can sleep at</strong></span></label>
-<label><input type="checkbox" data-layer="ca" checked style="width:auto"> <span class="legend-swatch" data-swatch="ca" style="--sw:#8b3dff;--sww:3.5px" aria-hidden="true"></span><span><strong>CA — can climb to</strong></span></label>
-<label><input type="checkbox" data-layer="sleep" checked style="width:auto"> <span class="legend-swatch" data-swatch="sleep" style="--sw:#1fae6b;--sww:1.5px" aria-hidden="true"></span><span class="legend-samples" aria-hidden="true"><span class="sample filled-circle" style="--c:#1fae6b"></span><span class="sample half-circle" style="--c:#1fae6b"></span><span class="sample hollow-circle" style="--c:#1fae6b"></span></span> <span><strong>Sleep</strong> <span class="mut">recorded / assumed / planned</span></span></label>
-<label><input type="checkbox" data-layer="highpoint" checked style="width:auto"> <span class="legend-swatch dotted" data-swatch="highpoint" style="--sw:#e80;--sww:1.5px" aria-hidden="true"></span><span class="legend-samples" aria-hidden="true"><span class="sample filled-triangle" style="--c:#e80"></span><span class="sample half-triangle" style="--c:#e80"></span><span class="sample hollow-triangle" style="--c:#e80"></span></span> <span><strong>Highpoint</strong> <span class="mut">recorded / assumed / planned</span></span></label>
-<label><input type="checkbox" data-layer="planned" checked style="width:auto"> <span class="legend-swatch dashed" data-swatch="planned" style="--sw:#888;--sww:2px" aria-hidden="true"></span><span class="legend-samples" aria-hidden="true"><span class="sample hollow-circle" style="--c:#888"></span><span class="sample hollow-triangle" style="--c:#888"></span></span> <span><strong>Planned</strong> <span class="mut">+ faint original SA/CA</span></span></label>
-<label><input type="checkbox" data-layer="aa" checked style="width:auto"> <span class="legend-swatch" data-swatch="aa" style="--sw:#5b8db8;--sww:1.25px" aria-hidden="true"></span><span><strong>AA effective (secondary)</strong></span></label>
-</div><label><input type="checkbox" id="corrected" checked style="width:auto"> Corrected decay EXP(-1/τ) per day (default). Uncheck for legacy sheet EXP(-B/τ) — see MODEL.md.</label></details>
+<details class="panel-legend" data-panel-legend="spo2-hrv"><summary>2 - SpO2 + HRV</summary><div class="legend-grid">
+<label><input type="checkbox" data-layer="spo2" checked style="width:auto"> <span class="sample orb" data-swatch="spo2" aria-hidden="true"></span><span><strong>SpO2 %</strong> <span class="mut">solid orbs, color = time of day</span><br><span class="sample filled-circle" style="--c:#34d399"></span> morning &nbsp;<span class="sample filled-circle" style="--c:#38bdf8"></span> midday &nbsp;<span class="sample filled-circle" style="--c:#a78bfa"></span> evening &nbsp;<span class="sample x-mark" style="--c:#c33"></span> PI &lt; 3% suspect</span></label>
+<label><input type="checkbox" data-layer="watch" checked style="width:auto"> <span><strong>HRV ms</strong> <span class="mut">diamond color/fill = RHR strain</span><br><span class="sample hollow-diamond" style="--c:#4ade80"></span> normal (&lt;+4) &nbsp;<span class="sample filled-diamond" style="--c:#fb923c"></span> elevated (+4–7) &nbsp;<span class="sample filled-diamond" style="--c:#ef4444"></span> high (≥+8)</span></label>
+</div></details>
 <div id="spo2-subplot">
-<p class="panel-head"><strong>2 - SpO2 + HRV</strong></p>
 <div class="chart-wrap"><canvas id="spo2-chart" class="subplot" tabindex="0" aria-label="SpO2 and HRV panel, aligned day axis. Hover anywhere to snap to a day; click to pin or unpin."></canvas>
 <div class="node-tooltip" id="spo2-tooltip" role="tooltip" hidden></div></div>
 </div>
-<details class="panel-legend" data-panel-legend="spo2-hrv"><summary>2 - SpO2 + HRV legend</summary><div class="legend-grid">
-<label><input type="checkbox" data-layer="spo2" checked style="width:auto"> <span class="sample orb" data-swatch="spo2" aria-hidden="true"></span><span><strong>SpO2 %</strong> <span class="mut">solid orbs, color = time of day</span><br><span class="sample filled-circle" style="--c:#34d399"></span> morning &nbsp;<span class="sample filled-circle" style="--c:#38bdf8"></span> midday &nbsp;<span class="sample filled-circle" style="--c:#a78bfa"></span> evening &nbsp;<span class="sample x-mark" style="--c:#c33"></span> PI &lt; 3% suspect</span></label>
-<label><input type="checkbox" data-layer="watch" checked style="width:auto"> <span class="legend-swatch" data-swatch="watch" style="--sw:#e8b13a;--sww:2px" aria-hidden="true"></span><span class="legend-samples" aria-hidden="true"><span class="sample filled-diamond" style="--c:#e8b13a"></span><span class="sample filled-diamond" style="--c:#f59e0b"></span><span class="sample filled-diamond" style="--c:#ef4444"></span></span> <span><strong>◆ HRV ms</strong> <span class="mut">normal / +4 / +8 RHR</span></span></label>
+<details class="panel-legend" data-panel-legend="strain"><summary>3 - Resting-HR strain</summary><div class="legend-grid">
+<label><input type="checkbox" data-layer="watch" checked style="width:auto"> <span><strong>Resting HR bpm</strong><br><span class="sample hollow-circle" style="--c:#4ade80"></span> normal (&lt;+4) &nbsp;<span class="sample half-circle" style="--c:#fb923c"></span> elevated (+4–7) &nbsp;<span class="sample filled-circle" style="--c:#ef4444"></span> high (≥+8) &nbsp;<span class="legend-swatch dashed" style="--sw:#888;--sww:2px"></span> baseline (own median RHR)</span></label>
 </div></details>
 <div id="strain-subplot">
-<p class="panel-head"><strong>3 - Resting-HR strain</strong></p>
 <div class="chart-wrap"><canvas id="strain-chart" class="subplot thin" tabindex="0" aria-label="Resting heart rate strain panel, aligned day axis. Hover anywhere to snap to a day; click to pin or unpin."></canvas>
 <div class="node-tooltip" id="strain-tooltip" role="tooltip" hidden></div></div>
 </div>
-<details class="panel-legend" data-panel-legend="strain"><summary>3 - Resting-HR strain legend</summary><div class="legend-grid">
-<label><input type="checkbox" data-layer="watch" checked style="width:auto"> <span class="legend-swatch" data-swatch="watch" style="--sw:#e8b13a;--sww:2px" aria-hidden="true"></span><span class="legend-samples" aria-hidden="true"><span class="sample filled-circle" style="--c:#e8b13a"></span><span class="sample filled-circle" style="--c:#f59e0b"></span><span class="sample filled-circle" style="--c:#ef4444"></span><span class="legend-swatch dashed" style="--sw:#888;--sww:2px"></span></span> <span><strong>Resting HR bpm</strong> <span class="mut">normal / +4 / +8 / baseline</span></span></label>
-</div></details>
+<details class="panel-legend" data-panel-legend="feeling"><summary>4 - Feeling</summary><div class="legend-grid">
+<label><input type="radio" name="feeling-mode" value="stacked" checked style="width:auto"> <span><strong>Stacked areas</strong> <span class="mut">all bands</span></span></label>
+<label><input type="radio" name="feeling-mode" value="individual" style="width:auto"> <span><strong>Individual lines</strong></span></label>
+</div>
+<div id="feeling-categories" role="group" aria-label="Feeling categories"></div></details>
 <div id="feeling-subplot">
-<p class="panel-head"><strong>4 - Feeling</strong></p>
 <div class="chart-wrap"><canvas id="feeling-chart" class="subplot" tabindex="0" aria-label="Feeling panel, aligned day axis, 1 to 5 rating. Hover anywhere to snap to a day; click to pin or unpin."></canvas>
 <div class="node-tooltip" id="feeling-tooltip" role="tooltip" hidden></div></div>
 </div>
-<details class="panel-legend" data-panel-legend="feeling"><summary>4 - Feeling legend</summary><div class="legend-grid">
-<label><input type="checkbox" data-layer="symptoms" checked style="width:auto"> <span class="legend-swatch area" data-swatch="symptoms" style="--sw:#ff6b6b;--sww:2px" aria-hidden="true"></span><span><strong>Feeling</strong> <span class="mut">1 best → 5 worst; gaps = missed</span></span></label>
-</div><div role="group" aria-label="Feeling display mode">
-<label><input type="radio" name="feeling-mode" value="stacked" checked style="width:auto"> Stacked areas — <span class="mut">bands per category, top ≈ composite</span></label>
-<label><input type="radio" name="feeling-mode" value="individual" style="width:auto"> Individual lines — <span class="mut">one line per category</span></label>
-</div>
-<div id="feeling-categories" role="group" aria-label="Feeling categories"></div></details>
 </div>
 <button id="seed-trips" class="secondary">Load seeded trips (planned SA + prior profiles)</button></section>
 

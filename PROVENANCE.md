@@ -1,0 +1,67 @@
+# Data provenance — three layers (Dec 17, 2026)
+
+Every value that can come from more than one source carries a provenance
+label, and higher layers are never overwritten by lower ones.
+
+## Layers, highest authority first
+
+1. **Manual entry (recorded).** What the user typed/confirmed in the app.
+   Wins over everything. Sync and inference may *propose* a different value
+   beside it; they never replace it silently.
+2. **Deterministic third-party sync (recorded).** Calculated directly from
+   synced source data — Garmin/Strava activities and health summaries,
+   FIT/GPX/TCX import, phone GPS/barometer snapshots. Reproducible from the
+   source record: same input, same value. Labelled with its source
+   (e.g. `garmin-api`, `strava`, `fit-import`).
+3. **AI inference (assumed).** A reasoned guess where no record exists —
+   e.g. no track over a pass, but the only sensible road from Denver to
+   Leadville crosses Fremont Pass (11,318 ft), so that day's highpoint is
+   inferred from the route. Always labelled **assumed**, never presented as
+   recorded, and never overwrites a layer 1 or 2 value.
+
+## Rules
+
+- **Assumed vs recorded is visible everywhere the value appears**: chart
+  nodes (filled = recorded, half/hollow = assumed, hollow = planned),
+  tables, tooltips, CSV/JSON export (a `source`/`provenance` field per
+  value, not just per day — sleep altitude and highpoint can differ).
+- **Inference prompts for confirmation when it matters.** Instead of
+  silently seeding an assumed value, ask: "Did you drive over Fremont Pass
+  to get to Leadville?" — ideally with the candidate route on a map
+  (Google Maps route) and yes / no / different-route answers.
+  - Confirm → value promotes to manual/recorded (layer 1), inference kept
+    in history.
+  - Reject → inference discarded or replaced by the user's correction;
+    do not re-propose the same inference.
+  - Ignore → stays assumed, still usable for model curves, still labelled.
+- **Conflicts surface, never merge silently.** If sync computes a highpoint
+  different from a manual entry, or inference disagrees with either, show
+  both with labels and let the user pick. Default display = highest layer.
+- **Deterministic beats inference even when inference looks smarter.**
+  A synced track's max altitude is the recorded highpoint even if the
+  route suggests a higher pass nearby — that discrepancy is a prompt
+  ("track max 10,050 ft; route crosses 11,318 ft — did you cross it
+  untracked?"), not an edit.
+- **Provenance survives sync/export.** Backend rows keep `source` and
+  `confirmed_at`; an assumed value synced to another device stays assumed
+  until confirmed there or elsewhere.
+- **Model inputs disclose their mix.** SA/CA/AA curves computed partly
+  from assumed days should be able to say so (e.g. tooltip: "highpoint
+  assumed — Fremont Pass route inference, unconfirmed").
+
+## Worked example — Fremont Pass, Dec 12, 2026
+
+- No Garmin/Strava track over the pass; sleep altitude Leadville
+  10,152 ft recorded.
+- Inference: Denver → Leadville by road crosses Fremont Pass, 11,318 ft →
+  assumed highpoint for Dec 12.
+- Prompt (future UI): map of CO-91 route + "Did you drive over Fremont
+  Pass to get to Leadville?" Confirm promotes to recorded; reject removes
+  the assumed highpoint (falls back to sleep altitude / next known value).
+
+## Not yet built
+
+Spec only (Dec 17, 2026). Existing chart already renders half-filled
+assumed nodes; confirmation prompt UI, route-map display, and per-value
+provenance fields in export/backend are future work. No UI change in this
+pass beyond the existing assumed-node label.

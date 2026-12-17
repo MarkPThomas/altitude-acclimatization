@@ -15,7 +15,7 @@ test('shared layers: same set/defaults, normalize + legacy flags', () => {
 });
 test('per-panel accordion toggles in HTML drive both charts; trip remembered', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.equal((html.match(/data-layer=/g) || []).length, 10); // 9 layers; watch in SpO2+HRV and strain legends
+  assert.equal((html.match(/data-layer=/g) || []).length, 8); // 7 toggles (no Planned-nodes row, no Feeling checkbox); watch in SpO2+HRV and strain legends
   assert.match(html, /id="model-trip-select"/);
   const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
   assert.match(app, /altitude-layers/); assert.match(app, /altitude-trip-id/);

@@ -34,6 +34,11 @@ let currentTripId = localStorage.getItem('altitude-trip-id') || null;
 let viewerTripId = localStorage.getItem('altitude-viewer-trip-id') || null;
 let activeTab = localStorage.getItem('altitude-tab') || 'current';
 let layers = normalizeLayers(JSON.parse(localStorage.getItem('altitude-layers') || 'null'));
+// No Planned-nodes toggle (redundant with hollow Sleep/Highpoint samples,
+// Mark Dec 17): planned always on so hollow nodes + faint original SA/CA
+// can't be stranded off by an old saved pref. Likewise no Feeling
+// checkbox (redundant with the mode radios): panel always on.
+layers = { ...layers, planned: true, symptoms: true };
 // AA visible by default (Mark, Dec 15): one-time flip for saved prefs
 // that had it off under the old default; toggle still respected after.
 if (!localStorage.getItem('altitude-aa-default-on')) {
@@ -78,12 +83,13 @@ let ciContext = 'morning', ciAnswers = {}, ciEditingId = null, ciAltitudeTouched
 const notifiedDue = new Set();
 const esc = s => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const params = () => ({ correctedDecay: $('#corrected').checked });
+const params = () => ({ correctedDecay: true }); // corrected decay is the model; no toggle (Mark Dec 17)
 // Day-node query (Mark, Dec 15): hover/tap a sleep/highpoint node for its
 // day detail, click/tap pins the tooltip/slider (no persistent readout block). Derived
 // SA/CA/AA are smooth with no nodes. Keyboard: arrows move, Enter pins.
 const pinnedDay = { 'trip-chart': null, 'viewer-chart': null };
-let feelingMode = localStorage.getItem('altitude-feeling-mode') || 'stacked';
+let feelingMode = localStorage.getItem('altitude-feeling-mode') === 'individual'
+  ? 'individual' : 'stacked';
 let feelingCats = JSON.parse(localStorage.getItem('altitude-feeling-cats') || '{}');
 let lastMerged = [], hoverDay = null, pinnedPanel = null;
 let fullMerged = [], dateRange = null;
@@ -222,8 +228,12 @@ document.querySelectorAll('[data-feeling-cat]').forEach(el =>
   }));
 document.querySelectorAll('[name="feeling-mode"]').forEach(el => {
   el.checked = el.value === feelingMode;
-  el.addEventListener('change', () => { feelingMode = el.value;
-    localStorage.setItem('altitude-feeling-mode', feelingMode); drawFeeling(); });
+  el.addEventListener('change', () => {
+    if (!el.checked) return;
+    feelingMode = el.value;
+    localStorage.setItem('altitude-feeling-mode', feelingMode);
+    drawFeeling();
+  });
 });
 // Merged stacked chart (gDoc Dec 16): hover ANYWHERE in any panel snaps
 // to nearest day, matched line in all panels (dashed hover / solid
@@ -833,7 +843,6 @@ function setNow() { const el = document.querySelector('[name=timestamp]');
   const d = document.querySelector('#day-form [name=date]');
   if (d && !d.value) d.value = localDateStr(); } // local, not UTC
 setNow();
-$('#corrected').addEventListener('change', render);
 $('#seed').onclick = loadSeed;
 const download = (name, text, type) => { const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();

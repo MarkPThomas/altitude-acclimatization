@@ -852,7 +852,36 @@
      "sleepFt": 10152,
      "maxFt": 10152,
      "source": "seed-recorded",
-     "notes": "Leadville, so far today (seeded Dec 15)."
+     "notes": "Leadville acclimatization day."
+    },
+    {
+     "id": "seed-actual-2026-12-16",
+     "tripId": "south-america-2026-27",
+     "kind": "actual",
+     "activity": "",
+     "exertion": 1,
+     "hours": 8,
+     "date": "2026-12-16",
+     "label": "Denver (overnight cafe)",
+     "sleepFt": 5280,
+     "maxFt": 11318,
+     "source": "seed-recorded",
+     "maxSource": "seed-assumed",
+     "notes": "Checked out Leadville, drove to Denver (Fremont Pass ~11,318 ft assumed); overnight at lil Coffea, no hotel sleep. Sleep altitude = Denver ~5,280 ft."
+    },
+    {
+     "id": "seed-actual-2026-12-17",
+     "tripId": "south-america-2026-27",
+     "kind": "actual",
+     "activity": "",
+     "exertion": 1,
+     "hours": 8,
+     "date": "2026-12-17",
+     "label": "Quito (travel day)",
+     "sleepFt": 9350,
+     "maxFt": 9350,
+     "source": "seed-assumed",
+     "notes": "Assumed travel day DEN-MIA-Quito, sleep Quito ~9,350 ft. Flight cabin altitude excluded. Confirm after arrival."
     }
    ]
   },

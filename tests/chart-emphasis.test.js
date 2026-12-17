@@ -13,11 +13,11 @@ test('SA/CA prominent, AA secondary thin/faded visible by default', () => {
   assert.match(SERIES_STYLE.sa.label, /can sleep at/);
   assert.match(SERIES_STYLE.ca.label, /can climb to/);
 });
-test('legend order SA, CA, sleep/highpoint, AA last; AA toggle checked', () => {
+test('legend order SA, CA, AA grouped, then sleep/highpoint; AA toggle checked', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const trip = html.slice(html.indexOf('Current Trip'));
   const order = ['data-layer="sa"', 'data-layer="ca"',
-    'data-layer="sleep"', 'data-layer="aa"'].map(x => trip.indexOf(x));
+    'data-layer="aa"', 'data-layer="sleep"'].map(x => trip.indexOf(x));
   assert.ok(order.every(v => v >= 0));
   assert.deepEqual([...order].sort((a, b) => a - b), order);
   for (const k of ['sa', 'ca', 'aa'])
