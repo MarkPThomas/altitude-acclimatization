@@ -20,8 +20,15 @@ li{margin:8px 0}.legend span{margin-right:14px;font-size:.9rem}
 .checkin-row{margin:14px 0}.checkin-row .row-label{font-weight:600}
 .scale-btns{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:6px}
 .scale-choice{display:flex;flex-direction:column;min-width:0}
-.scale-btns button{width:100%;min-height:56px;font-size:1.25rem;font-weight:700;background:#8886;color:inherit;margin:0}
-.scale-btns button[aria-pressed="true"]{background:var(--acc);color:#fff;outline:3px solid var(--fg)}
+.scale-btns button{width:100%;min-height:56px;font-size:1.25rem;font-weight:700;margin:0;
+ background:color-mix(in srgb,var(--scale) 14%,transparent);color:inherit;border:3px solid var(--scale)}
+.scale-btns button[data-value="1"]{--scale:#177a3a;--scale-fg:#fff}
+.scale-btns button[data-value="2"]{--scale:#86b93c;--scale-fg:#1a2405}
+.scale-btns button[data-value="3"]{--scale:#e3b505;--scale-fg:#2a2100}
+.scale-btns button[data-value="4"]{--scale:#e67e22;--scale-fg:#241300}
+.scale-btns button[data-value="5"]{--scale:#c62828;--scale-fg:#fff}
+.scale-btns button[aria-pressed="true"]{background:var(--scale);color:var(--scale-fg);outline:3px solid var(--fg);outline-offset:1px}
+.scale-btns button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .scale-desc{margin-top:4px;color:var(--mut);font-size:.78rem;line-height:1.2;text-align:center;overflow-wrap:anywhere}
 .scale-choice.selected .scale-desc{color:var(--fg);font-weight:600}
 #checkin-save{min-height:56px;width:100%;font-size:1.1rem;font-weight:700}
