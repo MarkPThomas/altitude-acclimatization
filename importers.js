@@ -167,5 +167,5 @@ export async function parseActivityFile(file) {
   if (name.endsWith('.tcx')) return parseTcx(text);
   if (text.includes('<gpx')) return parseGpx(text);
   if (text.includes('TrainingCenterDatabase')) return parseTcx(text);
-  throw new Error('Unsupported file — expected .fit, .gpx, or .tcx (unzip Garmin "Export Original" first)');
+  throw new Error('Unsupported file — choose a .fit, .gpx, or .tcx activity file.');
 }

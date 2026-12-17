@@ -30,5 +30,5 @@ test('notify button reflects real state; blocked/unsupported explain on hover/ta
   // Granted: no status copy, button just shows on.
   assert.match(app, /p === 'denied' \? \$\('#notify-permission'\)\.title : ''/);
   assert.match(css, /button\.is-disabled\{opacity:\.55;cursor:not-allowed\}/);
-  assert.match(sw, /altitude-app-v78/);
+  assert.match(sw, /altitude-app-v79/);
 });
