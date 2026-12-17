@@ -96,8 +96,9 @@ let feelingMode = localStorage.getItem('altitude-feeling-mode') === 'individual'
 let feelingCats = JSON.parse(localStorage.getItem('altitude-feeling-cats') || '{}');
 let lastMerged = [], hoverDay = null, pinnedPanel = null;
 let fullMerged = [], dateRange = null;
-const selectedPinned = () => pinnedDay['trip-chart'] != null
-  && (hoverDay == null || hoverDay === pinnedDay['trip-chart']);
+const selectedPinned = () => pinnedDay['trip-chart'] != null;
+// Pinned slice wins over hover (Mark, Dec 17): once pinned it stays
+// put regardless of cursor until clicked again to unpin.
 // Pin fills Edit day form (Mark, Dec 17): click day freezes cursor and
 // fills date/altitudes + graph fields; click again unpins, empties form.
 let dayFormSnapshot = {};
@@ -162,7 +163,7 @@ function setDateRange(r){dateRange=clampDateRange(r,fullMerged.length);
  $('#range-track').addEventListener('dblclick',()=>setDateRange({start:0,end:fullMerged.length-1}));
 }
 function drawPanels() {
-  const selectedIndex = hoverDay ?? pinnedDay['trip-chart'];
+  const selectedIndex = pinnedDay['trip-chart'] ?? hoverDay;
   const common = { selectedIndex, selectedPinned: selectedPinned(),
     today: localDateStr() };
   // Panel 4 always visible when trip data exists (Mark Dec 17): no
@@ -195,7 +196,7 @@ function updateDaySlider() {
   const wrap = $('#stacked-panels'), slider = $('#day-slider');
   const handle = $('#day-slider-handle'), line = $('#day-slider-line');
   const geom = $('#trip-chart')._chartGeom;
-  const idx = hoverDay ?? pinnedDay['trip-chart'];
+  const idx = pinnedDay['trip-chart'] ?? hoverDay;
   if (!geom || !lastMerged.length || idx == null) { slider.hidden = true; return; }
   const canvasRect = $('#trip-chart').getBoundingClientRect();
   const wrapRect = wrap.getBoundingClientRect();
@@ -239,7 +240,7 @@ function setSliderDay(idx, { pin = false } = {}) {
   handle.addEventListener('pointerup', end);
   handle.addEventListener('pointercancel', end);
   handle.addEventListener('keydown', ev => {
-    const cur = hoverDay ?? pinnedDay['trip-chart'] ?? 0;
+    const cur = pinnedDay['trip-chart'] ?? hoverDay ?? 0;
     if (ev.key === 'ArrowLeft') { setSliderDay(cur - 1, { pin: true }); ev.preventDefault(); }
     if (ev.key === 'ArrowRight') { setSliderDay(cur + 1, { pin: true }); ev.preventDefault(); }
   });
@@ -328,6 +329,8 @@ function hideTooltipsExcept(keep) {
     if (t !== keep) { t.hidden = true; t.classList.remove('pinned'); } });
 }
 function unpin() {
+  // Hover resumes from the pinned day; next pointermove takes over.
+  hoverDay = pinnedDay['trip-chart'];
   pinnedDay['trip-chart'] = null; pinnedPanel = null; clearDayForm();
   hideTooltipsExcept(null); drawPanels(); renderTrip();
 }
@@ -338,13 +341,20 @@ function attachMergedPanel(canvasId, tooltipId, panel, geomKey) {
     const g = canvas[geomKey]; if (!g) return null;
     return indexAtSliderX(ev.clientX - r.left, g.n, g.pad.l, g.iw); };
   canvas.addEventListener('pointermove', ev => {
+    if (pinnedDay['trip-chart'] != null) return; // pinned: slice frozen
     const idx = dayAt(ev); if (idx == null) return;
     if (idx !== hoverDay) { hoverDay = idx; drawPanels(); renderTrip(); }
     hideTooltipsExcept(tooltip);
     showPanelTooltip(tooltip, canvas, panel, idx, ev.clientX, ev.clientY);
   });
   canvas.addEventListener('pointerleave', () => {
-    hoverDay = null; drawPanels(); renderTrip();
+    if (pinnedDay['trip-chart'] != null) {
+      // Pinned slice + tooltip stay when mouse leaves all graphs.
+      hoverDay = pinnedDay['trip-chart']; drawPanels(); renderTrip();
+      if (pinnedPanel !== panel) return;
+    } else {
+      hoverDay = null; drawPanels(); renderTrip();
+    }
     if (pinnedDay['trip-chart'] != null && pinnedPanel === panel) {
       const g = canvas[geomKey], r = canvas.getBoundingClientRect();
       showPanelTooltip(tooltip, canvas, panel, pinnedDay['trip-chart'],
@@ -364,12 +374,18 @@ function attachMergedPanel(canvasId, tooltipId, panel, geomKey) {
   canvas.addEventListener('keydown', ev => {
     if (!lastMerged.length || !['ArrowLeft', 'ArrowRight', 'Enter'].includes(ev.key)) return;
     ev.preventDefault();
-    const cur = hoverDay ?? pinnedDay['trip-chart'] ?? lastMerged.length - 1;
+    const cur = pinnedDay['trip-chart'] ?? hoverDay ?? lastMerged.length - 1;
     if (ev.key === 'Enter') {
       if (pinnedDay['trip-chart'] === cur && pinnedPanel === panel) { unpin(); return; }
       pinnedDay['trip-chart'] = cur; pinnedPanel = panel; fillDayForm(cur);
-    } else hoverDay = Math.min(lastMerged.length - 1,
-      Math.max(0, cur + (ev.key === 'ArrowLeft' ? -1 : 1)));
+    } else {
+      const nxt = Math.min(lastMerged.length - 1,
+        Math.max(0, cur + (ev.key === 'ArrowLeft' ? -1 : 1)));
+      hoverDay = nxt;
+      if (pinnedDay['trip-chart'] != null) {
+        pinnedDay['trip-chart'] = nxt; pinnedPanel = panel; fillDayForm(nxt);
+      }
+    }
     drawPanels(); renderTrip();
   });
 }
@@ -396,6 +412,7 @@ function attachNodeQuery(canvas, tooltip) {
       canvas.clientHeight - tooltip.offsetHeight - 4)) + 'px';
   };
   canvas.addEventListener('pointermove', ev => {
+    if (pinnedDay[canvas.id] != null) return; // pinned: frozen
     const idx = dayAt(ev); if (idx != null) showTip(idx, ev); });
   canvas.addEventListener('pointerleave', () => {
     if (pinnedDay[canvas.id] == null) tooltip.hidden = true; });
@@ -478,7 +495,7 @@ function renderTrip() {
   updateRangeUI();
   const ranged = fullMerged.slice(dateRange.start, dateRange.end + 1);
   drawTripChart($('#trip-chart'), ranged, plannedModel, mergedModel, entries, checkins,
-    { layers, units, today: localDateStr(), displayStartIndex: win.startIndex, selectedIndex: hoverDay ?? pinnedDay['trip-chart'], selectedPinned: selectedPinned(), showDateAxis: true, showTodayLabel: !(layers.spo2 || layers.watch || layers.symptoms) });
+    { layers, units, today: localDateStr(), displayStartIndex: win.startIndex, selectedIndex: pinnedDay['trip-chart'] ?? hoverDay, selectedPinned: selectedPinned(), showDateAxis: true, showTodayLabel: !(layers.spo2 || layers.watch || layers.symptoms) });
   lastMerged = ranged; drawPanels();
   
   renderViewer(); renderBuilder();
