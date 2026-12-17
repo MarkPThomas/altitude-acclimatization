@@ -1,5 +1,8 @@
-// Offline-first service worker: cache-first app shell, no network dependency.
-const CACHE = 'altitude-app-v54';
+// Offline-capable service worker: network-first app shell so a refresh
+// always picks up new code when online (cache-first stranded Mark on a
+// stale shell Dec 17 — tooltip fixes live but invisible until a second
+// reload); cache fallback keeps full offline use.
+const CACHE = 'altitude-app-v55';
 const SHELL = ['./','index.html','app.js','model.js','store.js','chart.js','trips.js',
   'importers.js','sync.js','units.js','altimeter.js','checkins.js','connect.js','styles.css','manifest.webmanifest','icon.svg','icon-maskable.svg',
   'seed-actuals.js','day-edit.js','seed-garmin.js','seed-data.json','trips-seed.json'];
@@ -10,8 +13,8 @@ self.addEventListener('activate', e => e.waitUntil(
     .then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(hit =>
-    hit || fetch(e.request).then(r => { const copy = r.clone();
+  e.respondWith(fetch(e.request).then(r => { const copy = r.clone();
       caches.open(CACHE).then(c => c.put(e.request, copy)); return r; })
-      .catch(() => caches.match('index.html'))));
+    .catch(() => caches.match(e.request, { ignoreSearch: true })
+      .then(hit => hit || caches.match('index.html'))));
 });

@@ -949,7 +949,17 @@ addEventListener('resize', render);
 function syncPromptInputs() {
   for (const c of CONTEXTS) $(`#prompt-${c}`).value = promptTimes[c];
 }
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) {
+  // New SW taking control means new code is cached: reload once so the
+  // running page matches it (Dec 17 stale-shell tooltip miss).
+  let swReloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (swReloaded || !navigator.serviceWorker.controller) return;
+    swReloaded = true; location.reload();
+  });
+  navigator.serviceWorker.register('sw.js')
+    .then(reg => reg.update()).catch(() => {});
+}
 (async () => {
   try {
     const settings = await store.settings.all();
