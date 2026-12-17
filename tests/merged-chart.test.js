@@ -48,6 +48,38 @@ test('panel tooltips max 4 lines, future heart fields —', () => {
   }
 });
 
+test('SpO2+HRV tooltip shows ALL points: 3-4 SpO2 readings + HRV', () => {
+  // Mark Dec 17: days with 3 SpO2 ratings dropped HRV from the
+  // tooltip (title+3 cap) though HRV was drawn. Dec 13 real shape:
+  // morning/post-hike/post-nap + Garmin HRV 39.
+  const mk = (ts, spo2, pi, hr, context) => ({ timestamp: ts, spo2, pi, hr, context });
+  const three = [
+    mk('2026-12-13T07:30', 93, 5.3, 63, 'morning'),
+    mk('2026-12-13T13:00', 86, 3.2, 84, 'post-hike'),
+    mk('2026-12-13T16:00', 85, 7.7, 77, 'post-nap'),
+  ];
+  const ctx = { entries: three, checkins: SEED_GARMIN_CHECKINS, dates };
+  const d = panelTooltip('spo2-hrv', { date: '2026-12-13' }, ctx);
+  assert.equal(d.lines.length, 4);
+  assert.match(d.lines[0], /SpO2 93%/);
+  assert.match(d.lines[1], /SpO2 86%/);
+  assert.match(d.lines[2], /SpO2 85%/);
+  assert.match(d.lines[3], /◆ HRV 39 ms/);
+  assert.equal(d.swatches.length, 4);
+  assert.equal(d.swatches[3].shape, 'diamond');
+  // app.js detailHtml re-caps via limitTooltip(d) — must not truncate.
+  assert.deepEqual(limitTooltip(d).lines, d.lines);
+  // 4 readings (Dec 14 shape) + HRV 31: all five lines survive.
+  const four = [...three.map(e => ({ ...e,
+      timestamp: e.timestamp.replace('12-13', '12-14') })),
+    mk('2026-12-14T21:00', 85, 7.3, 71, 'evening')];
+  const d4 = panelTooltip('spo2-hrv', { date: '2026-12-14' },
+    { entries: four, checkins: SEED_GARMIN_CHECKINS, dates });
+  assert.equal(d4.lines.length, 5);
+  assert.match(d4.lines[4], /◆ HRV 31 ms/);
+  assert.equal(d4.swatches.length, 5);
+});
+
 test('hover snap all panels, click pin/unpin, dashed vs solid', () => {
   const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
   for (const id of ['#trip-chart', '#spo2-chart', '#strain-chart', '#feeling-chart'])

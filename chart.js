@@ -994,8 +994,9 @@ export function panDateRange(range,delta,total){const r=clampDateRange(range,tot
  *  thin resting-HR strain / optional Feeling; major date ticks repeat
  *  on every panel (Mark Dec 17), today pill bottom only. */
 export const MERGED_PANELS = ['altitude', 'spo2-hrv', 'strain', 'feeling'];
-/** Tooltip cap (gDoc): title + at most 3 lines = 4 lines total
- *  (altitude panel: title + 5, one entry per line).
+/** Tooltip cap (gDoc): title + at most 3 lines = 4 lines total by
+ *  default; panels with more real entries set maxLines to fit them
+ *  (altitude title+5; SpO2+HRV title + every reading + HRV).
  *  `swatches` (parallel to lines) is sliced the same way. */
 export function limitTooltip(detail, maxLines) {
   if (!detail) return detail;
@@ -1043,7 +1044,8 @@ export function strainSeries(checkins, entries, dates) {
   return { points, baseline, range: watch.rhrRange, hrvRange: watch.hrvRange };
 }
 /** Panel tooltip for a snapped day (hover anywhere): hovered panel only,
- *  max 4 lines, heart fields show — on days with no recording (incl. future).
+ *  every data point that day, heart fields show — on days with no
+ *  recording (incl. future).
  *  ctx: {entries, checkins, altitudeDetail} */
 export function panelTooltip(panel, day, ctx = {}) {
   const date = day?.date || '—';
@@ -1059,14 +1061,20 @@ export function panelTooltip(panel, day, ctx = {}) {
     const watch = c.watchPoints.find(p => p.date === date);
     const strain = strainSeries(ctx.checkins || [], ctx.entries || [], dates)
       .points.find(p => p.date === date);
-    return limitTooltip({ title: `${date} · SpO2 + HRV`, lines: [
+    const lines = [
       ...(spo2s.length ? spo2s.map(spo2 =>
         `${nodeSwatch(spo2.shape, spo2.suspect)} SpO2 ${spo2.spo2}% · PI ${spo2.pi ?? '–'}% (${piReliability(spo2.pi).replace('PI ','')}) · pulse HR ${spo2.hr ?? '–'} · ${spo2.contextLabel}`)
         : ['○ SpO2 —']),
       watch?.overnightHrvMs != null
         ? `◆ HRV ${watch.overnightHrvMs} ms${strain ? ` · RHR ${strain.level === 'red' ? 'high' : strain.level === 'amber' ? 'med' : strain.level} (+${Math.round(strain.elevation)})` : ''}`
         : '◆ HRV —',
-    ], swatches: [
+    ];
+    // Show ALL data points (Mark, Dec 17): cap sized to the day's
+    // lines, else 3+ SpO2 readings push HRV past title+3 and it
+    // silently vanishes despite being drawn. maxLines rides through
+    // limitTooltip's spread, so app.js re-capping keeps every line.
+    return limitTooltip({ title: `${date} · SpO2 + HRV`, lines,
+      maxLines: lines.length + 1, swatches: [
       // Same fill/color as drawn: SpO2 orb time color, suspect red X;
       // HRV diamond strain color, hollow when normal (as drawn).
       ...(spo2s.length ? spo2s.map(spo2 => spo2.suspect
