@@ -10,16 +10,21 @@ const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 // screen — cache-first SW served the stale shell on refresh while the new
 // SW installed in the background; running page stayed old until 2nd reload.
 test('SW is network-first with cache fallback (no stale shell)', () => {
-  assert.match(sw, /altitude-app-v109/);
+  assert.match(sw, /altitude-app-v110/);
   const fetchBody = sw.slice(sw.indexOf("addEventListener('fetch'"));
-  assert.ok(fetchBody.indexOf('fetch(e.request)') <
+  assert.ok(fetchBody.indexOf('fetch(e.request') <
     fetchBody.indexOf('caches.match'), 'network before cache');
   assert.match(fetchBody, /\.catch\(\(\) => caches\.match/);
+  // Bypass HTTP cache too: Pages max-age stranded the pre-v109 shell
+  // (Log entry heading, no fold) under an updated SW on Mark's screen.
+  assert.match(fetchBody, /cache: 'no-cache'/);
+  assert.match(sw, /new Request\(u, \{ cache: 'reload' \}\)/);
 });
 
 test('app reloads once when a new SW takes control + checks update', () => {
   assert.match(app, /controllerchange/);
   assert.match(app, /reg\.update\(\)/);
+  assert.match(app, /updateViaCache: 'none'/);
 });
 
 test('altitude tooltip: separate SA/CA/AA lines, swatches, altitude then source', () => {

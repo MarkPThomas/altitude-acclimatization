@@ -36,6 +36,11 @@ test('Log entry is a collapsible section-fold like the rest', () => {
   assert.match(html, /id="log-entry-card" data-tab-panel="log" hidden><details class="section-fold" id="log-entry-fold" open><summary>Log entry<\/summary><form id="entry-form">/);
   assert.match(html, /<button type="submit">Save entry<\/button><\/form><\/details><\/section>/);
   assert.ok(!html.includes('<h2>Log entry</h2>'));
+  // Closed fold must visibly hide the form (Mark Dec 17: v109 Log entry
+  // did not collapse on his screen) — explicit CSS, not UA rules alone.
+  assert.match(css, /\.section-fold:not\(\[open\]\)>\*:not\(summary\)\{display:none!important\}/);
+  assert.match(css, /\.section-fold>summary\{[^}]*cursor:pointer/);
+  assert.match(css, /\.section-fold\[open\]>summary::before\{transform:rotate\(90deg\)\}/);
 });
 
 test('single-line fields sharing a row bottom-align', () => {
@@ -44,5 +49,5 @@ test('single-line fields sharing a row bottom-align', () => {
   assert.match(css, /\.grid\{[^}]*align-items:end\}/);
   assert.match(css, /\.spo2-edit-row\{[^}]*align-items:end\}/);
   assert.match(css, /\.builder-row\{[^}]*align-items:end\}/);
-  assert.match(sw, /altitude-app-v109/);
+  assert.match(sw, /altitude-app-v110/);
 });

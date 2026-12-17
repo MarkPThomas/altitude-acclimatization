@@ -210,6 +210,10 @@ button.is-disabled{opacity:.55;cursor:not-allowed}
 .section-fold>summary::-webkit-details-marker{display:none}
 .section-fold>summary::before{content:'\25B6';display:inline-block;font-size:.72em;transition:transform .15s ease}
 .section-fold[open]>summary::before{transform:rotate(90deg)}
+.section-fold>summary{user-select:none;-webkit-user-select:none}
+/* Closed fold hides its body explicitly, not only via UA details rules
+   (Mark Dec 17: Log entry did not visibly collapse on v109). */
+.section-fold:not([open])>*:not(summary){display:none!important}
 @media(max-width:640px){header,main{padding:12px 8px}.card{padding:10px}}
 
 /* Legends on small screens (Mark Dec 17): one entry per line; an entry may

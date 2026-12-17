@@ -1232,7 +1232,7 @@ if ('serviceWorker' in navigator) {
       sessionStorage.setItem('altitude-sw-reload', String(Date.now())); } catch {}
     swReloaded = true; location.reload();
   });
-  navigator.serviceWorker.register('sw.js')
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
     .then(reg => reg.update()).catch(() => {});
 }
 (async () => {

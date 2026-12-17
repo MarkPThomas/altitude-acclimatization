@@ -16,5 +16,5 @@ test('small-screen legends: one entry per line, wrap only within an entry', () =
   assert.match(media, /overflow-wrap:break-word/);
   // Panel legends already one entry per row at every width.
   assert.match(css, /\.panel-legend \.legend-grid\{display:grid;gap:2px\}/);
-  assert.match(sw, /altitude-app-v109/);
+  assert.match(sw, /altitude-app-v110/);
 });

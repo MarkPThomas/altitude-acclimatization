@@ -8,5 +8,5 @@ test('activity import copy is external-facing', () => {
   assert.match(html, /Add an activity from Garmin Connect or your watch \(\.fit, \.gpx, or \.tcx\)\. Its highest altitude becomes that day's high point\./);
   for (const banned of ['unzip first','File import below works now','GARMIN.md','web gear menu','Parses on-device',"sets that date's actual max"]) assert.ok(!html.includes(banned), banned);
   assert.ok(!importers.includes('unzip'));
-  assert.match(sw, /altitude-app-v109/);
+  assert.match(sw, /altitude-app-v110/);
 });
