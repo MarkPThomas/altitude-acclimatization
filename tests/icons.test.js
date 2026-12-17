@@ -24,7 +24,7 @@ test('index head: favicon, apple-touch-icon, theme-color', () => {
   const h = read('index.html');
   assert.match(h, /rel="apple-touch-icon" href="apple-touch-icon\.png"/);
   assert.match(h, /rel="icon" href="favicon-32\.png"/);
-  assert.match(h, /name="theme-color" content="#0e1d3e"/);
+  assert.match(h, /name="theme-color" media="\(prefers-color-scheme: dark\)" content="#101418"/);
 });
 
 test('icon-source.b64 decodes to a 512x512 PNG', () => {

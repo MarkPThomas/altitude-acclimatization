@@ -1335,14 +1335,28 @@ function syncPromptInputs() {
 if ('serviceWorker' in navigator) {
   // New SW taking control means new code is cached: reload once so the
   // running page matches it (Dec 17 stale-shell tooltip miss).
-  let swReloaded = false;
+  let swReloaded = false, swReloadTimer = null;
   const hadController = !!navigator.serviceWorker.controller;
+  const reloadForNewSw = () => {
+    if (swReloaded) return;
+    try { sessionStorage.setItem('altitude-sw-reload',
+      String(Date.now())); } catch {}
+    swReloaded = true; location.reload();
+  };
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!hadController || swReloaded || !navigator.serviceWorker.controller) return;
+    // Rapid pushes: don't reload more than once per 30s, but NEVER drop
+    // the reload — defer it. Returning here stranded Mark on the old
+    // shell (v115 drag fix live, his page still pre-drag code, Dec 17).
+    let wait = 0;
     try { const last = +sessionStorage.getItem('altitude-sw-reload') || 0;
-      if (Date.now() - last < 30000) return;
-      sessionStorage.setItem('altitude-sw-reload', String(Date.now())); } catch {}
-    swReloaded = true; location.reload();
+      wait = 30000 - (Date.now() - last); } catch {}
+    if (wait > 0) {
+      if (!swReloadTimer)
+        swReloadTimer = setTimeout(reloadForNewSw, wait + 250);
+      return;
+    }
+    reloadForNewSw();
   });
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
     .then(reg => reg.update()).catch(() => {});

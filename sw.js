@@ -4,7 +4,7 @@
 // reload); cache fallback keeps full offline use. Fetches bypass the
 // HTTP cache too (GitHub Pages max-age stranded Mark on the pre-v109
 // Log entry heading Dec 17: SW updated, page shell did not).
-const CACHE = 'altitude-app-v115';
+const CACHE = 'altitude-app-v116';
 const SHELL = ['./','index.html','app.js','model.js','store.js','chart.js','trips.js',
   'importers.js','sync.js','units.js','altimeter.js','checkins.js','connect.js','backend-sync.js','styles.css','manifest.webmanifest','icon.svg','icon-maskable.svg',
   'seed-actuals.js','day-edit.js','seed-garmin.js','seed-spo2.js','seed-data.json','trips-seed.json'];

@@ -10,7 +10,7 @@ const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 // screen — cache-first SW served the stale shell on refresh while the new
 // SW installed in the background; running page stayed old until 2nd reload.
 test('SW is network-first with cache fallback (no stale shell)', () => {
-  assert.match(sw, /altitude-app-v115/);
+  assert.match(sw, /altitude-app-v116/);
   const fetchBody = sw.slice(sw.indexOf("addEventListener('fetch'"));
   assert.ok(fetchBody.indexOf('fetch(e.request') <
     fetchBody.indexOf('caches.match'), 'network before cache');
@@ -25,6 +25,12 @@ test('app reloads once when a new SW takes control + checks update', () => {
   assert.match(app, /controllerchange/);
   assert.match(app, /reg\.update\(\)/);
   assert.match(app, /updateViaCache: 'none'/);
+  // Rapid pushes (v112-v115 in minutes, Dec 17): the 30s reload guard
+  // must DEFER the reload, never drop it — dropping stranded Mark on
+  // pre-v115 code where click-drag still did nothing.
+  assert.match(app, /swReloadTimer = setTimeout\(reloadForNewSw, wait \+ 250\)/);
+  assert.ok(!/Date\.now\(\) - last < 30000\) return/.test(app),
+    'guard must not return-and-drop the reload');
 });
 
 test('altitude tooltip: separate SA/CA/AA lines, swatches, altitude then source', () => {

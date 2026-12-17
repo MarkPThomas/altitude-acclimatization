@@ -44,7 +44,7 @@ test('both chart paths anchor to slice and flip (no right-edge clamp)', () => {
   assert.match(app, /tooltipFlag\(anchorX, clientY - r\.top/);
   assert.doesNotMatch(app,
     /clientX - r\.left \+ 14,\s*\n?\s*r\.width - tooltip\.offsetWidth/);
-  assert.match(sw, /altitude-app-v115/);
+  assert.match(sw, /altitude-app-v116/);
 });
 
 test('tooltip background translucent, text haloed readable', () => {
