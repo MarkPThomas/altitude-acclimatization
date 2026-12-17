@@ -36,11 +36,11 @@ test('panel tooltips max 4 lines, future heart fields —', () => {
   assert.equal(limitTooltip({ title: 't', lines: ['1','2','3','4','5'] }).lines.length, 3);
   const ctx = { entries: [], checkins: SEED_GARMIN_CHECKINS, dates };
   const future = panelTooltip('spo2-hrv', { date: '2027-01-12' }, ctx);
-  assert.deepEqual(future.lines, ['SpO2 —', 'HRV —']);
+  assert.deepEqual(future.lines, ['○ SpO2 —', '◆ HRV —']);
   const dec14 = panelTooltip('spo2-hrv', { date: '2026-12-14' }, ctx);
-  assert.match(dec14.lines[1], /HRV 31 ms · RHR \+7 \(amber\)/);
+  assert.match(dec14.lines[1], /◆ HRV 31 ms · RHR med \(\+7\)/);
   const strain = panelTooltip('strain', { date: '2026-12-14' }, ctx);
-  assert.match(strain.lines[0], /Resting HR 61 bpm · \+7 vs baseline 55 \(amber\)/);
+  assert.match(strain.lines[0], /● Resting HR 61 bpm · \+7 vs baseline 55 \(amber\)/);
   for (const panel of MERGED_PANELS) {
     const d = panelTooltip(panel, { date: '2026-12-14' },
       { ...ctx, altitudeDetail: { title: 'x', lines: ['a','b','c','d','e'] } });

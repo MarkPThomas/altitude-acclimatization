@@ -53,9 +53,9 @@ test('memory store CRUD + CSV roundtrip', async () => {
   assert.equal(back[0].notes, 'x, "y"'); assert.equal(back[0].spo2, '91');
   await s.remove('a'); assert.equal((await s.all()).length, 0);
 });
-test('seed data: 12 Leadville-log rows, suspect PI present', () => {
-  assert.equal(seed.length, 12);
-  assert.equal(seed.at(-1).spo2, 91); assert.equal(seed.at(-1).pi, 5.2);
+test('seed data: 15 Leadville-log rows, suspect PI present', () => {
+  assert.equal(seed.length, 15);
+  assert.equal(seed.at(-1).spo2, 93); assert.equal(seed.at(-1).pi, 3.6);
   assert.ok(seed.some(e => piQuality(e.pi) === 'suspect'));
 });
 test('descent: AA effective falls but retained stays above acute', () => {

@@ -25,7 +25,7 @@ test('spo2 tooltip detail + hit test', () => {
     entry: { timestamp: '2026-12-14T13:41', contextCategory: 'awake',
       context: 'resting', symptoms: 'cough', notes: 'warm hand' } };
   const d = spo2PointDetail(pt);
-  assert.match(d.lines.join(' '), /SpO2 91% · pulse HR 77 bpm · PI 5\.2%/);
+  assert.match(d.lines.join(' '), /● SpO2 91% \(PI reliable\) · pulse HR 77 bpm · PI 5\.2%/);
   assert.match(d.lines.join(' '), /13:41/);
   assert.match(d.lines.join(' '), /cough/);
   assert.equal(hitTestSpo2Point([pt], 108, 55), pt);

@@ -749,7 +749,7 @@ export const SPO2_CONTEXT_MARKERS = [
   { match: /hike|post|high|summit|exert/i, shape: 'triangle', label: 'post-hike/highpoint' },
 ];
 export function spo2MarkerFor(entry) {
-  const ctxText = `${entry.contextCategory || ''} ${entry.context || ''}`;
+  const ctxText = entry.contextCategory || entry.context || '';
   return SPO2_CONTEXT_MARKERS.find(m => m.match.test(ctxText))
     || { shape: 'cross', label: 'other' };
 }
@@ -778,13 +778,23 @@ export function spo2Series(entries, dates) {
   return { points, range: spo2AxisRange(points.map(pt => pt.spo2)) };
 }
 
+
+/** Unicode node swatch matching drawn marker (tooltip prefix). */
+export function nodeSwatch(shape, suspect=false) {
+  if (suspect || shape==='cross') return '✕';
+  return {circle:'●',square:'■',diamond:'◆',triangle:'▲'}[shape] || '●';
+}
+export function piReliability(pi) {
+  return pi==null ? 'PI unknown' : pi<3 ? 'PI unreliable' : pi<5 ? 'PI ok' : 'PI reliable';
+}
+
 /** Detail for one blood-oxygen point — hover tooltip (Mark, Dec 15):
  *  SpO2 + pulse HR + PI + time/context/symptoms. */
 export function spo2PointDetail(pt) {
   const e = pt?.entry || pt || {};
   const t = String(e.timestamp || '').slice(11, 16);
   const lines = [
-    `SpO2 ${pt?.spo2 ?? e.spo2 ?? '–'}% · pulse HR ${pt?.hr ?? e.hr ?? '–'} bpm · PI ${pt?.pi ?? e.pi ?? '–'}%${(pt?.pi ?? e.pi) != null && (pt?.pi ?? e.pi) < 3 ? ' (suspect, low perfusion)' : ''}`,
+    `${nodeSwatch(pt?.shape, pt?.suspect)} SpO2 ${pt?.spo2 ?? e.spo2 ?? '–'}% (${piReliability(pt?.pi ?? e.pi)}) · pulse HR ${pt?.hr ?? e.hr ?? '–'} bpm · PI ${pt?.pi ?? e.pi ?? '–'}%${(pt?.pi ?? e.pi) != null && (pt?.pi ?? e.pi) < 3 ? ' (suspect, low perfusion)' : ''}`,
   ];
   if (t || pt?.contextLabel || e.contextCategory || e.context)
     lines.push(`${t ? t + ' · ' : ''}${e.contextCategory || pt?.contextLabel || ''}${e.context ? ' — ' + e.context : ''}`);
@@ -951,16 +961,17 @@ export function panelTooltip(panel, day, ctx = {}) {
       || { title: `${date} · altitude`, lines: ['—'] });
   if (panel === 'spo2-hrv') {
     const c = combinedBloodSeries(ctx.entries || [], ctx.checkins || [], dates);
-    const spo2 = c.spo2Points.filter(p => p.date === date).at(-1);
+    const spo2s = c.spo2Points.filter(p => p.date === date);
     const watch = c.watchPoints.find(p => p.date === date);
     const strain = strainSeries(ctx.checkins || [], ctx.entries || [], dates)
       .points.find(p => p.date === date);
     return limitTooltip({ title: `${date} · SpO2 + HRV`, lines: [
-      spo2 ? `SpO2 ${spo2.spo2}% · PI ${spo2.pi ?? '–'}%${spo2.suspect ? ' (suspect)' : ''} · pulse HR ${spo2.hr ?? '–'}`
-        : 'SpO2 —',
+      ...(spo2s.length ? spo2s.map(spo2 =>
+        `${nodeSwatch(spo2.shape, spo2.suspect)} SpO2 ${spo2.spo2}% · PI ${spo2.pi ?? '–'}% (${piReliability(spo2.pi).replace('PI ','')}) · pulse HR ${spo2.hr ?? '–'} · ${spo2.contextLabel}`)
+        : ['○ SpO2 —']),
       watch?.overnightHrvMs != null
-        ? `HRV ${watch.overnightHrvMs} ms${strain && strain.level !== 'normal' && strain.level !== 'unknown' ? ` · RHR +${Math.round(strain.elevation)} (${strain.level})` : ''}`
-        : 'HRV —',
+        ? `◆ HRV ${watch.overnightHrvMs} ms${strain ? ` · RHR ${strain.level === 'red' ? 'high' : strain.level === 'amber' ? 'med' : strain.level} (+${Math.round(strain.elevation)})` : ''}`
+        : '◆ HRV —',
     ] });
   }
   if (panel === 'strain') {
@@ -968,13 +979,13 @@ export function panelTooltip(panel, day, ctx = {}) {
     const pt = points.find(p => p.date === date);
     return limitTooltip({ title: `${date} · resting-HR strain`, lines: [
       pt?.overnightRestingHrBpm != null
-        ? `Resting HR ${pt.overnightRestingHrBpm} bpm · ${pt.elevation >= 0 ? '+' : ''}${Math.round(pt.elevation)} vs baseline ${Math.round(baseline)} (${pt.level})`
-        : 'Resting HR —',
+        ? `● Resting HR ${pt.overnightRestingHrBpm} bpm · ${pt.elevation >= 0 ? '+' : ''}${Math.round(pt.elevation)} vs baseline ${Math.round(baseline)} (${pt.level})`
+        : '○ Resting HR —',
     ] });
   }
   const feels = (ctx.checkins || []).filter(c => c.date === date && c.composite != null);
   return limitTooltip({ title: `${date} · feeling`, lines: [
-    feels.length ? feels.map(c => `${c.context} ${c.composite.toFixed(1)}/5`).join(' · ')
+    feels.length ? feels.map(c => `■ ${c.context} ${c.composite.toFixed(1)}/5`).join(' · ')
       : 'Feeling —'] });
 }
 /** Thin resting-HR strain panel: RHR line/nodes colored by elevation over
