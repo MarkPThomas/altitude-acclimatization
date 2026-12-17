@@ -21,6 +21,7 @@ import { detectBarometer, readBarometerOnce, readGpsAltitude,
 import { normalizeUnitSystem, toggleUnitSystem, unitLabels, formatAltitudeFt,
          formatAltitudeM, formatAltitudePairFt, ftToAltitudeInput,
          altitudeInputToFt, convertAltitudeInput } from './units.js';
+import { GRAPH_FIELDS, dayEditGraphValues, applyDayEditGraph } from './day-edit.js';
 import { CONTEXTS, CHECKIN_ITEMS, itemsForContext, scoreCheckin, normalizeCheckin,
          normalizePromptTimes, dueCheckins, suggestedContext, altitudeForDate,
          checkinsForDate, checkinsToCsv, isCheckinCsvHeader, localDateStr } from './checkins.js';
@@ -96,6 +97,29 @@ let lastMerged = [], hoverDay = null, pinnedPanel = null;
 let fullMerged = [], dateRange = null;
 const selectedPinned = () => pinnedDay['trip-chart'] != null
   && (hoverDay == null || hoverDay === pinnedDay['trip-chart']);
+// Pin fills Edit day form (Mark, Dec 17): click day freezes cursor and
+// fills date/altitudes + graph fields; click again unpins, empties form.
+let dayFormSnapshot = {};
+function fillDayForm(idx) {
+  const day = lastMerged[idx]; if (!day?.date) return;
+  const form = $('#day-form'); if (!form) return;
+  const set = (name, v) => { if (form.elements[name]) form.elements[name].value = v ?? ''; };
+  set('date', day.date); set('label', day.label || '');
+  set('sleepAlt', ftToAltitudeInput(day.sleepFt, units));
+  set('maxAlt', ftToAltitudeInput(day.maxFt, units));
+  set('kind', day.hasActual ? 'actual' : 'planned');
+  set('source', ['manual', 'garmin', 'phone'].includes(day.source) ? day.source : 'manual');
+  set('hours', day.hours ?? 8); set('notes', day.notes || day.actual?.notes || '');
+  const graph = dayEditGraphValues({ date: day.date, entries, checkins });
+  for (const f of GRAPH_FIELDS) set(f, graph[f]);
+  dayFormSnapshot = { ...graph };
+}
+function clearDayForm() {
+  const form = $('#day-form'); if (!form) return;
+  form.reset();
+  for (const el of form.elements) if ('value' in el) el.value = '';
+  dayFormSnapshot = {};
+}
 function updateRangeUI(){
  const n=fullMerged.length, box=$('#date-range'); if(!box)return;
  box.hidden=!n; if(!n)return;
@@ -113,7 +137,7 @@ function updateRangeUI(){
   `${fullMerged[dateRange.start]?.date} → ${fullMerged[dateRange.end]?.date}`;
 }
 function setDateRange(r){dateRange=clampDateRange(r,fullMerged.length);
- hoverDay=null;pinnedDay['trip-chart']=null;pinnedPanel=null;renderTrip();}
+ hoverDay=null;pinnedDay['trip-chart']=null;pinnedPanel=null;clearDayForm();renderTrip();}
 {
  let drag=null;
  const idxAt=x=>{const r=$('#range-track').getBoundingClientRect();
@@ -187,7 +211,7 @@ function setSliderDay(idx, { pin = false } = {}) {
   if (!lastMerged.length) return;
   const i = Math.min(lastMerged.length - 1, Math.max(0, idx));
   hoverDay = i;
-  if (pin) { pinnedDay['trip-chart'] = i;  }
+  if (pin) { pinnedDay['trip-chart'] = i; fillDayForm(i); }
   drawPanels(); renderTrip();
 }
 {
@@ -294,7 +318,7 @@ function hideTooltipsExcept(keep) {
     if (t !== keep) { t.hidden = true; t.classList.remove('pinned'); } });
 }
 function unpin() {
-  pinnedDay['trip-chart'] = null; pinnedPanel = null;
+  pinnedDay['trip-chart'] = null; pinnedPanel = null; clearDayForm();
   hideTooltipsExcept(null); drawPanels(); renderTrip();
 }
 function attachMergedPanel(canvasId, tooltipId, panel, geomKey) {
@@ -321,7 +345,7 @@ function attachMergedPanel(canvasId, tooltipId, panel, geomKey) {
   canvas.addEventListener('pointerdown', ev => {
     const idx = dayAt(ev); if (idx == null) return;
     if (pinnedDay['trip-chart'] === idx && pinnedPanel === panel) { unpin(); return; }
-    pinnedDay['trip-chart'] = idx; pinnedPanel = panel; hoverDay = idx;
+    pinnedDay['trip-chart'] = idx; pinnedPanel = panel; hoverDay = idx; fillDayForm(idx);
     drawPanels(); renderTrip();
     hideTooltipsExcept(tooltip);
     showPanelTooltip(tooltip, canvas, panel, idx, ev.clientX, ev.clientY);
@@ -333,7 +357,7 @@ function attachMergedPanel(canvasId, tooltipId, panel, geomKey) {
     const cur = hoverDay ?? pinnedDay['trip-chart'] ?? lastMerged.length - 1;
     if (ev.key === 'Enter') {
       if (pinnedDay['trip-chart'] === cur && pinnedPanel === panel) { unpin(); return; }
-      pinnedDay['trip-chart'] = cur; pinnedPanel = panel;
+      pinnedDay['trip-chart'] = cur; pinnedPanel = panel; fillDayForm(cur);
     } else hoverDay = Math.min(lastMerged.length - 1,
       Math.max(0, cur + (ev.key === 'ArrowLeft' ? -1 : 1)));
     drawPanels(); renderTrip();
@@ -807,6 +831,14 @@ $('#day-form').addEventListener('submit', async ev => {
     { sleepFt: altitudeInputToFt(f.sleepAlt, units),
       maxFt: altitudeInputToFt(f.maxAlt, units),
       source: f.source || 'manual-edit' }));
+  // Graph fields: only groups changed since pin-fill (or typed fresh)
+  // apply, as manual overrides of synced/seeded values.
+  const graph = applyDayEditGraph({ date: f.date, values: f,
+    snapshot: dayFormSnapshot, entries, checkins, tripId: currentTripId });
+  for (const e of graph.entriesToPut) await store.entries.put(e);
+  for (const id of graph.entriesToRemove) await store.entries.remove(id);
+  for (const c of graph.checkinsToPut) await store.checkins.put(c);
+  dayFormSnapshot = Object.fromEntries(GRAPH_FIELDS.map(k => [k, f[k] ?? '']));
   await refresh();
 });
 $('#activity-import').addEventListener('change', async ev => {

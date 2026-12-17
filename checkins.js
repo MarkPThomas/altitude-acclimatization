@@ -121,6 +121,7 @@ export function normalizeCheckin(raw = {}) {
     garminSleepScore: num(raw.garminSleepScore ?? raw.sleepScore),
     garminSpo2Avg: num(raw.garminSpo2Avg ?? raw.spo2Avg ?? raw.averageSpo2),
     garminSource: String(raw.garminSource ?? (raw.garminRecoveryHours!=null||raw.garminBodyBattery!=null?'manual':'')),
+    watchManual: raw.watchManual === true || raw.watchManual === 'true',
     tripId: raw.tripId || null, note: raw.note || '',
     createdAt: raw.createdAt || now, updatedAt: raw.updatedAt || now };
 }

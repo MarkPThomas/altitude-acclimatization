@@ -68,6 +68,8 @@ export function seedGarminToApply(existing = []) {
   for (const seed of SEED_GARMIN_CHECKINS) {
     const cur = mornings.get(seed.date);
     if (!cur) { out.push(seed); continue; }
+    // Manual correction wins outright — never revert/refill it (Mark Dec 17).
+    if (cur.watchManual) continue;
     if (cur.id === seed.id) {
       if (FIELDS.some(f => cur[f] !== seed[f]) || cur.garminSource !== 'garmin-api')
         out.push({ ...cur, ...Object.fromEntries(FIELDS.map(f => [f, seed[f]])),

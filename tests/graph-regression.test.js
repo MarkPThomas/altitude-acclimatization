@@ -54,7 +54,7 @@ const drawAll = (opts = {}) => {
 };
 
 test('regression: SW version + shell includes every panel module', () => {
-  assert.match(sw, /altitude-app-v45/);
+  assert.match(sw, /altitude-app-v46/);
   for (const f of ['chart.js', 'app.js', 'seed-actuals.js', 'seed-garmin.js', 'connect.js'])
     assert.ok(sw.includes(f), f);
 });
