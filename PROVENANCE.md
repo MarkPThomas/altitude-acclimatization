@@ -104,7 +104,8 @@ as if planned and current were one record.
   camps (Denali West Buttress 7,200 / 9,500 / 11,000 / 14,200 / 17,200 ft,
   Africa camp progression), `manual` = typed by the user, `planned` =
   planned itinerary.
-- Tooltip and day table show each place on its own Sleep/Highpoint line;
-  inferred places are tagged "(assumed)", validated/manual places stand
-  untagged. Editing a label in Edit Day / Trip Builder re-sources it to
+- Tooltip and day table show each place on its own Sleep/Highpoint line
+  with no provenance tag — "(assumed)" everywhere is noise Mark would
+  have to strip; a wrong label he corrects beats tagging (Mark, Dec 17).
+  Provenance stays in the data only. Editing a label in Edit Day / Trip Builder re-sources it to
   `manual`. Seed label backfill never overwrites a label already present.

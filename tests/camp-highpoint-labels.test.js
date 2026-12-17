@@ -22,7 +22,7 @@ test('camp and high-point labels are separate fields; legacy label = camp', () =
   assert.equal(days[0].campLabel, 'Camp'); assert.equal(days[0].highpointLabel, 'Peak');
 });
 
-test('merged day + tooltip carry both labels; inferred tagged assumed', () => {
+test('merged day + tooltip carry both labels; no (assumed) tag anywhere', () => {
   mergePlannedActual.today = () => '2026-12-17';
   const merged = mergePlannedActual([normalizeDay({ date: '2026-12-12',
     kind: 'planned', sleepFt: 10152, maxFt: 11318, campLabel: 'Leadville',
@@ -32,7 +32,11 @@ test('merged day + tooltip carry both labels; inferred tagged assumed', () => {
   assert.equal(merged[0].highpointLabel, 'Fremont Pass');
   const detail = buildDayDetail(merged[0], { solidLines: true });
   assert.match(detail.lines[0], /Sleep: 10,152 ft — Leadville$/);
-  assert.match(detail.lines[1], /Highpoint: 11,318 ft — Fremont Pass \(assumed\)$/);
+  assert.match(detail.lines[1], /Highpoint: 11,318 ft — Fremont Pass$/);
+  assert.ok(!detail.lines.join(' ').includes('(assumed)'));
+  // Provenance internal only: neither tooltip nor day table tags labels.
+  const chart = fs.readFileSync(new URL('../chart.js', import.meta.url), 'utf8');
+  assert.ok(!chart.includes("' (assumed)'") && !app.includes("' (assumed)'"));
   assert.ok(!detail.title.includes('Leadville')); // places live on their lines
   const nodes = dayNodes(merged);
   assert.equal(nodes.find(n => n.series === 'sleep').label, 'Leadville');
@@ -85,4 +89,4 @@ test('core load functions defined (init must not die at refresh)', () => {
   assert.match(app, /patch\.highpointLabel = sd\.highpointLabel/);
 });
 
-test('sw version bumped', () => assert.ok(sw.includes('altitude-app-v92')));
+test('sw version bumped', () => assert.ok(sw.includes('altitude-app-v93')));

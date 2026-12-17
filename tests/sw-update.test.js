@@ -10,7 +10,7 @@ const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 // screen — cache-first SW served the stale shell on refresh while the new
 // SW installed in the background; running page stayed old until 2nd reload.
 test('SW is network-first with cache fallback (no stale shell)', () => {
-  assert.match(sw, /altitude-app-v92/);
+  assert.match(sw, /altitude-app-v93/);
   const fetchBody = sw.slice(sw.indexOf("addEventListener('fetch'"));
   assert.ok(fetchBody.indexOf('fetch(e.request)') <
     fetchBody.indexOf('caches.match'), 'network before cache');

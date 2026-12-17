@@ -491,10 +491,9 @@ function dayTableHtml(merged) {
     + merged.map(r => {
       const linked = entriesForDate(entries, r.date);
       const feels = checkinsForDate(checkins, r.date);
-      const place = (label, src) => label
-        ? esc(label) + (src === 'inferred' ? ' (assumed)' : '') : '';
-      const camp = place(r.campLabel || r.label, r.campLabelSource);
-      const high = place(r.highpointLabel, r.highpointLabelSource);
+      // Label provenance stays internal — no provenance tag (Mark, Dec 17).
+      const camp = r.campLabel || r.label ? esc(r.campLabel || r.label) : '';
+      const high = r.highpointLabel ? esc(r.highpointLabel) : '';
       return `<tr><td><strong>${esc(r.date || ('day ' + ((r.dayIndex ?? r.index) + 1)))}</strong>`
         + `${camp ? '<br>● ' + camp : ''}${high ? '<br>▲ ' + high : ''}</td>`
         + `<td>${formatAltitudePairFt(r.plannedSleepFt, r.plannedMaxFt, units)}</td>`

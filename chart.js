@@ -402,10 +402,9 @@ export function buildDayDetail(day, ctx = {}) {
       ? tooltipSwatch(NODE_STYLE[series].shape, '#888', 'hollow')
       : tooltipSwatch(NODE_STYLE[series].shape, NODE_STYLE[series].color,
           uniform || kind === 'recorded' ? 'filled' : kind === 'assumed' ? 'half' : 'hollow');
-    // Camp and high-point labels are separate (Mark, Dec 17); an
-    // inferred place is tagged assumed, a spreadsheet/manual place
-    // stands untagged (validated).
-    const where = place ? ` — ${place}${placeSource === 'inferred' && (uniform || kind !== 'assumed') ? ' (assumed)' : ''}` : '';
+    // Camp and high-point labels are separate (Mark, Dec 17). Label
+    // provenance (placeSource) stays internal — never tagged in the UI.
+    const where = place ? ` — ${place}` : '';
     if (instanceFt == null) return { line: `${glyph} ${label}: –${where}`, swatch };
     // Altitude THEN source (Mark, Dec 17): "10,152 ft recorded".
     return { line: uniform ? `${glyph} ${label}: ${fmt(instanceFt)}${where}`
