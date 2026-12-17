@@ -29,7 +29,8 @@
     "ios": "expo start --ios",
     "start": "expo start",
     "test": "node --test tests/core.test.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "eas-build-pre-install": "node scripts/materialize-icons.js"
   },
   "version": "0.1.0"
 }
