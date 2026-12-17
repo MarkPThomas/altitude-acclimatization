@@ -75,6 +75,21 @@ test('form fields + pin fills / unpin empties wiring present', () => {
   assert.match(app, /function unpin\(\) \{[^}]*clearDayForm\(\)/);
   assert.match(app, /applyDayEditGraph\(\{ date: f\.date/);
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /altitude-app-v57/);
+  assert.match(sw, /altitude-app-v58/);
   assert.match(sw, /day-edit\.js/);
+});
+
+test('SpO2 edit rows identical fields/order/widths, vertically aligned', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const rows = [...html.matchAll(/<div class="spo2-edit-row">([\s\S]*?)<\/div><\/div>/g)]
+    .map(m => [...m[1].matchAll(/<label>([^<]+)<\/label><input([^>]+)>/g)]
+      .map(x => [x[1].replace(/morning|midday|evening/, 'CTX'),
+        x[2].replace(/(Morning|Midday|Evening)/, 'CTX')]));
+  assert.equal(rows.length, 3);
+  assert.deepEqual(rows[1], rows[0]);
+  assert.deepEqual(rows[2], rows[0]);
+  assert.deepEqual(rows[0].map(r => r[0]), ['SpO2 CTX %', 'HR CTX bpm', 'PI CTX %']);
+  const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+  assert.match(css, /\.spo2-edit-rows\{grid-column:1\/-1;/);
+  assert.match(css, /\.spo2-edit-row\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\);/);
 });
