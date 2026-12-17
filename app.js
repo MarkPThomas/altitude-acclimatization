@@ -348,42 +348,93 @@ function unpin() {
   pinnedDay['trip-chart'] = null; pinnedPanel = null; clearDayForm();
   hideTooltipsExcept(null); drawPanels(); renderTrip();
 }
+// Touch: tap pins, press-and-hold hovers (Mark, Dec 17). A quick tap
+// toggles the pin; holding ~350ms enters hover — drag scrubs the slice,
+// release ends it without pinning. Moving before the hold fires cancels
+// (scroll/swipe), and CSS touch-action:pan-y lets vertical page scroll
+// win (pointercancel ends hover), so no scroll conflict. Mouse/pen keep
+// hover-on-move + pin-on-pointerdown.
+const LONG_PRESS_MS = 350, TOUCH_SLOP_PX = 10;
+function attachChartPointer(canvas, { dayAt, hover, tapPin, hoverEnd }) {
+  let touch = null;
+  const endTouch = (ev, isUp) => {
+    if (!touch || ev.pointerId !== touch.id) return;
+    const t = touch; touch = null; clearTimeout(t.timer);
+    if (t.cancelled) return;
+    if (t.longPress) { hoverEnd(); return; }
+    if (isUp && Date.now() - t.at < LONG_PRESS_MS) {
+      const idx = dayAt(ev); if (idx != null) tapPin(idx, ev);
+    }
+  };
+  canvas.addEventListener('contextmenu', ev => ev.preventDefault());
+  canvas.addEventListener('pointerdown', ev => {
+    if (ev.pointerType !== 'touch') {
+      const idx = dayAt(ev); if (idx != null) tapPin(idx, ev);
+      return;
+    }
+    touch = { id: ev.pointerId, x: ev.clientX, y: ev.clientY,
+      at: Date.now(), longPress: false, cancelled: false, timer: null };
+    touch.timer = setTimeout(() => {
+      if (!touch || touch.cancelled) return;
+      touch.longPress = true;
+      const idx = dayAt(ev); if (idx != null) hover(idx, ev);
+    }, LONG_PRESS_MS);
+  });
+  canvas.addEventListener('pointermove', ev => {
+    if (ev.pointerType !== 'touch') {
+      const idx = dayAt(ev); if (idx != null) hover(idx, ev);
+      return;
+    }
+    if (!touch || ev.pointerId !== touch.id || touch.cancelled) return;
+    if (!touch.longPress) {
+      if (Math.hypot(ev.clientX - touch.x, ev.clientY - touch.y)
+          > TOUCH_SLOP_PX) { touch.cancelled = true; clearTimeout(touch.timer); }
+      return;
+    }
+    ev.preventDefault();
+    const idx = dayAt(ev); if (idx != null) hover(idx, ev);
+  });
+  canvas.addEventListener('pointerup', ev => endTouch(ev, true));
+  canvas.addEventListener('pointercancel', ev => endTouch(ev, false));
+  canvas.addEventListener('pointerleave', ev => {
+    if (ev.pointerType !== 'touch') hoverEnd();
+  });
+}
 function attachMergedPanel(canvasId, tooltipId, panel, geomKey) {
   const canvas = $(canvasId), tooltip = $(tooltipId);
   if (!canvas || !tooltip) return;
   const dayAt = ev => { const r = canvas.getBoundingClientRect();
     const g = canvas[geomKey]; if (!g) return null;
     return indexAtSliderX(ev.clientX - r.left, g.n, g.pad.l, g.iw); };
-  canvas.addEventListener('pointermove', ev => {
-    if (pinnedDay['trip-chart'] != null) return; // pinned: slice frozen
-    const idx = dayAt(ev); if (idx == null) return;
-    if (idx !== hoverDay) { hoverDay = idx; drawPanels(); renderTrip(); }
-    hideTooltipsExcept(tooltip);
-    showPanelTooltip(tooltip, canvas, panel, idx, ev.clientX, ev.clientY, geomKey);
-  });
-  canvas.addEventListener('pointerleave', () => {
-    if (pinnedDay['trip-chart'] != null) {
-      // Pinned slice + tooltip stay when mouse leaves all graphs.
-      hoverDay = pinnedDay['trip-chart']; drawPanels(); renderTrip();
-      if (pinnedPanel !== panel) return;
-    } else {
-      hoverDay = null; drawPanels(); renderTrip();
-    }
-    if (pinnedDay['trip-chart'] != null && pinnedPanel === panel) {
-      const g = canvas[geomKey], r = canvas.getBoundingClientRect();
-      showPanelTooltip(tooltip, canvas, panel, pinnedDay['trip-chart'],
-        r.left + daySliderX(pinnedDay['trip-chart'], g.n, g.pad.l, g.iw),
-        r.top + 60, geomKey);
-    } else tooltip.hidden = true;
-  });
-  canvas.addEventListener('pointerdown', ev => {
-    const idx = dayAt(ev); if (idx == null) return;
-    if (pinnedDay['trip-chart'] === idx && pinnedPanel === panel) { unpin(); return; }
-    pinnedDay['trip-chart'] = idx; pinnedPanel = panel; hoverDay = idx; fillDayForm(idx);
-    drawPanels(); renderTrip();
-    hideTooltipsExcept(tooltip);
-    showPanelTooltip(tooltip, canvas, panel, idx, ev.clientX, ev.clientY, geomKey);
-  });
+  attachChartPointer(canvas, { dayAt,
+    hover: (idx, ev) => {
+      if (pinnedDay['trip-chart'] != null) return; // pinned: slice frozen
+      if (idx !== hoverDay) { hoverDay = idx; drawPanels(); renderTrip(); }
+      hideTooltipsExcept(tooltip);
+      showPanelTooltip(tooltip, canvas, panel, idx, ev.clientX, ev.clientY, geomKey);
+    },
+    tapPin: (idx, ev) => {
+      if (pinnedDay['trip-chart'] === idx && pinnedPanel === panel) { unpin(); return; }
+      pinnedDay['trip-chart'] = idx; pinnedPanel = panel; hoverDay = idx; fillDayForm(idx);
+      drawPanels(); renderTrip();
+      hideTooltipsExcept(tooltip);
+      showPanelTooltip(tooltip, canvas, panel, idx, ev.clientX, ev.clientY, geomKey);
+    },
+    hoverEnd: () => {
+      if (pinnedDay['trip-chart'] != null) {
+        // Pinned slice + tooltip stay when mouse leaves all graphs.
+        hoverDay = pinnedDay['trip-chart']; drawPanels(); renderTrip();
+        if (pinnedPanel !== panel) return;
+      } else {
+        hoverDay = null; drawPanels(); renderTrip();
+      }
+      if (pinnedDay['trip-chart'] != null && pinnedPanel === panel) {
+        const g = canvas[geomKey], r = canvas.getBoundingClientRect();
+        showPanelTooltip(tooltip, canvas, panel, pinnedDay['trip-chart'],
+          r.left + daySliderX(pinnedDay['trip-chart'], g.n, g.pad.l, g.iw),
+          r.top + 60, geomKey);
+      } else tooltip.hidden = true;
+    } });
   tooltip.addEventListener('click', unpin);
   canvas.addEventListener('keydown', ev => {
     if (!lastMerged.length || !['ArrowLeft', 'ArrowRight', 'Enter'].includes(ev.key)) return;
@@ -434,22 +485,24 @@ function attachNodeQuery(canvas, tooltip) {
   // Hover slice must REDRAW like Current Trip (Mark, Dec 17): the old
   // handler only moved the tooltip, so no slice line/node highlight
   // ever followed the cursor in Trip Viewer.
-  canvas.addEventListener('pointermove', ev => {
-    if (pinnedDay[canvas.id] != null) return; // pinned: frozen
-    const idx = dayAt(ev); if (idx == null) return;
-    if (idx !== viewerHoverDay) { viewerHoverDay = idx; renderViewer(); }
-    showTip(idx, ev); });
-  canvas.addEventListener('pointerleave', () => {
-    if (pinnedDay[canvas.id] != null) return; // pinned slice+tip stay
-    viewerHoverDay = null; tooltip.hidden = true; renderViewer(); });
-  canvas.addEventListener('pointerdown', ev => {
-    const idx = dayAt(ev); if (idx == null) return;
-    if (pinnedDay[canvas.id] === idx) {
-      pinnedDay[canvas.id] = null; viewerHoverDay = idx;
-      renderViewer(); showTip(idx, ev); return; }
-    pinnedDay[canvas.id] = idx; viewerHoverDay = idx;
-    renderViewer(); showTip(idx, ev);
-  });
+  attachChartPointer(canvas, { dayAt,
+    hover: (idx, ev) => {
+      if (pinnedDay[canvas.id] != null) return; // pinned: frozen
+      if (idx !== viewerHoverDay) { viewerHoverDay = idx; renderViewer(); }
+      showTip(idx, ev);
+    },
+    tapPin: (idx, ev) => {
+      if (pinnedDay[canvas.id] === idx) {
+        pinnedDay[canvas.id] = null; viewerHoverDay = idx;
+        renderViewer(); showTip(idx, ev); return;
+      }
+      pinnedDay[canvas.id] = idx; viewerHoverDay = idx;
+      renderViewer(); showTip(idx, ev);
+    },
+    hoverEnd: () => {
+      if (pinnedDay[canvas.id] != null) return; // pinned slice+tip stay
+      viewerHoverDay = null; tooltip.hidden = true; renderViewer();
+    } });
   tooltip.addEventListener('click', () => {
     if (pinnedDay[canvas.id] == null) return;
     viewerHoverDay = pinnedDay[canvas.id];

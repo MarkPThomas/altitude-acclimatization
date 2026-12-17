@@ -47,7 +47,7 @@ li{margin:8px 0}.legend span{margin-right:14px;font-size:.9rem}
 #units-toggle{min-height:48px;font-weight:700;white-space:nowrap;margin:0}
 
 .chart-wrap{position:relative}
-.chart-wrap canvas{cursor:crosshair}
+.chart-wrap canvas{cursor:crosshair;touch-action:pan-y;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 .chart-wrap canvas:focus{outline:3px solid var(--acc);outline-offset:2px}
 /* Translucent so the graph/slice shows through the large box instead
    of being hidden behind it (Mark, Dec 17); text stays readable via
@@ -187,3 +187,14 @@ button.is-disabled{opacity:.55;cursor:not-allowed}
 .section-fold>summary::-webkit-details-marker{display:none}
 .section-fold>summary::before{content:'\25B6';display:inline-block;font-size:.72em;transition:transform .15s ease}
 .section-fold[open]>summary::before{transform:rotate(90deg)}
+@media(max-width:640px){header,main{padding:12px 8px}.card{padding:10px}}
+
+/* Legends on small screens (Mark Dec 17): one entry per line; an entry may
+   wrap only within itself, never share a line with the next entry. Panel
+   legends already stack via .legend-grid; this stacks the viewer points row
+   and feeling categories too, and lets long entry text wrap in place. */
+@media(max-width:640px){
+ .viewer-legend-row{flex-direction:column;align-items:flex-start;flex-wrap:nowrap}
+ #feeling-categories{grid-template-columns:minmax(0,1fr)}
+ .panel-legend label,.viewer-legend label,#feeling-categories label{max-width:100%;min-width:0}
+ .panel-legend label>span,.viewer-legend label>span{min-width:0;overflow-wrap:break-word}}
