@@ -409,16 +409,20 @@ function unpin() {
   pinnedDay['trip-chart'] = null; pinnedPanel = null; clearDayForm();
   hideTooltipsExcept(null); drawPanels(); renderTrip();
 }
-// Touch: tap pins, press-and-hold hovers (Mark, Dec 17). A quick tap
-// toggles the pin; holding ~350ms enters hover — drag scrubs the slice,
-// release ends it without pinning. Moving before the hold fires cancels
-// (scroll/swipe), and CSS touch-action:pan-y lets vertical page scroll
-// win (pointercancel ends hover), so no scroll conflict.
+// Touch: tap pins; drag scrubs (Mark, Dec 17). A quick tap toggles
+// the pin. A horizontal drag scrubs immediately — cancelling every
+// pre-hold move made touch-drag do nothing at all (tap pinned, drag
+// dead). A vertical-dominant move still cancels so page scroll wins
+// (CSS touch-action:pan-y; pointercancel ends hover), and holding
+// ~350ms without moving also enters hover. Release after a scrub
+// ends it without pinning.
 // Mouse/pen: move hovers, click (down+up without dragging) pins, and
 // click-drag scrubs (Mark, Dec 17 — pinning on pointerdown froze the
 // slice, so a drag did nothing). A drag scrubs the hover slice, or
 // moves the pinned slice if one is pinned; releasing a drag never
-// toggles the pin.
+// toggles the pin. While a press/touch is active, move/up are also
+// heard on window (deduped per event) so an overlay or a failed
+// pointer capture can never strand the drag.
 const LONG_PRESS_MS = 350, TOUCH_SLOP_PX = 10, MOUSE_SLOP_PX = 4;
 function attachChartPointer(canvas, { dayAt, hover, tapPin, hoverEnd }) {
   let touch = null, press = null;
@@ -426,52 +430,11 @@ function attachChartPointer(canvas, { dayAt, hover, tapPin, hoverEnd }) {
     if (!touch || ev.pointerId !== touch.id) return;
     const t = touch; touch = null; clearTimeout(t.timer);
     if (t.cancelled) return;
-    if (t.longPress) { hoverEnd(); return; }
+    if (t.scrubbing) { hoverEnd(); return; }
     if (isUp && Date.now() - t.at < LONG_PRESS_MS) {
       const idx = dayAt(ev); if (idx != null) tapPin(idx, ev);
     }
   };
-  canvas.addEventListener('contextmenu', ev => ev.preventDefault());
-  canvas.addEventListener('pointerdown', ev => {
-    if (ev.pointerType !== 'touch') {
-      if (ev.button !== 0) return; // primary button / pen contact only
-      press = { id: ev.pointerId, x: ev.clientX, y: ev.clientY,
-        dragging: false };
-      // Capture so the scrub keeps tracking outside the canvas edge.
-      try { canvas.setPointerCapture(ev.pointerId); } catch { /* noop */ }
-      return;
-    }
-    touch = { id: ev.pointerId, x: ev.clientX, y: ev.clientY,
-      at: Date.now(), longPress: false, cancelled: false, timer: null };
-    touch.timer = setTimeout(() => {
-      if (!touch || touch.cancelled) return;
-      touch.longPress = true;
-      const idx = dayAt(ev); if (idx != null) hover(idx, ev, true);
-    }, LONG_PRESS_MS);
-  });
-  canvas.addEventListener('pointermove', ev => {
-    if (ev.pointerType !== 'touch') {
-      if (press && ev.pointerId === press.id) {
-        if (!press.dragging && Math.hypot(ev.clientX - press.x,
-            ev.clientY - press.y) > MOUSE_SLOP_PX) press.dragging = true;
-        if (press.dragging) {
-          ev.preventDefault(); // no text selection while scrubbing
-          const idx = dayAt(ev); if (idx != null) hover(idx, ev, true);
-          return;
-        }
-      }
-      const idx = dayAt(ev); if (idx != null) hover(idx, ev);
-      return;
-    }
-    if (!touch || ev.pointerId !== touch.id || touch.cancelled) return;
-    if (!touch.longPress) {
-      if (Math.hypot(ev.clientX - touch.x, ev.clientY - touch.y)
-          > TOUCH_SLOP_PX) { touch.cancelled = true; clearTimeout(touch.timer); }
-      return;
-    }
-    ev.preventDefault();
-    const idx = dayAt(ev); if (idx != null) hover(idx, ev, true);
-  });
   const endPress = (ev, isUp) => {
     if (!press || ev.pointerId !== press.id) return;
     const wasDragging = press.dragging; press = null;
@@ -486,14 +449,80 @@ function attachChartPointer(canvas, { dayAt, hover, tapPin, hoverEnd }) {
     if (ev.clientX < r.left || ev.clientX > r.right
         || ev.clientY < r.top || ev.clientY > r.bottom) hoverEnd();
   };
-  canvas.addEventListener('pointerup', ev => {
+  const onMove = ev => {
+    if (ev.pointerType !== 'touch') {
+      // Button held over the canvas but the press was never recorded
+      // (pointerdown landed on an overlay): adopt it as a drag.
+      if (!press && ev.target === canvas && (ev.buttons & 1)) {
+        press = { id: ev.pointerId, x: ev.clientX, y: ev.clientY,
+          dragging: true };
+      }
+      if (press && ev.pointerId === press.id) {
+        if (!press.dragging && Math.hypot(ev.clientX - press.x,
+            ev.clientY - press.y) > MOUSE_SLOP_PX) press.dragging = true;
+        if (press.dragging) {
+          ev.preventDefault(); // no text selection while scrubbing
+          const idx = dayAt(ev); if (idx != null) hover(idx, ev, true);
+          return;
+        }
+      }
+      if (ev.target !== canvas) return; // plain hover is canvas-only
+      const idx = dayAt(ev); if (idx != null) hover(idx, ev);
+      return;
+    }
+    if (!touch || ev.pointerId !== touch.id || touch.cancelled) return;
+    if (!touch.scrubbing) {
+      const dx = ev.clientX - touch.x, dy = ev.clientY - touch.y;
+      if (Math.hypot(dx, dy) <= TOUCH_SLOP_PX) return;
+      clearTimeout(touch.timer);
+      // Horizontal-dominant = scrub the slice; vertical = page scroll.
+      if (Math.abs(dx) < Math.abs(dy)) { touch.cancelled = true; return; }
+      touch.scrubbing = true;
+      try { canvas.setPointerCapture(ev.pointerId); } catch { /* noop */ }
+    }
+    ev.preventDefault();
+    const idx = dayAt(ev); if (idx != null) hover(idx, ev, true);
+  };
+  const onUp = ev => {
     if (ev.pointerType === 'touch') endTouch(ev, true);
     else endPress(ev, true);
-  });
-  canvas.addEventListener('pointercancel', ev => {
+  };
+  const onCancel = ev => {
     if (ev.pointerType === 'touch') endTouch(ev, false);
     else endPress(ev, false);
+  };
+  // Canvas hears it first and marks the event; window is the fallback
+  // for moves/releases that land on an overlay or outside the canvas.
+  const mark = fn => ev => { ev.__altChartHandled = true; fn(ev); };
+  const fallback = fn => ev => { if (!ev.__altChartHandled) fn(ev); };
+  canvas.addEventListener('contextmenu', ev => ev.preventDefault());
+  canvas.addEventListener('dragstart', ev => ev.preventDefault());
+  canvas.addEventListener('pointerdown', ev => {
+    if (ev.pointerType !== 'touch') {
+      if (ev.button !== 0) return; // primary button / pen contact only
+      ev.preventDefault(); // no native drag/selection hijack
+      press = { id: ev.pointerId, x: ev.clientX, y: ev.clientY,
+        dragging: false };
+      // Capture so the scrub keeps tracking outside the canvas edge.
+      try { canvas.setPointerCapture(ev.pointerId); } catch { /* noop */ }
+      return;
+    }
+    touch = { id: ev.pointerId, x: ev.clientX, y: ev.clientY,
+      at: Date.now(), scrubbing: false, cancelled: false, timer: null };
+    touch.timer = setTimeout(() => {
+      if (!touch || touch.cancelled || touch.scrubbing) return;
+      touch.scrubbing = true;
+      const idx = dayAt(ev); if (idx != null) hover(idx, ev, true);
+    }, LONG_PRESS_MS);
   });
+  canvas.addEventListener('pointermove', mark(onMove));
+  canvas.addEventListener('pointerup', mark(onUp));
+  canvas.addEventListener('pointercancel', mark(onCancel));
+  if (typeof window !== 'undefined') {
+    window.addEventListener('pointermove', fallback(onMove));
+    window.addEventListener('pointerup', fallback(onUp));
+    window.addEventListener('pointercancel', fallback(onCancel));
+  }
   canvas.addEventListener('pointerleave', ev => {
     if (ev.pointerType !== 'touch' && !press) hoverEnd();
   });

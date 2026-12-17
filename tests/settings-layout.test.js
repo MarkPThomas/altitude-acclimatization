@@ -34,4 +34,4 @@ test('Current Trip order: graphs then editable fields; check-in on Log; each fol
   assert.match(app, /querySelectorAll\('\.graph-section, #graphs-fold'\)/);
 });
 
-test('sw version bumped', () => assert.ok(sw.includes('altitude-app-v116')));
+test('sw version bumped', () => assert.ok(sw.includes('altitude-app-v117')));
