@@ -39,6 +39,7 @@ let layers = normalizeLayers(JSON.parse(localStorage.getItem('altitude-layers') 
 // can't be stranded off by an old saved pref. Likewise no Feeling
 // checkbox (redundant with the mode radios): panel always on.
 layers = { ...layers, planned: true, symptoms: true };
+if (!localStorage.getItem('altitude-panels-default-on')) { layers={...layers,spo2:true,watch:true}; localStorage.setItem('altitude-panels-default-on','1'); }
 // AA visible by default (Mark, Dec 15): one-time flip for saved prefs
 // that had it off under the old default; toggle still respected after.
 if (!localStorage.getItem('altitude-aa-default-on')) {
@@ -141,13 +142,13 @@ function drawPanels() {
     today: localDateStr() };
   const feelingVisible = layers.symptoms && lastMerged.length;
   const oWrap = $('#spo2-subplot');
-  oWrap.hidden = !(layers.spo2 || layers.watch) || !lastMerged.length;
+  oWrap.hidden = !lastMerged.length;
   if (!oWrap.hidden)
     drawSpo2Chart($('#spo2-chart'), lastMerged, entries,
       { checkins, showSpo2: layers.spo2, showWatch: layers.watch,
         showDateAxis: true, showTodayLabel: false, ...common });
   const sWrap = $('#strain-subplot');
-  sWrap.hidden = !layers.watch || !lastMerged.length;
+  sWrap.hidden = !lastMerged.length;
   if (!sWrap.hidden)
     drawStrainChart($('#strain-chart'), lastMerged, entries,
       { checkins, showDateAxis: true, showTodayLabel: !feelingVisible, ...common });
