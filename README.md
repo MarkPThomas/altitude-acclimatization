@@ -47,9 +47,8 @@ bundle v3/v2, legacy entries array, or either CSV.
 ## Feeling check-ins
 Morning/midday/evening, big 1–5 tap targets, **1 = none/best → 5 = worst** on
 every row: headache, nausea/appetite, dizziness, fatigue, breathlessness at
-rest, cough, mood/overall, plus sleep quality (morning only) and exertion
-(evening only). Composite = mean of answered rows except exertion (load, not
-symptom). Prompt times configurable (default 07:30/13:00/21:00); a banner in
+rest, cough, mood/overall, plus sleep quality (morning only).
+Composite = mean of answered rows. Prompt times configurable (default 07:30/13:00/21:00); a banner in
 the app flags due/missed check-ins today. Notification reality: an offline PWA
 cannot reliably wake at a set time (no server push; periodic sync undependable)
 — notifications fire only while the app is open with permission; phone alarms

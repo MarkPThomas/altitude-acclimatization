@@ -774,7 +774,7 @@ $('#day-form').addEventListener('submit', async ev => {
   const existing = days.find(d => d.tripId === currentTripId && d.kind === kind && d.date === f.date);
   const base = existing || normalizeDay({ id: newId(), tripId: currentTripId, kind, date: f.date });
   await store.days.put(editDayAltitudes(
-    { ...base, label: f.label || base.label, exertion: Number(f.exertion) || 1,
+    { ...base, label: f.label || base.label,
       hours: Number(f.hours) || 8, notes: f.notes || base.notes },
     { sleepFt: altitudeInputToFt(f.sleepAlt, units),
       maxFt: altitudeInputToFt(f.maxAlt, units),

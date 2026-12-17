@@ -6,10 +6,9 @@
  *   hIgnore_ft: number, lambda: number, g_ft: number, t0_ft: number,
  *   rMax_ftPerDay: number, k_ft: number, alpha1: number, omega1: number,
  *   tauBands: number[][], correctedDecay: boolean}} ModelParams
- * @typedef {{sleepFt: number, maxFt?: number, exertion?: number,
- *   hours?: number}} ModelDay
+ * @typedef {{sleepFt: number, maxFt?: number,  *   hours?: number}} ModelDay
  * @typedef {{day: number, sleepFt: number, daysAtCurrent: number,
- *   maxFt: number, exertion: number, hours: number, durationFactor: number,
+ *   maxFt: number, hours: number, durationFactor: number,
  *   deltaH_ft: number, saFt: number, caFt: number, dAA_ft: number,
  *   dAASleep_ft: number, dAAClimb_ft: number, adSleep_ft: number,
  *   adClimb_ft: number, aaEffectiveFt: number, effectiveDecayFt: number,
@@ -72,7 +71,7 @@ export function simulate(days, params = {}) {
   const out = []; let prev = null, daysAtCurrent = 0, prevSleep = null;
   days.forEach((d, i) => {
     const A = Number(d.sleepFt), C = Number(d.maxFt ?? d.sleepFt);
-    const X = Number(d.exertion ?? 1), t = Number(d.hours ?? 8);
+    const t = Number(d.hours ?? 8); // exertion X removed Dec 17: not tracked, factor = 1
     daysAtCurrent = (prevSleep !== null && A === prevSleep) ? daysAtCurrent + 1 : 1; // B
     prevSleep = A;
     const { tau1, tau2 } = tauAt(A, p);                        // Y, Z
@@ -87,12 +86,12 @@ export function simulate(days, params = {}) {
     const adClimb = Math.max(0, C - R);                        // P
     const D = Math.min(1, t / 8);                              // F duration factor
     const dSleep = adSleep <= 0 ? 0 : p.rMax_ftPerDay * (adSleep / (adSleep + p.k_ft)); // M
-    const dClimb = p.cClimb_ft * (adClimb / (adClimb + p.kClimb_ft)) * X * D;            // N
+    const dClimb = p.cClimb_ft * (adClimb / (adClimb + p.kClimb_ft)) * D;            // N
     const dAA = dSleep + dClimb;                               // L
     const S = T + p.alpha1 * dAA;                              // acute
     const U = V + (1 - p.alpha1) * dAA;                        // retained
     const Q = !prev ? A : U + p.lambda * (S - U);              // AA_effective
-    const row = { day: i + 1, sleepFt: A, daysAtCurrent, maxFt: C, exertion: X, hours: t,
+    const row = { day: i + 1, sleepFt: A, daysAtCurrent, maxFt: C, hours: t,
       durationFactor: D, deltaH_ft: Math.max(0, C - A - p.hIgnore_ft),
       saFt: sleepingAllowance(Q, p), caFt: climbAllowance(Q, p),
       dAA_ft: dAA, dAASleep_ft: dSleep, dAAClimb_ft: dClimb,

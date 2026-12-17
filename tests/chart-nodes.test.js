@@ -29,9 +29,9 @@ test('nodes: recorded filled, past-unlogged assumed, future planned hollow', () 
   assert.equal(by('2026-12-13', 'sleep').kind, 'recorded');
   assert.equal(by('2026-12-13', 'highpoint').kind, 'recorded');
   assert.equal(by('2026-12-13', 'highpoint').valueFt, 10400);
-  // Differing plan on a recorded day = smaller hollow planned node.
-  assert.equal(by('2026-12-13', 'highpoint', false).kind, 'planned');
-  assert.equal(by('2026-12-13', 'highpoint', false).valueFt, 14000);
+  // Duplicated instance (Dec 17): NO old planned node beside a recorded day.
+  assert.equal(by('2026-12-13', 'highpoint', false), undefined);
+  assert.equal(nodes.filter(n => n.date === '2026-12-13').length, 2);
   // Past day, no actual: plan stands in, half/assumed.
   assert.equal(by('2026-12-14', 'sleep').kind, 'assumed');
   // Future day: planned hollow.
@@ -43,8 +43,10 @@ test('nodes: recorded filled, past-unlogged assumed, future planned hollow', () 
   // Layer gating: sleep off -> no sleep nodes; planned off -> no hollow.
   assert.ok(dayNodes(merged, { today: TODAY, layers: { sleep: false } })
     .every(n => n.series !== 'sleep'));
+  // Future instance days are planned-valued hollow nodes, gated by their
+  // own sleep/highpoint layer, not a planned-overlay layer.
   assert.ok(dayNodes(merged, { today: TODAY, layers: { planned: false } })
-    .every(n => n.kind !== 'planned'));
+    .some(n => n.kind === 'planned'));
   // Shapes distinct; derived curves are not node series.
   assert.notEqual(NODE_STYLE.sleep.shape, NODE_STYLE.highpoint.shape);
   assert.deepEqual(DERIVED_SERIES, ['sa', 'ca', 'aa']);
@@ -71,7 +73,7 @@ test('day detail: sleep+highpoint, planned vs recorded, SpO2/feeling/source', ()
   assert.match(detail.title, /2026-12-13.*recorded/);
   const text = detail.lines.join('\n');
   assert.match(text, /Sleep: recorded 10,152 ft/);
-  assert.match(text, /Highpoint: recorded 10,400 ft · planned 14,000 ft/);
+  assert.match(text, /Highpoint: recorded 10,400 ft/); assert.doesNotMatch(text, /planned 14,000|Original planned/);
   assert.match(text, /SA can sleep at 12,888 ft · CA can climb to 16,888 ft/);
   assert.match(text, /Source: phone/);
   assert.match(text, /Note: Turquoise Lake/);

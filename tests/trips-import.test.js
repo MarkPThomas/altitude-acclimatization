@@ -39,7 +39,10 @@ test('planned/actual merge: actual wins, planned preserved, extra actual day app
   assert.equal(m.length, 3);
   assert.equal(m[0].hasActual, false); assert.equal(m[0].maxFt, 9184);
   assert.equal(m[1].plannedMaxFt, 12900); assert.equal(m[1].actualMaxFt, 11500);
-  assert.equal(m[1].maxFt, 11500); assert.equal(m[1].source, 'garmin');
+  // Future-dated actual does not overwrite the duplicated instance yet;
+  // original plan preserved untouched either way.
+  assert.equal(m[1].instanceMaxFt, 12900); assert.equal(m[1].maxFt, 12900);
+  assert.equal(planned[1].maxFt, 12900); assert.equal(m[1].source, 'garmin');
   assert.equal(m[2].plannedSleepFt, null); assert.equal(m[2].sleepFt, 9184);
   const rows = modelForDays(m); assert.equal(rows.length, 3);
   assert.ok(rows[2].aaEffectiveFt > rows[0].aaEffectiveFt);

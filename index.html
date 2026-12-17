@@ -45,9 +45,8 @@ row. Under 30 seconds; partial saves count.</p>
 <span class="mut" id="checkin-progress"></span>
 <p class="mut" id="checkin-status"></p>
 <details><summary>What the numbers mean</summary><div id="checkin-scales" class="mut"></div>
-<p class="mut">Composite = mean of answered rows except exertion (a load, not a
-symptom): 1.0 feeling fine → 5.0 worst on everything. Sleep quality is
-morning-only; exertion evening-only.</p></details>
+<p class="mut">Composite = mean of answered rows: 1.0 feeling fine → 5.0
+worst on everything. Sleep quality is morning-only.</p></details>
 <h3>Prompt times</h3>
 <div class="grid">
 <div><label>Morning</label><input type="time" id="prompt-morning"></div>
@@ -116,7 +115,6 @@ same times.</p>
 <div><label>Day max <span class="alt-unit">ft</span></label><input type="number" step="1" name="maxAlt" data-altitude-input></div>
 <div><label>Kind</label><select name="kind"><option value="actual">actual (correct past)</option><option value="planned">planned (adjust future)</option></select></div>
 <div><label>Source</label><select name="source"><option>manual</option><option>garmin</option><option>phone</option></select></div>
-<div><label>Exertion X</label><input type="number" step="0.25" name="exertion" value="1"></div>
 <div><label>Hours at altitude t</label><input type="number" step="0.5" name="hours" value="8"></div>
 </div><label>Notes</label><input name="notes" placeholder="weather, symptoms, turnaround…">
 <button type="submit">Save day altitudes (on-device)</button></form>

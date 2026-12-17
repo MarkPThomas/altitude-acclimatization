@@ -3,7 +3,7 @@
  * @typedef {Record<string, any> & {id: string, tripId: string|null,
  *   kind: string, date: string|null, dayIndex: number|null, label: string,
  *   activity: string, sleepFt: number|null, maxFt: number|null,
- *   exertion: number, hours: number, source: string, notes: string,
+ *   hours: number, source: string, notes: string,
  *   activityId: string|null, entryIds: string[]}} TripDay
  * @typedef {Record<string, any> & {id: string, name: string, kind: string,
  *   startDate: string|null, endDate: string|null, source: string,
@@ -12,7 +12,8 @@
  *   label: string, planned: TripDay|null, actual: TripDay|null, index: number,
  *   plannedSleepFt: number|null, plannedMaxFt: number|null,
  *   actualSleepFt: number|null, actualMaxFt: number|null,
- *   sleepFt: number|null, maxFt: number|null, exertion: number, hours: number,
+ *   instanceSleepFt: number|null, instanceMaxFt: number|null,
+ *   sleepFt: number|null, maxFt: number|null, hours: number,
  *   source: string|null, hasActual: boolean}} MergedDay
  * @typedef {import('./importers.js').ActivitySummary} ActivitySummary
  * @typedef {import('./store.js').Spo2Entry} Spo2Entry
@@ -24,7 +25,7 @@
 // Trips: prior profiles (viewable), current planned trip, and actual-as-it-plays-out
 // per-day log. Pure functions; storage lives in store.js, UI in app.js.
 // Day record: {id, tripId, kind:'planned'|'actual'|'prior', date:'YYYY-MM-DD'|null,
-//   dayIndex?, label, activity?, sleepFt, maxFt, exertion?, hours?,
+//   dayIndex?, label, activity?, sleepFt, maxFt, hours?,
 //   source:'manual'|'garmin'|'phone'|string, notes, activityId?, entryIds?[]}
 import { simulate } from './model.js';
 import { newId } from './store.js';
@@ -32,11 +33,12 @@ import { newId } from './store.js';
 const num = v => (v === '' || v == null || Number.isNaN(Number(v)) ? null : Number(v));
 /** @param {Record<string, any>} raw @returns {TripDay} */
 export function normalizeDay(raw) {
-  return { ...raw, id: raw.id || newId(), tripId: raw.tripId || null,
+  const { exertion: _droppedExertion, ...rest } = raw; // removed Dec 17
+  return { ...rest, id: raw.id || newId(), tripId: raw.tripId || null,
     kind: raw.kind || 'actual', date: raw.date || null,
     dayIndex: num(raw.dayIndex), label: raw.label || '', activity: raw.activity || '',
     sleepFt: num(raw.sleepFt), maxFt: num(raw.maxFt),
-    exertion: num(raw.exertion) ?? 1, hours: num(raw.hours) ?? 8,
+    hours: num(raw.hours) ?? 8,
     source: raw.source || 'manual', notes: raw.notes || '',
     activityId: raw.activityId || null, entryIds: raw.entryIds || [] };
 }
@@ -76,16 +78,32 @@ export function mergePlannedActual(planned = [], actual = []) {
     (a.dayIndex ?? 0) - (b.dayIndex ?? 0));
   return rows.map((r, i) => {
     const eff = r.actual || r.planned;
+    // Duplicated trip instance (Mark, Dec 17): the plan is copied when the
+    // trip starts and each day of the COPY is updated fieldwise with the
+    // actual as recorded; future days keep the copied planned values. The
+    // original planned days are never mutated. Instance = what the graph
+    // draws and the model runs on — no old-planned overlay. A future-dated
+    // actual does not overwrite the copy yet (it applies when its day comes).
+    const past = !r.date || r.date <= mergePlannedActual.today();
+    const instanceSleepFt = past ? (r.actual?.sleepFt ?? r.planned?.sleepFt ?? null)
+      : (r.planned?.sleepFt ?? r.actual?.sleepFt ?? null);
+    const instanceMaxFt = past ? (r.actual?.maxFt ?? r.planned?.maxFt ?? instanceSleepFt)
+      : (r.planned?.maxFt ?? r.actual?.maxFt ?? instanceSleepFt);
     return { ...r, index: i,
       plannedSleepFt: r.planned?.sleepFt ?? null, plannedMaxFt: r.planned?.maxFt ?? null,
       actualSleepFt: r.actual?.sleepFt ?? null, actualMaxFt: r.actual?.maxFt ?? null,
-      sleepFt: eff?.sleepFt ?? null, maxFt: eff?.maxFt ?? eff?.sleepFt ?? null,
-      exertion: eff?.exertion ?? 1, hours: eff?.hours ?? 8,
+      instanceSleepFt, instanceMaxFt,
+      sleepFt: instanceSleepFt, maxFt: instanceMaxFt,
+      hours: eff?.hours ?? 8,
       source: r.actual?.source || (r.planned ? 'planned' : null),
       maxSource: r.actual?.maxSource || null,
       hasActual: !!r.actual };
   });
 }
+/** Local today YYYY-MM-DD; mergePlannedActual.today is overridable in tests. */
+mergePlannedActual.today = () => { const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+    + `-${String(d.getDate()).padStart(2, '0')}`; };
 /** Model rows for a merged/planned/prior day list. Days without sleepFt are skipped
  *  for the model but their index is preserved via `dayIndexOut` mapping. */
 /** @param {Array<TripDay|MergedDay>} days
@@ -95,7 +113,7 @@ export function mergePlannedActual(planned = [], actual = []) {
 export function modelForDays(days, params = {}) {
   const usable = days.filter(d => d.sleepFt != null);
   const rows = simulate(usable.map(d => ({ sleepFt: d.sleepFt,
-    maxFt: d.maxFt ?? d.sleepFt, exertion: d.exertion ?? 1, hours: d.hours ?? 8 })), params);
+    maxFt: d.maxFt ?? d.sleepFt, hours: d.hours ?? 8 })), params);
   return rows.map((r, i) => ({ ...r, date: usable[i].date || null,
     label: usable[i].label || '', sourceDay: usable[i] }));
 }
@@ -165,30 +183,34 @@ export function parseBundle(json) {
  *  plan; each day up to today, logged actual stats replace the planned
  *  stats (fieldwise — a Garmin actual max keeps planned sleep), future
  *  days stay planned, and ONE continuous simulation carries the state, so
- *  actuals warp the whole future SA/CA curve. `plannedModel` is the
- *  original plan-only curve, kept for faint comparison. Undated days
+ *  actuals warp the whole future SA/CA curve. `plannedModel` (original
+ *  plan-only) is retained in the return for reference/tests but is NOT
+ *  drawn — the graph shows only the duplicated, actual-updated instance
+ *  (Mark, Dec 17). Undated days
  *  (prior trips) count as past. */
 /** @param {MergedDay[]} merged @param {string} today YYYY-MM-DD
  *  @param {Partial<import('./model.js').ModelParams>} [params] */
 export function warpedTripModel(merged, today, params = {}) {
   const inputs = merged.map(d => {
     const past = !d.date || d.date <= today;
-    const sleepFt = past ? (d.actualSleepFt ?? d.plannedSleepFt)
-      : (d.plannedSleepFt ?? d.actualSleepFt);
-    const maxFt = past ? (d.actualMaxFt ?? d.plannedMaxFt ?? sleepFt)
-      : (d.plannedMaxFt ?? d.actualMaxFt ?? sleepFt);
+    // Duplicated instance values (actual-updated copy); fall back to the
+    // fieldwise merge for rows built without instance fields.
+    const sleepFt = d.instanceSleepFt ?? (past ? (d.actualSleepFt ?? d.plannedSleepFt)
+      : (d.plannedSleepFt ?? d.actualSleepFt));
+    const maxFt = d.instanceMaxFt ?? (past ? (d.actualMaxFt ?? d.plannedMaxFt ?? sleepFt)
+      : (d.plannedMaxFt ?? d.actualMaxFt ?? sleepFt));
     return { date: d.date, label: d.label, sleepFt, maxFt,
-      exertion: d.exertion ?? 1, hours: d.hours ?? 8,
+      hours: d.hours ?? 8,
       warped: past && d.hasActual };
   });
   const plannedInputs = merged.map(d => ({ date: d.date, label: d.label,
     sleepFt: d.plannedSleepFt ?? d.actualSleepFt,
     maxFt: d.plannedMaxFt ?? d.actualMaxFt ?? d.plannedSleepFt ?? d.actualSleepFt,
-    exertion: d.exertion ?? 1, hours: d.hours ?? 8 }));
+    hours: d.hours ?? 8 }));
   const run = list => {
     const usable = list.filter(d => d.sleepFt != null);
     const rows = simulate(usable.map(d => ({ sleepFt: d.sleepFt,
-      maxFt: d.maxFt ?? d.sleepFt, exertion: d.exertion, hours: d.hours })), params);
+      maxFt: d.maxFt ?? d.sleepFt, hours: d.hours })), params);
     return rows.map((r, i) => ({ ...r, date: usable[i].date || null,
       label: usable[i].label || '' }));
   };

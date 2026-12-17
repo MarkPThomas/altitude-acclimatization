@@ -23,9 +23,8 @@
 // storage in store.js, UI in app.js.
 //
 // Scale direction is CONSISTENT for every item: 1 = none / best, 5 = worst /
-// most. (Mood 1 = great, sleep 1 = slept great, exertion 1 = rest/easy.)
-// Composite symptom score = mean of answered items EXCEPT exertion (exertion is
-// a load/covariate, not a symptom), so 1.0 = feeling fine, 5.0 = worst on
+// most. (Mood 1 = great, sleep 1 = slept great.)
+// Composite symptom score = mean of answered items, so 1.0 = feeling fine, 5.0 = worst on
 // everything answered. Partial check-ins score over the items answered.
 //
 // Join keys for later cross-reference: `date` ('YYYY-MM-DD', local) + `context`
@@ -62,9 +61,6 @@ export const CHECKIN_ITEMS = [
     scale: ['none', 'occasional', 'frequent', 'persistent', 'constant'] },
   { key: 'mood', label: 'Mood/overall',
     scale: ['great', 'good', 'okay', 'low / rough', 'awful'] },
-  { key: 'exertion', label: 'Exertion today', contexts: ['evening'],
-    inComposite: false,
-    scale: ['rest / easy', 'light', 'moderate', 'hard', 'maximal / all-out'] },
 ];
 /** @type {(context: string|undefined) => CheckinItem[]} */
 export const itemsForContext = context =>
@@ -85,7 +81,7 @@ export function cleanAnswers(answers = {}, context) {
   }
   return out;
 }
-/** Composite over answered symptom items (exertion excluded). Null if none. */
+/** Composite over answered symptom items. Null if none. */
 /** @param {Record<string, any>} [answers] @param {string} [context]
  *  @returns {CheckinScore} */
 export function scoreCheckin(answers = {}, context) {

@@ -328,5 +328,27 @@
     "pi": 3.6,
     "hr": 101,
     "notes": "HR elevated, PI low - not resting anchor"
+  },
+  {
+    "location": "DEN",
+    "altitudeFt": 5431,
+    "altitudeM": 1655,
+    "sleepFt": null,
+    "maxFt": null,
+    "symptoms": "",
+    "sleepAmount": null,
+    "sleepScore": null,
+    "sleepQuality": null,
+    "timeToGoodSignal": null,
+    "source": "reported in chat",
+    "id": "seed-16",
+    "timestamp": "2026-12-17T04:11:00",
+    "datetimeLabel": "2026-12-17 04:11",
+    "context": "at DIA, pre-flight",
+    "contextCategory": "morning",
+    "spo2": 96,
+    "pi": 5.0,
+    "hr": 80,
+    "notes": "reported in chat"
   }
 ]

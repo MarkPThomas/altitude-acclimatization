@@ -8,23 +8,22 @@ import { parseCsv, createAppStore } from '../store.js';
 
 const all = (ctx, v) => Object.fromEntries(itemsForContext(ctx).map(i => [i.key, v]));
 
-test('context item sets: sleep morning-only, exertion evening-only, 1=best scales', () => {
+test('context item sets: sleep morning-only, no exertion, 1=best scales', () => {
   const keys = c => itemsForContext(c).map(i => i.key);
   assert.equal(keys('morning').length, 8);
   assert.equal(keys('midday').length, 7);
-  assert.equal(keys('evening').length, 8);
+  assert.equal(keys('evening').length, 7);
   assert.ok(keys('morning').includes('sleepQuality'));
   assert.ok(!keys('midday').includes('sleepQuality') && !keys('evening').includes('sleepQuality'));
-  assert.ok(keys('evening').includes('exertion'));
-  assert.ok(!keys('morning').includes('exertion') && !keys('midday').includes('exertion'));
+  assert.ok(!CHECKIN_ITEMS.some(i => i.key === 'exertion')); // removed Dec 17
   for (const i of CHECKIN_ITEMS) assert.equal(i.scale.length, 5, i.key);
 });
 
-test('scoring: composite 1..5, exertion excluded, partial + invalid handling', () => {
+test('scoring: composite 1..5, legacy exertion dropped, partial + invalid', () => {
   assert.equal(scoreCheckin(all('morning', 1), 'morning').composite, 1);
   assert.equal(scoreCheckin(all('morning', 5), 'morning').composite, 5);
   assert.equal(scoreCheckin(all('evening', 5), 'evening').composite100, 100);
-  // Exertion is load, not symptom: max exertion + all else fine = composite 1.
+  // Legacy exertion answer is dropped, never scored/exported.
   const e = { ...all('evening', 1), exertion: 5 };
   assert.equal(scoreCheckin(e, 'evening').composite, 1);
   assert.equal(scoreCheckin(e, 'evening').complete, true);
@@ -95,13 +94,13 @@ test('export bundle v4 includes check-ins + prompt times; v2 import compat', () 
 
 test('check-ins CSV: flat item columns, header detection, roundtrip', () => {
   const c = normalizeCheckin({ date: '2026-12-15', context: 'evening',
-    answers: { headache: 3, exertion: 5, mood: 2 }, altitudeFt: 10152, note: 'a, b' });
+    answers: { headache: 3, mood: 2 }, altitudeFt: 10152, note: 'a, b' });
   const csv = checkinsToCsv([c]);
   assert.match(csv, /headache/); assert.match(csv, /composite/);
   const rows = parseCsv(csv);
   assert.ok(isCheckinCsvHeader(Object.keys(rows[0])));
   const back = normalizeCheckin(rows[0]);
-  assert.equal(back.context, 'evening'); assert.equal(back.answers.exertion, 5);
+  assert.equal(back.context, 'evening'); assert.ok(!('exertion' in back.answers)); assert.doesNotMatch(csv, /exertion/);
   assert.equal(back.composite, 2.5); assert.equal(back.note, 'a, b');
   assert.equal(isCheckinCsvHeader(['id', 'timestamp', 'spo2']), false);
 });

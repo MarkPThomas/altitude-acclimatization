@@ -268,13 +268,13 @@ const ASSUMED_SOURCE = /assumed|estimate/i;
 export function nodeKindFor(day, series, today) {
   const actualFt = series === 'sleep' ? day.actualSleepFt : day.actualMaxFt;
   const plannedFt = series === 'sleep' ? day.plannedSleepFt : day.plannedMaxFt;
-  if (actualFt != null) {
+  const past = !day.date || day.date <= (today || localToday());
+  if (actualFt != null && past) {
     // Per-field provenance: Dec 12 sleep recorded, Fremont highpoint assumed.
     const src = series === 'highpoint' ? (day.maxSource || day.source) : day.source;
     return ASSUMED_SOURCE.test(src || '') ? 'assumed' : 'recorded';
   }
-  if (plannedFt == null) return null;
-  const past = !day.date || day.date <= (today || localToday());
+  if ((plannedFt ?? actualFt) == null) return null;
   return past ? 'assumed' : 'planned';
 }
 /** One primary node per day+series (recorded value wins, else planned),
@@ -292,15 +292,14 @@ export function dayNodes(merged, opts = {}) {
       const plannedFt = series === 'sleep' ? day.plannedSleepFt : day.plannedMaxFt;
       const kind = nodeKindFor(day, series, opts.today);
       if (kind == null) continue;
-      if (kind === 'planned' && !layers.planned) continue;
+      // One node per day+series on the duplicated instance value; the old
+      // planned node is NOT drawn beside a recorded day (Mark, Dec 17).
+      const instanceFt = series === 'sleep'
+        ? (day.instanceSleepFt ?? actualFt ?? plannedFt)
+        : (day.instanceMaxFt ?? actualFt ?? plannedFt);
       nodes.push({ index, date: day.date ?? null, series, kind,
-        valueFt: actualFt ?? plannedFt, plannedFt, actualFt,
+        valueFt: instanceFt, plannedFt, actualFt,
         source: day.source ?? null, label: day.label || '', primary: true });
-      if (layers.planned && actualFt != null && plannedFt != null
-          && plannedFt !== actualFt)
-        nodes.push({ index, date: day.date ?? null, series, kind: 'planned',
-          valueFt: plannedFt, plannedFt, actualFt,
-          source: 'planned', label: day.label || '', primary: false });
     }
   });
   return nodes;
@@ -334,13 +333,12 @@ export function buildDayDetail(day, ctx = {}) {
     : kinds.includes('assumed') ? 'assumed' : 'planned';
   const field = (label, actualFt, plannedFt, series) => {
     const kind = nodeKindFor(day, series, ctx.today);
-    if (actualFt != null && plannedFt != null && actualFt !== plannedFt)
-      return `${label}: ${kind} ${fmt(actualFt)} · planned ${fmt(plannedFt)}`;
-    if (actualFt != null)
-      return `${label}: ${kind} ${fmt(actualFt)}`;
-    if (plannedFt != null)
-      return `${label}: ${kindLabel === 'assumed' ? 'assumed from plan' : 'planned'} ${fmt(plannedFt)}`;
-    return `${label}: –`;
+    const instanceFt = series === 'sleep'
+      ? (day.instanceSleepFt ?? actualFt ?? plannedFt)
+      : (day.instanceMaxFt ?? actualFt ?? plannedFt);
+    if (instanceFt == null) return `${label}: –`;
+    return `${label}: ${kind === 'assumed' && actualFt == null
+      ? 'assumed from plan' : kind} ${fmt(instanceFt)}`;
   };
   const lines = [
     field('Sleep', day.actualSleepFt, day.plannedSleepFt, 'sleep'),
@@ -349,9 +347,6 @@ export function buildDayDetail(day, ctx = {}) {
   if (ctx.saFt != null || ctx.caFt != null)
     lines.push(`SA can sleep at ${fmt(ctx.saFt)} · CA can climb to ${fmt(ctx.caFt)}`
       + (ctx.aaFt != null ? ` · AA ${fmt(ctx.aaFt)}` : ''));
-  if (ctx.plannedSaFt != null && ctx.saFt != null
-      && Math.abs(ctx.plannedSaFt - ctx.saFt) >= 1)
-    lines.push(`Original planned SA ${fmt(ctx.plannedSaFt)} · CA ${fmt(ctx.plannedCaFt)}`);
   if (day.source) lines.push(`Source: ${day.source}`);
   const notes = [day.actual?.notes, day.planned?.notes].filter(Boolean);
   for (const n of [...new Set(notes)]) lines.push(`Note: ${n}`);
@@ -1223,10 +1218,8 @@ export function drawChart(canvas, modelRows, entries, opts = {}) {
     return merged.map((r, i) => (r.date && byDate.has(r.date)) ? byDate.get(r.date)
       : (model?.[i + off]?.[field] ?? null)); };
   const alts = overlay
-    ? [...merged.flatMap(r => [layers.sleep ? r.actualSleepFt : null,
-        layers.highpoint ? r.actualMaxFt : null,
-        layers.planned ? r.plannedSleepFt : null,
-        layers.planned ? r.plannedMaxFt : null]),
+    ? [...merged.flatMap(r => [layers.sleep ? (r.instanceSleepFt ?? r.actualSleepFt) : null,
+        layers.highpoint ? (r.instanceMaxFt ?? r.actualMaxFt) : null]),
       ...(layers.sa ? align(overlay.warpedModel, 'saFt') : []),
       ...(layers.ca ? align(overlay.warpedModel, 'caFt') : []),
       ...(layers.aa ? align(overlay.warpedModel, 'aaEffectiveFt') : [])]
@@ -1254,16 +1247,9 @@ export function drawChart(canvas, modelRows, entries, opts = {}) {
       started ? ctx.lineTo(x(i), y(v)) : ctx.moveTo(x(i), y(v)); started = true; });
     ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; };
   if (overlay) {
-    // Selected trip against the model: original planned SA/CA faint dashed,
-    // actual-warped SA/CA thick — actuals replacing plan warp the curve.
-    if (layers.planned) {
-      line(merged.map(r => r.plannedMaxFt), '#999', [2, 4]);
-      line(merged.map(r => r.plannedSleepFt), '#888', [6, 4]);
-      if (layers.sa) smoothLine(ctx, align(overlay.plannedModel, 'saFt'), x, y,
-        SERIES_STYLE.sa.color, [5, 4], 1.5, 0.35);
-      if (layers.ca) smoothLine(ctx, align(overlay.plannedModel, 'caFt'), x, y,
-        SERIES_STYLE.ca.color, [5, 4], 1.5, 0.35);
-    }
+    // Duplicated trip instance only (Mark, Dec 17): past days actual-updated,
+    // future days copied planned values. No old planned lines/nodes and no
+    // faint original SA/CA — original plan data stays stored, undrawn.
     // Derived SA/CA/AA: smooth curves, no nodes.
     const ti = todayIndexOf(merged.map(r => r.date ?? null), opts);
     if (layers.aa) smoothPastFuture(ctx, align(overlay.warpedModel, 'aaEffectiveFt'), x, y,
@@ -1272,16 +1258,14 @@ export function drawChart(canvas, modelRows, entries, opts = {}) {
       SERIES_STYLE.sa.color, SERIES_STYLE.sa.width, 1, ti);
     if (layers.ca) smoothPastFuture(ctx, align(overlay.warpedModel, 'caFt'), x, y,
       SERIES_STYLE.ca.color, SERIES_STYLE.ca.width, 1, ti);
-    if (layers.highpoint) linePastFuture(ctx, merged.map(r => r.actualMaxFt), x, y, NODE_STYLE.highpoint.color, 1.5, 0.7, ti, [2, 3]);
-    if (layers.sleep) linePastFuture(ctx, merged.map(r => r.actualSleepFt), x, y, NODE_STYLE.sleep.color, 1.5, 0.7, ti);
+    if (layers.highpoint) linePastFuture(ctx, merged.map(r => r.instanceMaxFt ?? r.actualMaxFt), x, y, NODE_STYLE.highpoint.color, 1.5, 0.7, ti, [2, 3]);
+    if (layers.sleep) linePastFuture(ctx, merged.map(r => r.instanceSleepFt ?? r.actualSleepFt), x, y, NODE_STYLE.sleep.color, 1.5, 0.7, ti);
     // Day nodes on top: hover/tap to query, click to pin (app.js).
     const saA = align(overlay.warpedModel, 'saFt'), caA = align(overlay.warpedModel, 'caFt');
     const aaA = align(overlay.warpedModel, 'aaEffectiveFt');
-    const pSaA = align(overlay.plannedModel, 'saFt'), pCaA = align(overlay.plannedModel, 'caFt');
     drawNodes(ctx, attachNodeQuery(canvas, merged, x, y,
       { ...opts, entries: opts.entries || entries },
-      i => ({ saFt: saA[i], caFt: caA[i], aaFt: aaA[i],
-        plannedSaFt: pSaA[i], plannedCaFt: pCaA[i] })), opts.selectedIndex);
+      i => ({ saFt: saA[i], caFt: caA[i], aaFt: aaA[i] })), opts.selectedIndex);
     drawSelectionLine(ctx, x, pad, ih, opts.selectedIndex, merged.length, merged.map(r => r.date ?? null), opts.selectedPinned, true);
     return;
   }
@@ -1337,13 +1321,11 @@ export function drawTripChart(canvas, merged, plannedModel, mergedModel, entries
   const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
   const pad = { l: 52, r: 92, t: 30, b: opts.showDateAxis === false ? 16 : 54 }, iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
   const n = Math.max(merged.length, 2);
-  const alts = [...merged.flatMap(r => [layers.planned ? r.plannedSleepFt : null,
-      layers.planned ? r.plannedMaxFt : null, layers.sleep ? r.actualSleepFt : null,
-      layers.highpoint ? r.actualMaxFt : null]),
+  const alts = [...merged.flatMap(r => [layers.sleep ? (r.instanceSleepFt ?? r.actualSleepFt) : null,
+      layers.highpoint ? (r.instanceMaxFt ?? r.actualMaxFt) : null]),
     ...(show.showSA ? mergedModel.map(r => r.saFt) : []),
     ...(show.showCA ? mergedModel.map(r => r.caFt) : []),
-    ...(show.showAA ? [...plannedModel.map(r => r.aaEffectiveFt),
-      ...mergedModel.map(r => r.aaEffectiveFt)] : [])]
+    ...(show.showAA ? mergedModel.map(r => r.aaEffectiveFt) : [])]
   const { min: lo, max: hi } = altitudeAxisRange(alts);
   const x = i => pad.l + iw * (n === 1 ? 0.5 : i / (n - 1));
   const y = v => pad.t + ih * (1 - (v - lo) / (hi - lo));
@@ -1368,34 +1350,25 @@ export function drawTripChart(canvas, merged, plannedModel, mergedModel, entries
     const off = opts.displayStartIndex || 0;
     return merged.map((r, i) => (r.date && byDate.has(r.date)) ? byDate.get(r.date)
       : (model[i + off]?.[field] ?? null)); };
-  if (layers.planned) {
-    line(merged.map(r => r.plannedMaxFt), '#999', [2, 4]);
-    line(merged.map(r => r.plannedSleepFt), '#888', [6, 4]);
-    // Original planned SA/CA faint dashed behind the actual-warped curves.
-    if (show.showSA) smoothLine(ctx, align(plannedModel, 'saFt'), x, y, SERIES_STYLE.sa.color, [5, 4], 1.5, 0.35);
-    if (show.showCA) smoothLine(ctx, align(plannedModel, 'caFt'), x, y, SERIES_STYLE.ca.color, [5, 4], 1.5, 0.35);
-  }
+  // Duplicated instance only: no old planned sleep/max lines, no faint
+  // original SA/CA (Mark, Dec 17). plannedModel arg kept for callers.
   // Derived SA/CA/AA: smooth curves, no nodes.
   const ti = todayIndexOf(merged.map(r => r.date ?? null), opts);
-  if (show.showAA) {
-    smoothLine(ctx, align(plannedModel, 'aaEffectiveFt'), x, y, SERIES_STYLE.aa.color, [4, 3],
-      SERIES_STYLE.aa.width, SERIES_STYLE.aa.alpha);
+  if (show.showAA)
     smoothPastFuture(ctx, align(mergedModel, 'aaEffectiveFt'), x, y, SERIES_STYLE.aa.color,
-      SERIES_STYLE.aa.width, SERIES_STYLE.aa.alpha, ti); }
+      SERIES_STYLE.aa.width, SERIES_STYLE.aa.alpha, ti);
   if (show.showSA) smoothPastFuture(ctx, align(mergedModel, 'saFt'), x, y, SERIES_STYLE.sa.color,
     SERIES_STYLE.sa.width, 1, ti);
   if (show.showCA) smoothPastFuture(ctx, align(mergedModel, 'caFt'), x, y, SERIES_STYLE.ca.color,
     SERIES_STYLE.ca.width, 1, ti);
-  if (layers.highpoint) linePastFuture(ctx, merged.map(r => r.actualMaxFt), x, y, NODE_STYLE.highpoint.color, 1.5, 0.7, ti, [2, 3]);
-  if (layers.sleep) linePastFuture(ctx, merged.map(r => r.actualSleepFt), x, y, NODE_STYLE.sleep.color, 1.5, 0.7, ti);
+  if (layers.highpoint) linePastFuture(ctx, merged.map(r => r.instanceMaxFt ?? r.actualMaxFt), x, y, NODE_STYLE.highpoint.color, 1.5, 0.7, ti, [2, 3]);
+  if (layers.sleep) linePastFuture(ctx, merged.map(r => r.instanceSleepFt ?? r.actualSleepFt), x, y, NODE_STYLE.sleep.color, 1.5, 0.7, ti);
   // Day nodes on top: hover/tap to query, click to pin (app.js).
   const saA = align(mergedModel, 'saFt'), caA = align(mergedModel, 'caFt');
   const aaA = align(mergedModel, 'aaEffectiveFt');
-  const pSaA = align(plannedModel, 'saFt'), pCaA = align(plannedModel, 'caFt');
   drawNodes(ctx, attachNodeQuery(canvas, merged, x, y,
     { ...opts, entries, checkins },
-    i => ({ saFt: saA[i], caFt: caA[i], aaFt: aaA[i],
-      plannedSaFt: pSaA[i], plannedCaFt: pCaA[i] })), opts.selectedIndex);
+    i => ({ saFt: saA[i], caFt: caA[i], aaFt: aaA[i] })), opts.selectedIndex);
   drawSelectionLine(ctx, x, pad, ih, opts.selectedIndex, merged.length, merged.map(r => r.date ?? null), opts.selectedPinned, true);
   // SpO2 + feeling composite live in aligned stacked panels below
   // (drawSpo2Chart / drawFeelingChart); nothing on a right axis here.
