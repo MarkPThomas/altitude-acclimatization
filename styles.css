@@ -172,21 +172,23 @@ svg.sample{width:14px;height:13px;overflow:visible}
    releases after the Feeling panel. Opaque card bg + shadow so panels
    slide underneath; z-index above day-slider overlay (6) and tooltips (5). */
 #date-range{position:sticky;top:0;z-index:20;background:var(--card);
+ box-shadow:0 8px 14px -8px #000a}
+.date-range{
  margin:0 -6px 2px;padding:6px 6px 8px;border-radius:0 0 10px 10px;
- box-shadow:0 8px 14px -8px #000a;
  display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;align-items:center}
 .range-labels{grid-column:1/-1;display:flex;justify-content:space-between;gap:8px;
  font-size:.8rem;line-height:1.25;color:var(--mut);margin-bottom:3px;white-space:nowrap}
 .range-labels strong{color:var(--fg);overflow:hidden;text-overflow:ellipsis}
 .range-track{position:relative;height:38px;background:#8883;border-radius:10px;touch-action:none;min-width:0}
-.range-window{position:absolute;top:5px;bottom:5px;background:#27c8;border:2px solid #7dd3fc;border-radius:8px;cursor:grab}
+.range-window{position:absolute;top:5px;bottom:5px;background:#27c8;border:2px solid #7dd3fc;border-radius:8px;cursor:grab;touch-action:none}
+.range-window:active{cursor:grabbing}
 .range-handle{position:absolute;top:1px;width:28px;height:36px;margin:0;padding:0;transform:translateX(-50%);background:#e8ecef;color:#101418;font-weight:800;cursor:ew-resize;touch-action:none;z-index:2}
-#date-range-reset{min-height:38px;padding:6px 10px;margin:0;white-space:nowrap}
+#date-range-reset,#viewer-date-range-reset{min-height:38px;padding:6px 10px;margin:0;white-space:nowrap}
 @media(max-width:640px){
- #date-range{padding-top:5px;padding-bottom:7px}
+ .date-range{padding-top:5px;padding-bottom:7px}
  .range-labels{font-size:.76rem}
  .range-track{height:40px}.range-handle{height:38px;width:30px}
- #date-range-reset{min-height:40px;padding:6px 8px;font-size:.9rem}}
+ #date-range-reset,#viewer-date-range-reset{min-height:40px;padding:6px 8px;font-size:.9rem}}
 
 [hidden]{display:none!important}
 #feeling-chart{height:210px}

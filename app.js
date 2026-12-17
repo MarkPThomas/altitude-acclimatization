@@ -129,46 +129,86 @@ function clearDayForm() {
   for (const el of form.elements) if ('value' in el) el.value = '';
   dayFormSnapshot = {};
 }
-function updateRangeUI(){
- const n=fullMerged.length, box=$('#date-range'); if(!box)return;
- box.hidden=!n; if(!n)return;
- dateRange=clampDateRange(dateRange||{start:0,end:n-1},n);
- const pct=i=>n===1?50:i/(n-1)*100;
- $('#range-window').style.left=pct(dateRange.start)+'%';
- $('#range-window').style.width=Math.max(2,pct(dateRange.end)-pct(dateRange.start))+'%';
- for(const [id,i] of [['#range-start',dateRange.start],['#range-end',dateRange.end]]){
-  const el=$(id);el.style.left=pct(i)+'%';el.setAttribute('aria-valuemin','0');
-  el.setAttribute('aria-valuemax',String(n-1));el.setAttribute('aria-valuenow',String(i));
-  el.setAttribute('aria-valuetext',fullMerged[i]?.date||'');}
- $('#range-min').textContent=fullMerged[0]?.date||'';
- $('#range-max').textContent=fullMerged[n-1]?.date||'';
- $('#range-selected').textContent=(dateRange.start===0&&dateRange.end===n-1)?'Full trip':
-  `${fullMerged[dateRange.start]?.date} → ${fullMerged[dateRange.end]?.date}`;
+// Start/end clip controller (Mark, Dec 17): shared by Current Trip and
+// Trip Viewer. Drag handles to clip/zoom, drag the selected window
+// itself left-right to slide the zoom across days, double-click or
+// Reset for full trip. Each view keeps its own range state.
+let viewerFullMerged = [], viewerDateRange = null, viewerRangeTripId = null;
+function makeRangeController(prefix, getFull, getRange, applyRange) {
+  const el = id => $('#' + prefix + id);
+  function updateUI() {
+    const full = getFull(), n = full.length, box = el('date-range');
+    if (!box) return;
+    box.hidden = !n; if (!n) return;
+    const range = clampDateRange(getRange() || { start: 0, end: n - 1 }, n);
+    const pct = i => n === 1 ? 50 : i / (n - 1) * 100;
+    el('range-window').style.left = pct(range.start) + '%';
+    el('range-window').style.width =
+      Math.max(2, pct(range.end) - pct(range.start)) + '%';
+    for (const [id, i] of [['range-start', range.start],
+                           ['range-end', range.end]]) {
+      const h = el(id); h.style.left = pct(i) + '%';
+      h.setAttribute('aria-valuemin', '0');
+      h.setAttribute('aria-valuemax', String(n - 1));
+      h.setAttribute('aria-valuenow', String(i));
+      h.setAttribute('aria-valuetext', full[i]?.date || ''); }
+    el('range-min').textContent = full[0]?.date || '';
+    el('range-max').textContent = full[n - 1]?.date || '';
+    el('range-selected').textContent =
+      (range.start === 0 && range.end === n - 1) ? 'Full trip'
+      : `${full[range.start]?.date} \u2192 ${full[range.end]?.date}`;
+  }
+  let drag = null;
+  const idxAt = x => { const r = el('range-track').getBoundingClientRect();
+    return Math.round((x - r.left) / Math.max(1, r.width)
+      * (getFull().length - 1)); };
+  const bind = (id, mode) => { const h = el(id); if (!h) return;
+    h.addEventListener('pointerdown', e => {
+      drag = { mode, x: e.clientX,
+        range: clampDateRange(getRange(), getFull().length) };
+      h.setPointerCapture(e.pointerId); e.preventDefault(); });
+    h.addEventListener('pointermove', e => {
+      if (!drag || drag.mode !== mode) return;
+      const n = getFull().length, i = idxAt(e.clientX);
+      if (mode === 'start')
+        applyRange({ start: Math.min(i, drag.range.end - 1),
+                     end: drag.range.end });
+      else if (mode === 'end')
+        applyRange({ start: drag.range.start,
+                     end: Math.max(i, drag.range.start + 1) });
+      else { const r = el('range-track').getBoundingClientRect();
+        applyRange(panDateRange(drag.range,
+          (e.clientX - drag.x) / r.width * (n - 1), n)); } });
+    const endDrag = () => drag = null;
+    h.addEventListener('pointerup', endDrag);
+    h.addEventListener('pointercancel', endDrag);
+    h.addEventListener('keydown', e => {
+      if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+      const d = e.key === 'ArrowLeft' ? -1 : 1, range = getRange();
+      e.preventDefault();
+      if (mode === 'start')
+        applyRange({ start: range.start + d, end: range.end });
+      else if (mode === 'end')
+        applyRange({ start: range.start, end: range.end + d });
+      else applyRange(panDateRange(range, d, getFull().length)); }); };
+  bind('range-start', 'start'); bind('range-end', 'end');
+  bind('range-window', 'pan');
+  el('date-range-reset').onclick =
+    () => applyRange({ start: 0, end: getFull().length - 1 });
+  el('range-track').addEventListener('dblclick',
+    () => applyRange({ start: 0, end: getFull().length - 1 }));
+  return { updateUI };
 }
+const currentRangeCtl = makeRangeController('',
+  () => fullMerged, () => dateRange, r => setDateRange(r));
+const viewerRangeCtl = makeRangeController('viewer-',
+  () => viewerFullMerged, () => viewerDateRange, r => {
+    viewerDateRange = clampDateRange(r, viewerFullMerged.length);
+    pinnedDay['viewer-chart'] = null; viewerHoverDay = null;
+    $('#viewer-tooltip').hidden = true; renderViewer(); });
+function updateRangeUI() { currentRangeCtl.updateUI(); }
 function setDateRange(r){dateRange=clampDateRange(r,fullMerged.length);
  hoverDay=null;pinnedDay['trip-chart']=null;pinnedPanel=null;clearDayForm();renderTrip();}
-{
- let drag=null;
- const idxAt=x=>{const r=$('#range-track').getBoundingClientRect();
-  return Math.round((x-r.left)/Math.max(1,r.width)*(fullMerged.length-1));};
- const bind=(id,mode)=>{const el=$(id);
-  el.addEventListener('pointerdown',e=>{drag={mode,x:e.clientX,range:{...dateRange}};
-   el.setPointerCapture(e.pointerId);e.preventDefault();});
-  el.addEventListener('pointermove',e=>{if(!drag||drag.mode!==mode)return;
-   const i=idxAt(e.clientX);
-   if(mode==='start')setDateRange({start:Math.min(i,drag.range.end-1),end:drag.range.end});
-   else if(mode==='end')setDateRange({start:drag.range.start,end:Math.max(i,drag.range.start+1)});
-   else {const r=$('#range-track').getBoundingClientRect();
-    setDateRange(panDateRange(drag.range,(e.clientX-drag.x)/r.width*(fullMerged.length-1),fullMerged.length));}});
-  el.addEventListener('pointerup',()=>drag=null);
-  el.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
-   const d=e.key==='ArrowLeft'?-1:1;e.preventDefault();
-   if(mode==='start')setDateRange({start:dateRange.start+d,end:dateRange.end});
-   else if(mode==='end')setDateRange({start:dateRange.start,end:dateRange.end+d});});};
- bind('#range-start','start');bind('#range-end','end');bind('#range-window','pan');
- $('#date-range-reset').onclick=()=>setDateRange({start:0,end:fullMerged.length-1});
- $('#range-track').addEventListener('dblclick',()=>setDateRange({start:0,end:fullMerged.length-1}));
-}
 function drawPanels() {
   const selectedIndex = pinnedDay['trip-chart'] ?? hoverDay;
   const common = { selectedIndex, selectedPinned: selectedPinned(),
@@ -593,7 +633,7 @@ function renderTrip() {
   updateRangeUI();
   const ranged = fullMerged.slice(dateRange.start, dateRange.end + 1);
   drawTripChart($('#trip-chart'), ranged, plannedModel, mergedModel, entries, checkins,
-    { layers, units, today: localDateStr(), displayStartIndex: win.startIndex, selectedIndex: pinnedDay['trip-chart'] ?? hoverDay, selectedPinned: selectedPinned(), showDateAxis: true, showTodayLabel: !(layers.spo2 || layers.watch || layers.symptoms) });
+    { layers, units, today: localDateStr(), displayStartIndex: win.startIndex + dateRange.start, selectedIndex: pinnedDay['trip-chart'] ?? hoverDay, selectedPinned: selectedPinned(), showDateAxis: true, showTodayLabel: !(layers.spo2 || layers.watch || layers.symptoms) });
   lastMerged = ranged; drawPanels();
   
   renderViewer(); renderBuilder();
@@ -613,12 +653,21 @@ function renderViewer() {
     ? 'Open Current Trip copy' : 'Start as Current Trip (copy)';
   $('#viewer-make-current').hidden = !trip || normalizeTripKind(trip.kind) === 'simulation';
   if ($('#viewer-trip-edit-row').hidden) $('#viewer-trip-title').value = trip?.name || '';
-  if (!trip) return;
+  if (!trip) { viewerFullMerged = []; viewerRangeCtl.updateUI(); return; }
   const { merged, plannedModel, warpedModel } = mergedForTrip(trip);
   const win = displayWindow(merged, { prior: !trip.startDate, trimTail: true });
+  viewerFullMerged = win.merged;
+  if (viewerRangeTripId !== trip.id) {
+    viewerRangeTripId = trip.id;
+    viewerDateRange = { start: 0, end: viewerFullMerged.length - 1 };
+    pinnedDay['viewer-chart'] = null; viewerHoverDay = null; }
+  viewerDateRange = clampDateRange(viewerDateRange, viewerFullMerged.length);
+  viewerRangeCtl.updateUI();
+  const ranged = viewerFullMerged.slice(viewerDateRange.start,
+    viewerDateRange.end + 1);
   if (activeTab === 'viewer')
-    drawTripChart($('#viewer-chart'), win.merged, plannedModel, warpedModel, entries, checkins,
-      { layers, units, today: localDateStr(), displayStartIndex: win.startIndex, solidLines: true, selectedIndex: pinnedDay['viewer-chart'] ?? viewerHoverDay, selectedPinned: pinnedDay['viewer-chart'] != null });
+    drawTripChart($('#viewer-chart'), ranged, plannedModel, warpedModel, entries, checkins,
+      { layers, units, today: localDateStr(), displayStartIndex: win.startIndex + viewerDateRange.start, solidLines: true, selectedIndex: pinnedDay['viewer-chart'] ?? viewerHoverDay, selectedPinned: pinnedDay['viewer-chart'] != null });
   
 }
 // --- Trip Builder: new trips + edit sleep/max on existing days ---
