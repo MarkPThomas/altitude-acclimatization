@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import * as C from '../chart.js';
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
 const viewer = html.slice(html.indexOf('data-tab-panel="viewer"'), html.indexOf('data-tab-panel="builder"'));
 
 test('viewer legend: no accordion, points row separate from derived row', () => {
@@ -30,4 +31,12 @@ test('viewer nodes/tooltip uniform filled, no provenance wording', () => {
   // Current trip keeps variants
   const cur = C.buildDayDetail(merged[0], { today:'2026-12-17' });
   assert.match(cur.title, /planned/);
+});
+
+test('viewer legend lines: sleep+highpoint grouped, derived each own line', () => {
+  // Points row stays a wrapping flex row (sleep + highpoint together);
+  // derived row stacks so SA / CA / AA each get a separate line.
+  assert.match(css, /\.viewer-legend-row\{display:flex;flex-wrap:wrap/);
+  assert.match(css, /\.viewer-legend-row\[data-viewer-legend="derived"\]\{flex-direction:column;align-items:flex-start/);
+  assert.ok(!/data-viewer-legend="points"\]\{flex-direction:column/.test(css));
 });

@@ -21,4 +21,4 @@ test('Strava and Garmin headings carry their service icons', () => {
   assert.match(css, /\.service h3\{display:flex;align-items:center/);
 });
 
-test('sw version bumped', () => assert.ok(sw.includes('altitude-app-v85')));
+test('sw version bumped', () => assert.ok(sw.includes('altitude-app-v86')));
