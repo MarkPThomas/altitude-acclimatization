@@ -413,11 +413,15 @@ function unpin() {
 // toggles the pin; holding ~350ms enters hover — drag scrubs the slice,
 // release ends it without pinning. Moving before the hold fires cancels
 // (scroll/swipe), and CSS touch-action:pan-y lets vertical page scroll
-// win (pointercancel ends hover), so no scroll conflict. Mouse/pen keep
-// hover-on-move + pin-on-pointerdown.
-const LONG_PRESS_MS = 350, TOUCH_SLOP_PX = 10;
+// win (pointercancel ends hover), so no scroll conflict.
+// Mouse/pen: move hovers, click (down+up without dragging) pins, and
+// click-drag scrubs (Mark, Dec 17 — pinning on pointerdown froze the
+// slice, so a drag did nothing). A drag scrubs the hover slice, or
+// moves the pinned slice if one is pinned; releasing a drag never
+// toggles the pin.
+const LONG_PRESS_MS = 350, TOUCH_SLOP_PX = 10, MOUSE_SLOP_PX = 4;
 function attachChartPointer(canvas, { dayAt, hover, tapPin, hoverEnd }) {
-  let touch = null;
+  let touch = null, press = null;
   const endTouch = (ev, isUp) => {
     if (!touch || ev.pointerId !== touch.id) return;
     const t = touch; touch = null; clearTimeout(t.timer);
@@ -430,7 +434,11 @@ function attachChartPointer(canvas, { dayAt, hover, tapPin, hoverEnd }) {
   canvas.addEventListener('contextmenu', ev => ev.preventDefault());
   canvas.addEventListener('pointerdown', ev => {
     if (ev.pointerType !== 'touch') {
-      const idx = dayAt(ev); if (idx != null) tapPin(idx, ev);
+      if (ev.button !== 0) return; // primary button / pen contact only
+      press = { id: ev.pointerId, x: ev.clientX, y: ev.clientY,
+        dragging: false };
+      // Capture so the scrub keeps tracking outside the canvas edge.
+      try { canvas.setPointerCapture(ev.pointerId); } catch { /* noop */ }
       return;
     }
     touch = { id: ev.pointerId, x: ev.clientX, y: ev.clientY,
@@ -438,11 +446,20 @@ function attachChartPointer(canvas, { dayAt, hover, tapPin, hoverEnd }) {
     touch.timer = setTimeout(() => {
       if (!touch || touch.cancelled) return;
       touch.longPress = true;
-      const idx = dayAt(ev); if (idx != null) hover(idx, ev);
+      const idx = dayAt(ev); if (idx != null) hover(idx, ev, true);
     }, LONG_PRESS_MS);
   });
   canvas.addEventListener('pointermove', ev => {
     if (ev.pointerType !== 'touch') {
+      if (press && ev.pointerId === press.id) {
+        if (!press.dragging && Math.hypot(ev.clientX - press.x,
+            ev.clientY - press.y) > MOUSE_SLOP_PX) press.dragging = true;
+        if (press.dragging) {
+          ev.preventDefault(); // no text selection while scrubbing
+          const idx = dayAt(ev); if (idx != null) hover(idx, ev, true);
+          return;
+        }
+      }
       const idx = dayAt(ev); if (idx != null) hover(idx, ev);
       return;
     }
@@ -453,12 +470,32 @@ function attachChartPointer(canvas, { dayAt, hover, tapPin, hoverEnd }) {
       return;
     }
     ev.preventDefault();
-    const idx = dayAt(ev); if (idx != null) hover(idx, ev);
+    const idx = dayAt(ev); if (idx != null) hover(idx, ev, true);
   });
-  canvas.addEventListener('pointerup', ev => endTouch(ev, true));
-  canvas.addEventListener('pointercancel', ev => endTouch(ev, false));
+  const endPress = (ev, isUp) => {
+    if (!press || ev.pointerId !== press.id) return;
+    const wasDragging = press.dragging; press = null;
+    if (!isUp) { if (wasDragging) hoverEnd(); return; }
+    if (!wasDragging) { // click: toggle pin at the release day
+      const idx = dayAt(ev); if (idx != null) tapPin(idx, ev);
+      return;
+    }
+    // Drag release: scrubbed slice stays; no pin toggle. If the drag
+    // ended outside the canvas, treat it as leaving the graph.
+    const r = canvas.getBoundingClientRect();
+    if (ev.clientX < r.left || ev.clientX > r.right
+        || ev.clientY < r.top || ev.clientY > r.bottom) hoverEnd();
+  };
+  canvas.addEventListener('pointerup', ev => {
+    if (ev.pointerType === 'touch') endTouch(ev, true);
+    else endPress(ev, true);
+  });
+  canvas.addEventListener('pointercancel', ev => {
+    if (ev.pointerType === 'touch') endTouch(ev, false);
+    else endPress(ev, false);
+  });
   canvas.addEventListener('pointerleave', ev => {
-    if (ev.pointerType !== 'touch') hoverEnd();
+    if (ev.pointerType !== 'touch' && !press) hoverEnd();
   });
 }
 function attachMergedPanel(canvasId, tooltipId, panel, geomKey) {
@@ -468,8 +505,14 @@ function attachMergedPanel(canvasId, tooltipId, panel, geomKey) {
     const g = canvas[geomKey]; if (!g) return null;
     return indexAtSliderX(ev.clientX - r.left, g.n, g.pad.l, g.iw); };
   attachChartPointer(canvas, { dayAt,
-    hover: (idx, ev) => {
-      if (pinnedDay['trip-chart'] != null) return; // pinned: slice frozen
+    hover: (idx, ev, drag) => {
+      // Pinned slice frozen against plain hover; a drag scrubs it.
+      if (pinnedDay['trip-chart'] != null && !drag) return;
+      if (pinnedDay['trip-chart'] != null && drag
+          && pinnedDay['trip-chart'] !== idx) {
+        pinnedDay['trip-chart'] = idx; pinnedPanel = panel;
+        fillDayForm(idx);
+      }
       if (idx !== hoverDay) { hoverDay = idx; drawPanels(); renderTrip(); }
       hideTooltipsExcept(tooltip);
       showPanelTooltip(tooltip, canvas, panel, idx, ev.clientX, ev.clientY, geomKey);
@@ -544,8 +587,10 @@ function attachNodeQuery(canvas, tooltip) {
   // handler only moved the tooltip, so no slice line/node highlight
   // ever followed the cursor in Trip Viewer.
   attachChartPointer(canvas, { dayAt,
-    hover: (idx, ev) => {
-      if (pinnedDay[canvas.id] != null) return; // pinned: frozen
+    hover: (idx, ev, drag) => {
+      // Pinned slice frozen against plain hover; a drag scrubs it.
+      if (pinnedDay[canvas.id] != null && !drag) return;
+      if (pinnedDay[canvas.id] != null && drag) pinnedDay[canvas.id] = idx;
       if (idx !== viewerHoverDay) { viewerHoverDay = idx; renderViewer(); }
       showTip(idx, ev);
     },

@@ -8,5 +8,5 @@ test('kind options are bare actual/planned, no parenthetical descriptions', () =
   assert.match(html, /<select name="kind"><option value="actual">actual<\/option><option value="planned">planned<\/option><\/select>/);
   assert.match(html, /<select id="builder-kind"><option value="planned">planned<\/option><option value="actual">actual<\/option>/);
   assert.doesNotMatch(html, /actual \(|planned \(/);
-  assert.match(sw, /altitude-app-v114/);
+  assert.match(sw, /altitude-app-v115/);
 });

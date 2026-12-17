@@ -15,12 +15,13 @@ test('touch tap pins, press-and-hold hovers, no scroll conflict', () => {
   assert.match(app, /isUp && Date\.now\(\) - t\.at < LONG_PRESS_MS/);
   // movement before hold cancels (scroll/swipe), cancel ends touch
   assert.match(app, /touch\.cancelled = true; clearTimeout\(touch\.timer\)/);
-  assert.match(app, /pointercancel.*endTouch\(ev, false\)/);
-  // mouse/pen unchanged: move hovers, down pins
-  assert.match(app, /ev\.pointerType !== 'touch'\) \{\s*const idx = dayAt\(ev\); if \(idx != null\) hover/);
+  assert.match(app, /pointercancel[\s\S]*?endTouch\(ev, false\)/);
+  // mouse/pen: move hovers; click pins on release, drag scrubs
+  // (behavioral coverage in mouse-drag-scrub.test.js)
+  assert.match(app, /press\.dragging = true/);
   // vertical scroll wins; no long-press callout/selection
   assert.match(css, /\.chart-wrap canvas\{[^}]*touch-action:pan-y/);
   assert.match(css, /-webkit-touch-callout:none/);
   assert.match(app, /contextmenu.*preventDefault/);
-  assert.match(sw, /altitude-app-v114/);
+  assert.match(sw, /altitude-app-v115/);
 });

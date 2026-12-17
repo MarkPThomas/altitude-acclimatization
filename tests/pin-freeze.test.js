@@ -9,12 +9,13 @@ test('pinned slice stays regardless of cursor (Mark Dec 17)', () => {
   assert.ok(!/hoverDay \?\? pinnedDay\['trip-chart'\]/.test(app),
     'no hover-over-pin precedence remains');
   assert.match(app, /pinnedDay\['trip-chart'\] \?\? hoverDay/);
-  // Pointermove on merged panels is a no-op while pinned.
-  assert.match(app, /hover: \(idx, ev\) => \{\s*\n\s*if \(pinnedDay\['trip-chart'\] != null\) return; \/\/ pinned: slice frozen/);
+  // Plain pointermove on merged panels is a no-op while pinned;
+  // only an explicit drag scrubs the pinned slice.
+  assert.match(app, /hover: \(idx, ev, drag\) => \{[\s\S]*?if \(pinnedDay\['trip-chart'\] != null && !drag\) return;/);
   // Pointerleave keeps pinned slice + tooltip.
   assert.match(app, /Pinned slice \+ tooltip stay when mouse leaves all graphs/);
   // Viewer panel same freeze.
-  assert.match(app, /if \(pinnedDay\[canvas\.id\] != null\) return; \/\/ pinned: frozen/);
+  assert.match(app, /if \(pinnedDay\[canvas\.id\] != null && !drag\) return;/);
 });
 
 test('click again unpins and hover resumes from pinned day', () => {
