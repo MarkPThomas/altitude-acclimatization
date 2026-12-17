@@ -14,7 +14,9 @@ test('only Current Trip panels visible in initial HTML', () => {
     if (m[1] === 'current') assert.ok(!/\bhidden\b/.test(m[2]), m[0]);
     else assert.ok(/\bhidden\b/.test(m[2]), m[0]);
   }
-  assert.ok(html.includes('id="checkin-card" data-tab-panel="log" hidden'));
+  assert.ok(html.includes('id="checkin-card" data-tab-panel="current"'));
+  assert.ok(html.indexOf('id="graphs-fold"') < html.indexOf('id="edit-day-fold"'));
+  assert.ok(html.indexOf('id="edit-day-fold"') < html.indexOf('id="checkin-card"'));
 });
 
 test('saved tab restored inline before module, setTab early in module', () => {
@@ -32,7 +34,7 @@ test('graph section reopen redraws after layout; SW reload loop guarded', () => 
   assert.match(app, /altitude-sw-reload/);
 });
 
-test('Save day preserved, sw v90', () => {
+test('Save day preserved, sw v91', () => {
   assert.ok(html.includes('>Save day</button>'));
-  assert.ok(sw.includes('altitude-app-v90'));
+  assert.ok(sw.includes('altitude-app-v91'));
 });

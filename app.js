@@ -395,7 +395,7 @@ function attachMergedPanel(canvasId, tooltipId, panel, geomKey) {
 attachMergedPanel('#trip-chart', '#trip-tooltip', 'altitude', '_chartGeom');
 // Graph-section title arrow hides/shows the whole panel (legend child
 // arrow inside); redraw on reopen so canvas sizing recovers.
-document.querySelectorAll('.graph-section').forEach(d =>
+document.querySelectorAll('.graph-section, #graphs-fold').forEach(d =>
   d.addEventListener('toggle', () => { if (d.open) requestAnimationFrame(() => { drawPanels(); renderTrip(); }); }));
 attachMergedPanel('#spo2-chart', '#spo2-tooltip', 'spo2-hrv', '_spo2Geom');
 attachMergedPanel('#strain-chart', '#strain-tooltip', 'strain', '_strainGeom');
@@ -592,7 +592,7 @@ function renderBuilder() {
 }
 // --- Tabs ---
 function setTab(tab) {
-  activeTab = ['current', 'viewer', 'builder', 'log'].includes(tab) ? tab : 'current';
+  activeTab = ['current', 'viewer', 'builder', 'log', 'settings'].includes(tab) ? tab : 'current';
   localStorage.setItem('altitude-tab', activeTab);
   document.querySelectorAll('#app-tabs [data-tab]').forEach(b =>
     b.setAttribute('aria-selected', String(b.dataset.tab === activeTab)));
@@ -691,9 +691,11 @@ function renderDueBanner() {
      <button type="button" data-due="${r.context}">Do it now</button>`).join(' ');
   banner.querySelectorAll('[data-due]').forEach(b => b.onclick = () => {
     switchCheckin(localDateStr(), b.dataset.due);
-    // Banner shows on every tab but the form lives on Log — switch first,
-    // else scrollIntoView targets a hidden panel and nothing visibly happens.
-    setTab('log');
+    // Banner shows on every tab but the form lives on Current Trip below
+    // the graphs/Edit day — switch and unfold first, else scrollIntoView
+    // targets a hidden panel and nothing visibly happens.
+    setTab('current');
+    const fold = $('#checkin-fold'); if (fold) fold.open = true;
     $('#checkin-card').scrollIntoView({ behavior: 'smooth' });
     document.querySelector('#checkin-items button')?.focus({ preventScroll: true }); });
   // Optional Notification API: fires while the app is open.
@@ -725,6 +727,7 @@ function renderCheckins() {
     ciDrafts.delete(`${c.date}|${c.context}`);
     switchCheckin(c.date, c.context);
     $('#checkin-status').textContent = `Editing ${c.date} ${c.context} — save overwrites it.`;
+    const fold = $('#checkin-fold'); if (fold) fold.open = true;
     $('#checkin-card').scrollIntoView({ behavior: 'smooth' }); });
 }
 wireTitleEdit('current', () => currentTripId);

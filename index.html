@@ -22,52 +22,9 @@
 <button type="button" role="tab" data-tab="viewer" aria-selected="false">Trip Viewer</button>
 <button type="button" role="tab" data-tab="builder" aria-selected="false">Trip Builder</button>
 <button type="button" role="tab" data-tab="log" aria-selected="false">Log</button>
+<button type="button" role="tab" data-tab="settings" aria-selected="false">Settings</button>
 </nav>
 <div id="due-banner" class="banner" role="status" hidden></div>
-
-<section class="card" id="checkin-card" data-tab-panel="log" hidden><h2>Feeling check-in</h2>
-<div class="segmented" id="checkin-context" role="group" aria-label="Check-in time of day">
-<button type="button" data-context="morning">Morning</button>
-<button type="button" data-context="midday">Midday</button>
-<button type="button" data-context="evening">Evening</button></div>
-<div class="grid">
-<div><label>Date</label><input type="date" id="checkin-date"></div>
-<div><label>Altitude <span class="alt-unit">ft</span></label><input type="number" step="1" id="checkin-altitude" data-altitude-input></div>
-</div><p class="mut" id="checkin-altitude-source"></p>
-<div id="checkin-items"></div>
-<div class="grid">
-<div><label>Overnight HRV (ms)</label><input type="number" step="1" min="0" id="checkin-hrv" placeholder="Garmin HRV"></div>
-<div><label>Overnight resting HR (bpm)</label><input type="number" step="1" min="0" id="checkin-rhr" placeholder="Garmin resting HR"></div>
-<div><label>Garmin recovery (hours)</label><input type="number" step="0.1" min="0" id="checkin-garmin-recovery" placeholder="e.g. 36"></div>
-<div><label>Garmin Training Status</label><input id="checkin-garmin-status" placeholder="e.g. Overreaching / Productive"></div>
-<div><label>Garmin Training Load</label><input type="number" step="1" min="0" id="checkin-garmin-load"></div>
-<div><label>Garmin Body Battery (0–100)</label><input type="number" step="1" min="0" max="100" id="checkin-garmin-battery"></div>
-<div><label>Garmin stress (avg)</label><input type="number" step="1" min="0" max="100" id="checkin-garmin-stress"></div>
-<div><label>Garmin rest (stress/rest detail)</label><input id="checkin-garmin-rest" placeholder="e.g. rest 6h / low stress"></div>
-<div><label>Garmin Altitude Acclimation (ft)</label><input type="number" step="1" min="0" id="checkin-garmin-acclimation" placeholder="e.g. 6500"></div>
-</div>
-<label>Note (optional)</label><input id="checkin-note" placeholder="cold fingers, big day tomorrow…">
-<button id="checkin-save">Save check-in</button>
-<span class="mut" id="checkin-progress"></span>
-<p class="mut" id="checkin-status"></p>
-<p class="mut">Composite = mean of answered rows: 1.0 feeling fine → 5.0
-worst on everything. Sleep quality is morning-only.</p>
-<h3>Prompt times</h3>
-<div class="grid">
-<div><label>Morning</label><input type="time" id="prompt-morning"></div>
-<div><label>Midday</label><input type="time" id="prompt-midday"></div>
-<div><label>Evening</label><input type="time" id="prompt-evening"></div>
-</div>
-<button id="notify-permission" class="secondary">Enable notifications</button>
-<p class="mut" id="notify-status" role="status"></p>
-<dialog id="sync-conflicts" aria-labelledby="sync-conflicts-title">
-<h3 id="sync-conflicts-title">Synced values differ from your entries</h3>
-<p class="mut">Your manual entries govern unless you choose the synced value.</p>
-<div id="sync-conflicts-list"></div>
-<button type="button" id="sync-conflicts-apply">Apply choices</button>
-<button type="button" class="secondary" id="sync-conflicts-later">Keep mine</button>
-</dialog>
-<details class="collapsible" open><summary>Recent check-ins</summary><ul id="checkins"></ul></details></section>
 
 <section class="card" data-tab-panel="current"><h2>Current Trip</h2>
 <label>Current Trip — dated copy of a planned trip, updated day by day with actuals</label>
@@ -76,6 +33,7 @@ worst on everything. Sleep quality is morning-only.</p>
 <button type="button" id="current-trip-rename" class="secondary">Save title</button>
 <button type="button" id="current-trip-edit-cancel" class="secondary">Cancel</button></div>
 <button type="button" id="current-trip-complete" class="secondary">Complete trip</button>
+<details class="section-fold" id="graphs-fold" open><summary>Graphs</summary>
 <div id="stacked-panels">
 <div id="day-slider" hidden><div id="day-slider-line"></div>
 <button type="button" id="day-slider-handle" role="slider" aria-label="Day slider — drag to scrub days across all panels" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-valuetext=""></button></div>
@@ -117,10 +75,10 @@ worst on everything. Sleep quality is morning-only.</p>
 <div class="node-tooltip" id="feeling-tooltip" role="tooltip" hidden></div></div>
 </div>
 </details>
-</div>
+</div></details>
 </section>
 
-<section class="card" data-tab-panel="current"><h2>Edit day</h2><p class="mut">Correct a past actual, or adjust a future planned day (choose kind). Saving warps SA/CA from that day on.</p><form id="day-form"><div class="grid">
+<section class="card" data-tab-panel="current"><details class="section-fold" id="edit-day-fold" open><summary>Edit day</summary><p class="mut">Correct a past actual, or adjust a future planned day (choose kind). Saving warps SA/CA from that day on.</p><form id="day-form"><div class="grid">
 <div><label>Date</label><input type="date" name="date" required></div>
 <div><label>Label / camp</label><input name="label" placeholder="Cotopaxi Refuge"></div>
 <div><label>Sleep altitude <span class="alt-unit">ft</span></label><input type="number" step="1" name="sleepAlt" data-altitude-input></div>
@@ -142,8 +100,52 @@ worst on everything. Sleep quality is morning-only.</p>
 <div><label>HRV overnight ms</label><input type="number" step="1" min="0" name="hrvMs"></div>
 <div><label>Resting HR bpm</label><input type="number" step="1" min="0" name="restingHrBpm"></div>
 </div><label>Notes</label><input name="notes" placeholder="weather, symptoms, turnaround…">
-<button type="submit">Save day</button></form>
+<button type="submit">Save day</button></form></details>
 </section>
+
+<section class="card" id="checkin-card" data-tab-panel="current"><details class="section-fold" id="checkin-fold" open><summary>Feeling check-in</summary>
+<div class="segmented" id="checkin-context" role="group" aria-label="Check-in time of day">
+<button type="button" data-context="morning">Morning</button>
+<button type="button" data-context="midday">Midday</button>
+<button type="button" data-context="evening">Evening</button></div>
+<div class="grid">
+<div><label>Date</label><input type="date" id="checkin-date"></div>
+<div><label>Altitude <span class="alt-unit">ft</span></label><input type="number" step="1" id="checkin-altitude" data-altitude-input></div>
+</div><p class="mut" id="checkin-altitude-source"></p>
+<div id="checkin-items"></div>
+<div class="grid">
+<div><label>Overnight HRV (ms)</label><input type="number" step="1" min="0" id="checkin-hrv" placeholder="Garmin HRV"></div>
+<div><label>Overnight resting HR (bpm)</label><input type="number" step="1" min="0" id="checkin-rhr" placeholder="Garmin resting HR"></div>
+<div><label>Garmin recovery (hours)</label><input type="number" step="0.1" min="0" id="checkin-garmin-recovery" placeholder="e.g. 36"></div>
+<div><label>Garmin Training Status</label><input id="checkin-garmin-status" placeholder="e.g. Overreaching / Productive"></div>
+<div><label>Garmin Training Load</label><input type="number" step="1" min="0" id="checkin-garmin-load"></div>
+<div><label>Garmin Body Battery (0–100)</label><input type="number" step="1" min="0" max="100" id="checkin-garmin-battery"></div>
+<div><label>Garmin stress (avg)</label><input type="number" step="1" min="0" max="100" id="checkin-garmin-stress"></div>
+<div><label>Garmin rest (stress/rest detail)</label><input id="checkin-garmin-rest" placeholder="e.g. rest 6h / low stress"></div>
+<div><label>Garmin Altitude Acclimation (ft)</label><input type="number" step="1" min="0" id="checkin-garmin-acclimation" placeholder="e.g. 6500"></div>
+</div>
+<label>Note (optional)</label><input id="checkin-note" placeholder="cold fingers, big day tomorrow…">
+<button id="checkin-save">Save check-in</button>
+<span class="mut" id="checkin-progress"></span>
+<p class="mut" id="checkin-status"></p>
+<p class="mut">Composite = mean of answered rows: 1.0 feeling fine → 5.0
+worst on everything. Sleep quality is morning-only.</p>
+<h3>Prompt times</h3>
+<div class="grid">
+<div><label>Morning</label><input type="time" id="prompt-morning"></div>
+<div><label>Midday</label><input type="time" id="prompt-midday"></div>
+<div><label>Evening</label><input type="time" id="prompt-evening"></div>
+</div>
+<button id="notify-permission" class="secondary">Enable notifications</button>
+<p class="mut" id="notify-status" role="status"></p>
+<dialog id="sync-conflicts" aria-labelledby="sync-conflicts-title">
+<h3 id="sync-conflicts-title">Synced values differ from your entries</h3>
+<p class="mut">Your manual entries govern unless you choose the synced value.</p>
+<div id="sync-conflicts-list"></div>
+<button type="button" id="sync-conflicts-apply">Apply choices</button>
+<button type="button" class="secondary" id="sync-conflicts-later">Keep mine</button>
+</dialog>
+<details class="collapsible" open><summary>Recent check-ins</summary><ul id="checkins"></ul></details></details></section>
 
 <section class="card" data-tab-panel="viewer" hidden><h2>Trip Viewer</h2>
 <label>Planned trips (no date) and completed trips (dated)</label>
@@ -183,7 +185,7 @@ worst on everything. Sleep quality is morning-only.</p>
 <button id="builder-edit-save">Save day edits</button>
 </section>
 
-<section class="card" id="connect-accounts" data-tab-panel="log" hidden><h2>Connect accounts</h2>
+<section class="card" id="connect-accounts" data-tab-panel="settings" hidden><h2>Connect accounts</h2>
 <p class="mut" id="backend-notice" role="status">Account sync isn't available yet. Manual entry and file import work offline.</p>
 <div class="grid">
 <div class="service" id="strava-section"><h3><svg class="service-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect width="24" height="24" rx="5" fill="#fc4c02"/><path d="M7 15.5 12 6l5 9.5h-3.1L12 11.8l-1.9 3.7z" fill="#fff"/><path d="M9.8 19.5 12 15.4l2.2 4.1h-1.7L12 18.5l-.5 1z" fill="#ffd9cc"/></svg>Strava</h3>
@@ -203,13 +205,22 @@ worst on everything. Sleep quality is morning-only.</p>
 </div>
 </section>
 
-<section class="card" data-tab-panel="log" hidden><h2>Phone altimeter</h2>
+<section class="card" data-tab-panel="settings" hidden><h2>Phone altimeter</h2>
 <p class="mut" id="altimeter-status"></p>
 <button id="gps-alt" class="secondary">Use GPS altitude</button>
 <button id="baro-alt" class="secondary">Try barometer</button>
 <div class="grid"><div><label>Sea-level pressure QNH (hPa, for barometer calibration)</label>
 <input type="number" step="0.1" id="qnh" value="1013.25"></div></div>
 <p class="mut">GPS altitude is WGS84 ellipsoid height (not exactly sea level) with the accuracy shown. Chrome does not expose the S24 barometer to web pages — the button feature-detects and falls back. Manual entry always works.</p></section>
+
+<section class="card" data-tab-panel="settings" hidden><h2>Data</h2>
+<p class="mut">Exports include all saved data, not only what is displayed.</p>
+<button id="export-json" class="secondary">Export everything (JSON)</button>
+<button id="export-csv" class="secondary">Export entries (CSV)</button>
+<button id="export-checkins-csv" class="secondary">Export check-ins (CSV)</button>
+<p class="mut">Import a file exported above: everything (JSON), entries (JSON or CSV), or check-ins (CSV).</p>
+<button type="button" class="secondary" data-file-for="import">Import file</button><input type="file" id="import" accept=".json,.csv" hidden>
+</section>
 
 <section class="card" data-tab-panel="log" hidden><h2>Log entry</h2><form id="entry-form"><div class="grid">
 <div><label>Timestamp</label><input type="datetime-local" name="timestamp" required></div>
@@ -236,10 +247,5 @@ worst on everything. Sleep quality is morning-only.</p>
 <button type="submit">Save entry</button></form></section>
 
 <section class="card" data-tab-panel="log" hidden><details class="collapsible" open><summary>Entries</summary><ul id="entries"></ul></details>
-<button id="export-json" class="secondary">Export everything (JSON)</button>
-<button id="export-csv" class="secondary">Export entries (CSV)</button>
-<button id="export-checkins-csv" class="secondary">Export check-ins (CSV)</button>
-<p class="mut">Import a file exported above: everything (JSON), entries (JSON or CSV), or check-ins (CSV).</p>
-<button type="button" class="secondary" data-file-for="import">Import file</button><input type="file" id="import" accept=".json,.csv" hidden>
 </section>
-</main><script>(function(){try{var t=localStorage.getItem('altitude-tab');if(['current','viewer','builder','log'].indexOf(t)<0)t='current';document.querySelectorAll('[data-tab-panel]').forEach(function(p){p.hidden=p.getAttribute('data-tab-panel')!==t});document.querySelectorAll('#app-tabs [data-tab]').forEach(function(b){b.setAttribute('aria-selected',String(b.getAttribute('data-tab')===t))})}catch(e){}})();</script><script type="module" src="app.js"></script><script src="preview/mock-native.js" defer></script></body></html>
+</main><script>(function(){try{var t=localStorage.getItem('altitude-tab');if(['current','viewer','builder','log','settings'].indexOf(t)<0)t='current';document.querySelectorAll('[data-tab-panel]').forEach(function(p){p.hidden=p.getAttribute('data-tab-panel')!==t});document.querySelectorAll('#app-tabs [data-tab]').forEach(function(b){b.setAttribute('aria-selected',String(b.getAttribute('data-tab')===t))})}catch(e){}})();</script><script type="module" src="app.js"></script><script src="preview/mock-native.js" defer></script></body></html>

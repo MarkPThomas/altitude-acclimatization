@@ -32,8 +32,8 @@ test('graph title arrow wraps whole section, Legend is indented child', () => {
   assert.equal((html.match(/<summary>Legend<\/summary>/g) || []).length, 4);
   assert.match(css, /\.graph-section\[open\]>summary::before\{transform:rotate\(90deg\)\}/);
   assert.match(css, /\.panel-legend\{margin:0 0 2px 22px\}/); // indented child
-  assert.match(app, /querySelectorAll\('\.graph-section'\)/);
+  assert.match(app, /querySelectorAll\('\.graph-section, #graphs-fold'\)/);
   assert.match(app, /addEventListener\('toggle'/);
 });
 
-test('sw version bumped', () => assert.ok(sw.includes('altitude-app-v90')));
+test('sw version bumped', () => assert.ok(sw.includes('altitude-app-v91')));

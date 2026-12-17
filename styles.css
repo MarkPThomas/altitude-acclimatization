@@ -173,3 +173,11 @@ svg.sample{width:14px;height:13px;overflow:visible}
 .collapsible[open] summary::before{transform:rotate(90deg)}
 
 button.is-disabled{opacity:.55;cursor:not-allowed}
+
+/* Current Trip section folds (Mark Dec 17): Graphs / Edit day / Feeling
+   check-in each open-close in addition to scrolling. */
+.section-fold>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;
+ font-size:1.17rem;font-weight:700;color:var(--fg);list-style:none}
+.section-fold>summary::-webkit-details-marker{display:none}
+.section-fold>summary::before{content:'\25B6';display:inline-block;font-size:.72em;transition:transform .15s ease}
+.section-fold[open]>summary::before{transform:rotate(90deg)}

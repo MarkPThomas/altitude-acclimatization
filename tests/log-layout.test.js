@@ -10,9 +10,10 @@ test('Log: Recent check-ins and Entries are collapsible details', () => {
   assert.match(html, /<details class="collapsible" open><summary>Entries<\/summary><ul id="entries"><\/ul><\/details>/);
   assert.ok(!html.includes('<h3>Recent check-ins</h3>'));
   assert.ok(!html.includes('<h2>Entries</h2>'));
-  // Export/import controls stay outside the Entries fold.
+  // Export/import controls live in Settings Data, outside Entries.
   const entries = html.slice(html.indexOf('<summary>Entries</summary>'));
-  assert.ok(entries.indexOf('</details>') < entries.indexOf('id="export-json"'));
+  assert.ok(!entries.includes('id="export-json"'));
+  assert.ok(html.indexOf('id="export-json"') < html.indexOf('<summary>Entries</summary>'));
   assert.match(css, /\.collapsible summary\{[^}]*cursor:pointer/);
   assert.match(css, /\.collapsible\[open\] summary::before\{transform:rotate\(90deg\)\}/);
 });
@@ -23,5 +24,5 @@ test('single-line fields sharing a row bottom-align', () => {
   assert.match(css, /\.grid\{[^}]*align-items:end\}/);
   assert.match(css, /\.spo2-edit-row\{[^}]*align-items:end\}/);
   assert.match(css, /\.builder-row\{[^}]*align-items:end\}/);
-  assert.match(sw, /altitude-app-v90/);
+  assert.match(sw, /altitude-app-v91/);
 });
