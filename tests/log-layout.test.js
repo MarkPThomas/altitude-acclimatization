@@ -13,9 +13,9 @@ test('Log: Recent check-ins and Entries are collapsible details', () => {
   assert.ok(!html.includes('<h2>Entries</h2>'));
   // Feeling check-in and Recent check-ins both belong on Log.
   assert.match(html, /id="checkin-card" data-tab-panel="log" hidden/);
-  const current = html.slice(html.indexOf('data-tab-panel="current"'),
-    html.indexOf('data-tab-panel="viewer"'));
-  assert.ok(!current.includes('Feeling check-in'));
+  // Static HTML keeps the form on Log; app.js relocates it to the
+  // bottom of Current Trip as Edit Feeling Check-in (see
+  // feeling-pinned-edit.test.js).
   const log = html.slice(html.indexOf('data-tab-panel="log"'), html.indexOf('</main>'));
   assert.ok(log.indexOf('<h2>Log entry</h2>') < log.indexOf('id="checkin-card"'));
   assert.ok(log.indexOf('id="checkin-card"') < log.indexOf('<summary>Recent check-ins</summary>'));
@@ -38,5 +38,5 @@ test('single-line fields sharing a row bottom-align', () => {
   assert.match(css, /\.grid\{[^}]*align-items:end\}/);
   assert.match(css, /\.spo2-edit-row\{[^}]*align-items:end\}/);
   assert.match(css, /\.builder-row\{[^}]*align-items:end\}/);
-  assert.match(sw, /altitude-app-v99/);
+  assert.match(sw, /altitude-app-v100/);
 });

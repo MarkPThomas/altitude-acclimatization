@@ -117,6 +117,11 @@ function fillDayForm(idx) {
   const graph = dayEditGraphValues({ date: day.date, entries, checkins });
   for (const f of GRAPH_FIELDS) set(f, graph[f]);
   dayFormSnapshot = { ...graph };
+  // Pinned slice drives Edit Feeling Check-in at the bottom of Current
+  // Trip (Mark, Dec 17): retroactive feeling entry for that date.
+  // Arbitrary-date entry stays on Log, where the date is editable.
+  if ($('#checkin-date') && $('#checkin-date').value !== day.date)
+    switchCheckin(day.date, ciContext);
 }
 function clearDayForm() {
   const form = $('#day-form'); if (!form) return;
@@ -694,9 +699,30 @@ function wireTitleEdit(which, getId) {
 }
 
 // --- Tabs ---
+// One Feeling form, two homes (Mark, Dec 17): bottom of Current Trip as
+// "Edit Feeling Check-in" tied to the pinned slice date (date locked),
+// and on Log for arbitrary-date entry (date editable). Relocating the
+// single node keeps one set of ids/handlers/drafts.
+function placeCheckinCard(tab) {
+  const card = $('#checkin-card'); if (!card) return;
+  const summary = card.querySelector('#checkin-fold > summary');
+  const date = $('#checkin-date');
+  if (tab === 'current') {
+    $('#edit-day-card')?.after(card);
+    card.dataset.tabPanel = 'current';
+    if (summary) summary.textContent = 'Edit Feeling Check-in';
+    if (date) date.disabled = true; // pinned slice sets the date
+  } else if (tab === 'log') {
+    $('#recent-checkins-card')?.before(card);
+    card.dataset.tabPanel = 'log';
+    if (summary) summary.textContent = 'Feeling check-in';
+    if (date) date.disabled = false; // arbitrary date
+  }
+}
 function setTab(tab) {
   activeTab = ['current', 'viewer', 'builder', 'log', 'settings'].includes(tab) ? tab : 'current';
   localStorage.setItem('altitude-tab', activeTab);
+  placeCheckinCard(activeTab);
   document.querySelectorAll('#app-tabs [data-tab]').forEach(b =>
     b.setAttribute('aria-selected', String(b.dataset.tab === activeTab)));
   document.querySelectorAll('[data-tab-panel]').forEach(p =>
