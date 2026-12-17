@@ -26,14 +26,14 @@
  */
 import { formatAltitudeAxisFt, formatAltitudeFt } from './units.js';
 /** Responsive pads (Mark, Dec 17): ONE pad for every stacked panel so the
- *  day axis stays aligned. Wide: left 52 / right 56 (was right 92 — far
- *  more space right than left). Narrow (phone, canvas <= 640, matching the
- *  styles.css breakpoint): right pad shrinks to 40 and right-side axes are
- *  dropped, except HRV (small numbers, kept). */
+ *  day axis stays aligned. Horizontal space is precious (Mark, Dec 17):
+ *  wide left/right 48/48 (axis labels ~36px + gap); narrow (canvas <= 640)
+ *  44/26 — right-side axes dropped except HRV small numbers (8px gap +
+ *  ~14px digits + 4px edge). */
 export const NARROW_CHART_MAX_WIDTH = 640;
 export function chartPad(W, opts = {}) {
   const narrow = W <= NARROW_CHART_MAX_WIDTH;
-  return { l: 52, r: narrow ? 40 : 56, t: opts.t ?? 26,
+  return { l: narrow ? 44 : 48, r: narrow ? 26 : 48, t: opts.t ?? 26,
     b: opts.showDateAxis === false ? 16 : 54, narrow, showRightAxis: !narrow };
 }
 /** Emphasis (Mark, Dec 15): SA/CA are the decision curves — thick, default

@@ -55,7 +55,7 @@ const drawAll = (opts = {}) => {
 };
 
 test('regression: SW version + shell includes every panel module', () => {
-  assert.match(sw, /altitude-app-v101/);
+  assert.match(sw, /altitude-app-v104/);
   for (const f of ['chart.js', 'app.js', 'seed-actuals.js', 'seed-garmin.js', 'connect.js'])
     assert.ok(sw.includes(f), f);
 });
@@ -277,10 +277,10 @@ test('regression: balanced margins; narrow drops right axes except HRV', () => {
   // Wide: right pad no longer dwarfs left (was 92 vs 52).
   assert.deepEqual(
     (({ l, r, narrow, showRightAxis }) => ({ l, r, narrow, showRightAxis }))(C.chartPad(800)),
-    { l: 52, r: 56, narrow: false, showRightAxis: true });
+    { l: 48, r: 48, narrow: false, showRightAxis: true });
   assert.deepEqual(
     (({ l, r, narrow, showRightAxis }) => ({ l, r, narrow, showRightAxis }))(C.chartPad(390)),
-    { l: 52, r: 40, narrow: true, showRightAxis: false });
+    { l: 44, r: 26, narrow: true, showRightAxis: false });
   assert.equal(C.chartPad(C.NARROW_CHART_MAX_WIDTH).narrow, true);
   assert.equal(C.chartPad(C.NARROW_CHART_MAX_WIDTH + 1).narrow, false);
   const wide = drawAll(), narrow = drawAll({ width: 390 });
@@ -292,14 +292,14 @@ test('regression: balanced margins; narrow drops right axes except HRV', () => {
     assert.ok(pads.every(p => p.l === pads[0].l && p.r === pads[0].r));
   }
   // Narrow altitude: ft ticks only on left (5), not duplicated right.
-  assert.ok(!texts(narrow, 'alt').some(t => /k ft/.test(t.t) && t.x > 390 - 40));
+  assert.ok(!texts(narrow, 'alt').some(t => /k ft/.test(t.t) && t.x > 390 - 26));
   assert.ok(texts(wide, 'alt').filter(t => /ft|k/.test(t.t)).length >= 8);
   // Narrow strain/feeling: no right scale values/title; left labels remain.
   assert.ok(!texts(narrow, 'strain').some(t => t.t === '● RHR bpm'));
   assert.ok(texts(wide, 'strain').some(t => t.t === '● RHR bpm'));
   assert.ok(texts(narrow, 'feeling').some(t => t.t === 'worst 5'));
-  assert.ok(!texts(narrow, 'feeling').some(t => t.x > 390 - 40));
+  assert.ok(!texts(narrow, 'feeling').some(t => t.x > 390 - 26));
   // HRV right axis kept narrow: title + values right of plot edge.
   assert.ok(texts(narrow, 'spo2').some(t => t.t === 'HRV ms ◆'));
-  assert.ok(texts(narrow, 'spo2').some(t => /^\d+$/.test(t.t) && t.x >= 390 - 40 + 8));
+  assert.ok(texts(narrow, 'spo2').some(t => /^\d+$/.test(t.t) && t.x >= 390 - 26 + 8));
 });
