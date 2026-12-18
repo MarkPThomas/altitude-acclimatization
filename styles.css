@@ -1,8 +1,6 @@
-/* Dark is the default palette; light only when the system asks for it.
-   The phone build forces dark (mobile/app.json userInterfaceStyle),
-   so its WebView reports prefers-color-scheme: dark like Chrome. */
-:root{color-scheme:light dark;--bg:#101418;--fg:#e8ecef;--mut:#9aa7b1;--acc:#27c;--warn:#ff7b72;--card:#1a2129}
-@media(prefers-color-scheme:light){:root{--bg:#f6f8fa;--fg:#141a20;--mut:#5a6874;--warn:#c33;--card:#fff}}
+/* Dark everywhere (Mark, Dec 18): web PWA matches installed build,
+   regardless of system/browser light theme. No light palette. */
+:root{color-scheme:dark;--bg:#101418;--fg:#e8ecef;--mut:#9aa7b1;--acc:#27c;--warn:#ff7b72;--card:#1a2129}
 /* Responsive text (Mark, Dec 17): fluid root size — ~14.4px on a 390px
    phone (high-DPR, still readable), scaling up to the full 16px by
    ~800px/laptop. Every rem-sized label/heading/legend follows, saving

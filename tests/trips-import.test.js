@@ -31,10 +31,10 @@ test('FIT import: binary record msgs, enhanced_altitude scale/offset, FIT epoch'
   assert.throws(() => parseFit(new Uint8Array([1, 2, 3])), /too small|signature/);
 });
 test('planned/actual merge: actual wins, planned preserved, extra actual day appended', () => {
-  const planned = [{ date: '2026-12-17', sleepFt: 9184, maxFt: 9184, label: 'Quito' },
-                   { date: '2026-12-18', sleepFt: 9184, maxFt: 12900, label: 'Quito' }];
-  const actual = [{ date: '2026-12-18', sleepFt: 9184, maxFt: 11500, source: 'garmin' },
-                  { date: '2026-12-19', sleepFt: 9184, maxFt: 15681, source: 'manual' }];
+  const planned = [{ date: '2027-12-17', sleepFt: 9184, maxFt: 9184, label: 'Quito' },
+                   { date: '2027-12-18', sleepFt: 9184, maxFt: 12900, label: 'Quito' }];
+  const actual = [{ date: '2027-12-18', sleepFt: 9184, maxFt: 11500, source: 'garmin' },
+                  { date: '2027-12-19', sleepFt: 9184, maxFt: 15681, source: 'manual' }];
   const m = mergePlannedActual(planned, actual);
   assert.equal(m.length, 3);
   assert.equal(m[0].hasActual, false); assert.equal(m[0].maxFt, 9184);

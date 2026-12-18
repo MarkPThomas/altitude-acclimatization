@@ -3,22 +3,18 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
-// Mark, Dec 17: phone build should look dark like Chrome. The PWA is
-// scheme-aware (dark default, light on request). Expo
-// userInterfaceStyle:'dark' does NOT force Android WebView's
-// prefers-color-scheme (follows phone system theme — light phone got
-// light palette, Dec 17), so the phone bundle carries a dark override
-// after styles.css. No theme
-// toggle exists and none was added (unasked UI).
-test('phone shell forces dark; PWA follows prefers-color-scheme', () => {
+// Mark, Dec 17-18: dark everywhere. Installed build was forced dark,
+// but web PWA still followed system light. No light palette, no
+// prefers-color-scheme branch, no unasked theme toggle.
+test('web PWA and phone shell force dark', () => {
   const cfg = JSON.parse(read('mobile/app.json')).expo;
   assert.equal(cfg.userInterfaceStyle, 'dark');
   const css = read('styles.css');
-  assert.match(css, /color-scheme:light dark/);
-  assert.match(css, /@media\(prefers-color-scheme:light\)/);
+  assert.match(css, /color-scheme:dark;/);
+  assert.doesNotMatch(css, /prefers-color-scheme|color-scheme:light|--bg:#f6f8fa/);
   const html = read('index.html');
-  assert.match(html, /theme-color" media="\(prefers-color-scheme: dark\)"/);
-  assert.match(html, /theme-color" media="\(prefers-color-scheme: light\)"/);
+  assert.match(html, /<meta name="theme-color" content="#101418">/);
+  assert.doesNotMatch(html, /prefers-color-scheme|#f6f8fa/);
   assert.ok(!/theme-toggle|dark-mode-toggle/.test(html), 'no unasked toggle');
 });
 
@@ -36,12 +32,10 @@ const contrast = (a, b) => {
 const vars = block => Object.fromEntries(
   [...block.matchAll(/--(\w+):(#[0-9a-fA-F]+)/g)].map(m => [m[1], m[2]]));
 
-test('dark and light palettes meet WCAG AA text contrast', () => {
+test('dark palette meets WCAG AA text contrast', () => {
   const css = read('styles.css');
   const dark = vars(css.match(/:root\{([^}]*)\}/)[1]);
-  const light = { ...dark,
-    ...vars(css.match(/prefers-color-scheme:light\)\{:root\{([^}]*)\}/)[1]) };
-  for (const [name, v] of [['dark', dark], ['light', light]]) {
+  for (const [name, v] of [['dark', dark]]) {
     assert.ok(contrast(v.fg, v.bg) >= 4.5, `${name} fg/bg`);
     assert.ok(contrast(v.fg, v.card) >= 4.5, `${name} fg/card`);
     assert.ok(contrast(v.mut, v.card) >= 4.5, `${name} mut/card`);
@@ -52,14 +46,12 @@ test('dark and light palettes meet WCAG AA text contrast', () => {
   assert.ok(contrast('#888888', dark.card) >= 4.5, 'axis gray on dark card');
 });
 
-test('sw version bumped', () => assert.match(read('sw.js'), /altitude-app-v119/));
+test('sw version bumped', () => assert.match(read('sw.js'), /altitude-app-v120/));
 
 test('phone bundle forces dark palette regardless of system theme', () => {
   const bundle = readFileSync(new URL('../mobile/scripts/bundle-pwa.js', import.meta.url), 'utf8');
   assert.match(bundle, /color-scheme:dark;--bg:#101418/);
   const pwaHtml = readFileSync(new URL('../mobile/src/pwaHtml.ts', import.meta.url), 'utf8');
-  // Override must come AFTER the light media block to win the cascade.
-  assert.ok(pwaHtml.indexOf('prefers-color-scheme:light') <
-    pwaHtml.indexOf('color-scheme:dark;--bg:#101418'),
-    'dark override after light block in bundled html');
+  assert.doesNotMatch(pwaHtml, /prefers-color-scheme:light|--bg:#f6f8fa/);
+  assert.match(pwaHtml, /color-scheme:dark;--bg:#101418/);
 });

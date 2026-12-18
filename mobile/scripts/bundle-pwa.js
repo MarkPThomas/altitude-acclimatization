@@ -70,9 +70,8 @@ html = html.replace(/<link rel="manifest"[^>]*>/, '')
     // userInterfaceStyle:'dark' does NOT force Android WebView's
     // prefers-color-scheme — it follows the phone system theme, so a
     // light-mode phone got the light palette despite app.json. This
-    // override sits after styles.css, so it wins over the
-    // prefers-color-scheme:light block regardless of system theme.
-    // Browser PWA is untouched and still follows the system.
+    // override sits after styles.css as belt-and-braces; styles.css
+    // itself is dark-only since Dec 18 (web matches installed).
     () => '<style>' + read('styles.css') + '</style>' +
       '<style>:root{color-scheme:dark;--bg:#101418;--fg:#e8ecef;' +
       '--mut:#9aa7b1;--warn:#ff7b72;--card:#1a2129}</style>')
