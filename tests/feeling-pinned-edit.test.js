@@ -30,5 +30,5 @@ test('Edit Feeling Check-in: bottom of Current, pinned date; Log arbitrary date'
   const fill = app.slice(app.indexOf('function fillDayForm'),
     app.indexOf('function clearDayForm'));
   assert.match(fill, /switchCheckin\(day\.date, ciContext\)/);
-  assert.match(sw, /altitude-app-v121/);
+  assert.match(sw, /altitude-app-v122/);
 });

@@ -49,5 +49,5 @@ test('single-line fields sharing a row bottom-align', () => {
   assert.match(css, /\.grid\{[^}]*align-items:end\}/);
   assert.match(css, /\.spo2-edit-row\{[^}]*align-items:end\}/);
   assert.match(css, /\.builder-row\{[^}]*align-items:end\}/);
-  assert.match(sw, /altitude-app-v121/);
+  assert.match(sw, /altitude-app-v122/);
 });

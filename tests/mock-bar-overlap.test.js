@@ -1,22 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-const mock = readFileSync(new URL('../preview/mock-native.js', import.meta.url), 'utf8');
-const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+import { existsSync, readFileSync } from 'node:fs';
+const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
-test('mock-native bottom bar does not hide page bottom (Mark Dec 17)', () => {
-  // Bar is fixed bottom in ?preview=1 (Mark's preview URL), so without
-  // reserved space it constantly covers whatever is at the bottom.
-  assert.match(html, /preview\/mock-native\.js/);
-  assert.match(mock, /position:fixed;bottom:0/);
-  // Reserve exactly the bar's real height (it wraps on narrow screens).
-  assert.match(mock, /const h = bar\.offsetHeight/);
-  assert.match(mock, /document\.body\.style\.paddingBottom = h \+ 'px'/);
-  // Anchor/focus scrolling also lands clear of the bar.
-  assert.match(mock, /document\.documentElement\.style\.scrollPaddingBottom = \(h \+ 8\) \+ 'px'/);
-  // Height changes (wrap/resize) re-sync the reserved space.
-  assert.match(mock, /new ResizeObserver\(syncBarSpace\)\.observe\(bar\)/);
-  assert.match(mock, /addEventListener\('resize', syncBarSpace\)/);
-  assert.ok(mock.indexOf('appendChild(bar)') < mock.indexOf('syncBarSpace()'),
-    'space synced after bar is in the DOM (offsetHeight valid)');
+// Mark, Dec 18: "Be gone!" The ?preview=1 mock-native sticky footer
+// (Alt ft / Snapshot now / Test notification) is removed entirely —
+// no script tag, no preview file, no bundle stripper left behind.
+test('no mock-native sticky footer anywhere in the shell', () => {
+  const html = read('index.html');
+  assert.ok(!html.includes('mock-native'));
+  assert.ok(!html.includes('Mock native'));
+  assert.ok(!html.includes('Snapshot now'));
+  assert.ok(!html.includes('Test notification'));
+  assert.ok(!existsSync(new URL('../preview/mock-native.js', import.meta.url)),
+    'preview/mock-native.js deleted');
+  assert.ok(!read('mobile/scripts/bundle-pwa.js').includes('mock-native'),
+    'bundle script no longer strips a footer that does not exist');
+  assert.ok(!read('mobile/src/pwaHtml.ts').includes('mock-native'),
+    'phone bundle carries no footer');
+  assert.ok(!read('sw.js').includes('mock-native'),
+    'service worker precaches no footer');
 });

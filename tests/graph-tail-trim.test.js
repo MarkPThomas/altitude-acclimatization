@@ -48,5 +48,5 @@ test('no "(completed)" in trip titles; date is sufficient', () => {
 
 test('sw version bumped', () => {
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /altitude-app-v121/);
+  assert.match(sw, /altitude-app-v122/);
 });
