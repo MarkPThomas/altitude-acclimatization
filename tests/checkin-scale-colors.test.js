@@ -16,5 +16,5 @@ test('check-in 1-5 ratings color-coded green to red, outline unselected, fill se
   // Selected: full fill with per-value readable foreground + strong outline.
   assert.match(css, /\.scale-btns button\[aria-pressed="true"\]\{background:var\(--scale\);color:var\(--scale-fg\);outline:3px solid var\(--fg\)/);
   assert.match(css, /\.scale-btns button:focus-visible\{outline:3px solid var\(--acc\)/);
-  assert.match(sw, /altitude-app-v120/);
+  assert.match(sw, /altitude-app-v121/);
 });

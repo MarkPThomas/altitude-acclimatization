@@ -16,6 +16,14 @@ test('web PWA and phone shell force dark', () => {
   assert.match(html, /<meta name="theme-color" content="#101418">/);
   assert.doesNotMatch(html, /prefers-color-scheme|#f6f8fa/);
   assert.ok(!/theme-toggle|dark-mode-toggle/.test(html), 'no unasked toggle');
+  // v121: Mark still saw light seconds after v120 push (Pages deploy
+  // lag / cached light styles.css). Inline dark paint after the
+  // stylesheet link wins over stale CSS; versioned href busts HTTP
+  // cache; visible stamp proves which shell is running.
+  assert.match(html, /href="styles\.css\?v=121"/);
+  assert.ok(html.indexOf('styles.css?v=121') < html.indexOf(':root{color-scheme:dark'),
+    'inline dark paint after stylesheet link');
+  assert.match(html, /id="app-version"[^>]*>v121</);
 });
 
 function lum(hex) {
@@ -46,7 +54,7 @@ test('dark palette meets WCAG AA text contrast', () => {
   assert.ok(contrast('#888888', dark.card) >= 4.5, 'axis gray on dark card');
 });
 
-test('sw version bumped', () => assert.match(read('sw.js'), /altitude-app-v120/));
+test('sw version bumped', () => assert.match(read('sw.js'), /altitude-app-v121/));
 
 test('phone bundle forces dark palette regardless of system theme', () => {
   const bundle = readFileSync(new URL('../mobile/scripts/bundle-pwa.js', import.meta.url), 'utf8');

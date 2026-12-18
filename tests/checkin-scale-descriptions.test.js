@@ -18,5 +18,5 @@ test('check-in scale descriptions sit beneath their own buttons, no collapsible'
   assert.match(css, /\.scale-choice\{display:flex;flex-direction:column;min-width:0\}/);
   assert.match(css, /\.scale-btns button\{width:100%/);
   assert.match(css, /\.scale-desc\{[^}]*text-align:center;overflow-wrap:anywhere\}/);
-  assert.match(sw, /altitude-app-v120/);
+  assert.match(sw, /altitude-app-v121/);
 });
