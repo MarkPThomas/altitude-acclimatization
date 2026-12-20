@@ -4,7 +4,7 @@
 // Dec 11 Denver 5,280 ft (flight cabin excluded); Dec 12 Leadville sleep
 // 10,152 ft, highpoint Fremont Pass ~11,318 ft drive; Dec 13 Turquoise
 // Lake highpoint ~10,400 ft ESTIMATE (5.05 mi / 394 ft gain); Dec 14-15 Leadville 10,152 ft; Dec 16 Denver overnight
-// cafe 5,280 ft (Fremont Pass assumed highpoint); Dec 17 Quito travel assumed. These pre-trip actuals feed the merged model so
+// cafe 5,280 ft (Fremont Pass assumed highpoint); Dec 17 Quito travel assumed; Dec 18-20 Quito sleep 9,350 ft, Dec 18 El Panecillo 9,895 ft, Dec 19 max unknown (Quito floor), Dec 20 Rucu Pichincha 15,413 ft. These pre-trip actuals feed the merged model so
 // past SA/CA curves compute from the home baseline, not from Denver.
 // Idempotent: fills missing dates and upgrades only earlier seed rows
 // (id seed-actual-<date>); a manually logged actual is never overwritten.
@@ -299,6 +299,59 @@ export const SEED_ACTUAL_DAYS = [
   "maxFt": 9350,
   "source": "seed-assumed",
   "notes": "Assumed travel day DEN-MIA-Quito, sleep Quito ~9,350 ft. Flight cabin altitude excluded. Confirm after arrival."
+ },
+ {
+  "id": "seed-actual-2026-12-18",
+  "tripId": "south-america-2026-27",
+  "kind": "actual",
+  "activity": "",
+  "hours": 8,
+  "date": "2026-12-18",
+  "label": "Quito",
+  "campLabel": "Quito",
+  "campLabelSource": "manual",
+  "highpointLabel": "El Panecillo",
+  "highpointLabelSource": "manual",
+  "sleepFt": 9350,
+  "maxFt": 9895,
+  "source": "seed-recorded",
+  "maxSource": "seed-assumed",
+  "notes": "Landed Quito 2:10 AM, hotel in Quito ~9,350 ft. Walked to El Panecillo (3,016 m / 9,895 ft published elevation) and back via Basilica."
+ },
+ {
+  "id": "seed-actual-2026-12-19",
+  "tripId": "south-america-2026-27",
+  "kind": "actual",
+  "activity": "",
+  "hours": 8,
+  "date": "2026-12-19",
+  "label": "Quito",
+  "campLabel": "Quito",
+  "campLabelSource": "manual",
+  "highpointLabel": "Quito",
+  "highpointLabelSource": "inferred",
+  "sleepFt": 9350,
+  "maxFt": 9350,
+  "source": "seed-recorded",
+  "maxSource": "seed-assumed",
+  "notes": "Quito day, sleep ~9,350 ft. Day max not recorded; 9,350 ft is the known Quito floor, not a measured highpoint."
+ },
+ {
+  "id": "seed-actual-2026-12-20",
+  "tripId": "south-america-2026-27",
+  "kind": "actual",
+  "activity": "",
+  "hours": 8,
+  "date": "2026-12-20",
+  "label": "Quito",
+  "campLabel": "Quito",
+  "campLabelSource": "manual",
+  "highpointLabel": "Rucu Pichincha",
+  "highpointLabelSource": "manual",
+  "sleepFt": 9350,
+  "maxFt": 15413,
+  "source": "seed-recorded",
+  "notes": "TeleferiQo to Cruz Loma, summited Rucu Pichincha (4,700 m; 6.73 mi, 2,589 ft gain, 3:28). Sleep Quito ~9,350 ft."
  }
 ];
 

@@ -23,7 +23,7 @@ test('web PWA and phone shell force dark', () => {
   assert.match(html, /href="styles\.css\?v=122"/);
   assert.ok(html.indexOf('styles.css?v=122') < html.indexOf(':root{color-scheme:dark'),
     'inline dark paint after stylesheet link');
-  assert.match(html, /id="app-version"[^>]*>v122</);
+  assert.match(html, /id="app-version"[^>]*>v123</);
 });
 
 function lum(hex) {
@@ -54,7 +54,7 @@ test('dark palette meets WCAG AA text contrast', () => {
   assert.ok(contrast('#888888', dark.card) >= 4.5, 'axis gray on dark card');
 });
 
-test('sw version bumped', () => assert.match(read('sw.js'), /altitude-app-v122/));
+test('sw version bumped', () => assert.match(read('sw.js'), /altitude-app-v123/));
 
 test('phone bundle forces dark palette regardless of system theme', () => {
   const bundle = readFileSync(new URL('../mobile/scripts/bundle-pwa.js', import.meta.url), 'utf8');
