@@ -20,12 +20,11 @@ test('merged order Altitude/SpO2+HRV/strain/Feeling in HTML', () => {
 
 test('seeded Garmin strain: baseline median, Dec14 amber', () => {
   const { points, baseline } = strainSeries(SEED_GARMIN_CHECKINS, [], dates);
-  // Dec 10 pre-trip excluded by display dates; Dec11-16 RHR 53,52,55,61,56,54
-  assert.deepEqual(points.map(p => [p.date, p.overnightRestingHrBpm]),
-    [['2026-12-11', 53], ['2026-12-12', 52], ['2026-12-13', 55],
-     ['2026-12-14', 61], ['2026-12-15', 56], ['2026-12-16', 54]]);
-  assert.equal(baseline, 54.5);
-  assert.equal(points.find(p => p.date === '2026-12-14').level, 'amber'); // +6.5
+  // Dec 10 pre-trip excluded; Dec11-24 RHR (no Dec17 cafe night)
+  assert.deepEqual(points.map(p => p.overnightRestingHrBpm),
+    [53, 52, 55, 61, 56, 54, 58, 54, 51, 56, 57, 54, 59]);
+  assert.equal(baseline, 55);
+  assert.equal(points.find(p => p.date === '2026-12-14').level, 'amber'); // +6
   assert.equal(strainLevel(3.9), 'normal');
   assert.equal(strainLevel(4), 'amber');
   assert.equal(strainLevel(8), 'red');
@@ -38,9 +37,9 @@ test('panel tooltips max 4 lines, future heart fields —', () => {
   const future = panelTooltip('spo2-hrv', { date: '2027-01-12' }, ctx);
   assert.deepEqual(future.lines, ['○ SpO2 —', '◆ HRV —']);
   const dec14 = panelTooltip('spo2-hrv', { date: '2026-12-14' }, ctx);
-  assert.match(dec14.lines[1], /◆ HRV 31 ms · RHR elevated \(\+4–7\) \(\+7 vs baseline\)/);
+  assert.match(dec14.lines[1], /◆ HRV 31 ms · RHR elevated \(\+4–7\) \(\+6 vs baseline\)/);
   const strain = panelTooltip('strain', { date: '2026-12-14' }, ctx);
-  assert.match(strain.lines[0], /● Resting HR 61 bpm · \+7 vs baseline 55 — elevated \(\+4–7\)/);
+  assert.match(strain.lines[0], /● Resting HR 61 bpm · \+6 vs baseline 55 — elevated \(\+4–7\)/);
   // Mark Dec 17: strain text states meaning, never the color name.
   assert.doesNotMatch(dec14.lines[1] + strain.lines[0], /amber|\bred\b|\bmed\b/);
   for (const panel of MERGED_PANELS) {

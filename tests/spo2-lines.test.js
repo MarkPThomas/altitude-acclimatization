@@ -61,5 +61,5 @@ test('HRV diamonds drawn from seeded Garmin check-ins (regression Dec17)', async
   drawSpo2Chart(canvas, merged, seed,
     { checkins: SEED_GARMIN_CHECKINS, showSpo2: true, showWatch: true, today: '2026-12-17' });
   const hrv = canvas._spo2Points.filter(p => p.kind === 'hrv');
-  assert.deepEqual(hrv.map(p => p.overnightHrvMs), [45, 52, 39, 31, 34, 42]);
+  assert.deepEqual(hrv.map(p => p.overnightHrvMs), [45, 52, 39, 31, 34, 42, 41, 36, 49, 38, 33, 48, 35]);
 });

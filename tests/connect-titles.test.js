@@ -15,5 +15,5 @@ test('Strava/Garmin titles top-aligned in Connect accounts', () => {
   // rather than squeezing into the generic 240px-minimum .grid.
   assert.match(css, /#connect-accounts \.grid\{[^}]*grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,260px\),1fr\)\)\}/);
   assert.match(css, /#connect-accounts h3\{margin-top:0\}/);
-  assert.match(sw, /altitude-app-v123/);
+  assert.match(sw, /altitude-app-v124/);
 });

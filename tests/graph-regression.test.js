@@ -55,7 +55,7 @@ const drawAll = (opts = {}) => {
 };
 
 test('regression: SW version + shell includes every panel module', () => {
-  assert.match(sw, /altitude-app-v123/);
+  assert.match(sw, /altitude-app-v124/);
   for (const f of ['chart.js', 'app.js', 'seed-actuals.js', 'seed-garmin.js', 'connect.js'])
     assert.ok(sw.includes(f), f);
 });
@@ -118,7 +118,7 @@ test('regression: all panels draw, right-side scales present', () => {
   // strain: baseline + right RHR scale
   assert.ok(texts('strain').some(t => /Resting HR bpm · baseline 55/.test(t)));
   assert.ok(texts('strain').includes('● RHR bpm'));
-  assert.equal(c.strain._strainGeom.baseline, 54.5);
+  assert.equal(c.strain._strainGeom.baseline, 55);
   // feeling: feeling label, worst/best anchors, right 1-5, no altitude label
   assert.ok(texts('feeling').includes('feeling'));
   assert.ok(texts('feeling').includes('worst 5') && texts('feeling').includes('best 1'));
@@ -232,8 +232,8 @@ test('regression: SpO2 lines chronological, HRV/strain seeded values', () => {
     assert.deepEqual(xs, [...xs].sort((a, b) => a - b), line.key || line.label);
   }
   const strain = C.strainSeries(checkins, [], dates);
-  assert.deepEqual(strain.points.map(p => p.overnightRestingHrBpm), [53, 52, 55, 61, 56, 54]);
-  assert.equal(strain.baseline, 54.5);
+  assert.deepEqual(strain.points.map(p => p.overnightRestingHrBpm), [53, 52, 55, 61, 56, 54, 58, 54, 51, 56, 57, 54, 59]);
+  assert.equal(strain.baseline, 55);
   assert.equal(C.strainLevel(3.99), 'normal');
   assert.equal(C.strainLevel(4), 'amber');
   assert.equal(C.strainLevel(8), 'red');

@@ -4,10 +4,10 @@ import { SEED_ACTUAL_DAYS, seedActualsToApply } from '../seed-actuals.js';
 import { mergePlannedActual, modelForDays } from '../trips.js';
 import tripsSeed from '../trips-seed.json' with { type: 'json' };
 
-test('SF->now seed: Dec 1-20 values, assumed/estimate labeled', () => {
-  assert.equal(SEED_ACTUAL_DAYS.length, 20);
+test('SF->now seed: Dec 1-24 values, assumed/estimate labeled', () => {
+  assert.equal(SEED_ACTUAL_DAYS.length, 24);
   assert.equal(SEED_ACTUAL_DAYS[0].date, '2026-12-01');
-  assert.equal(SEED_ACTUAL_DAYS.at(-1).date, '2026-12-20');
+  assert.equal(SEED_ACTUAL_DAYS.at(-1).date, '2026-12-24');
   for (const d of SEED_ACTUAL_DAYS.slice(0, 10)) {
     assert.deepEqual([d.sleepFt, d.maxFt, d.source], [50, 50, 'seed-assumed']);
     assert.match(d.notes, /Assumed home baseline/);
@@ -29,6 +29,12 @@ test('SF->now seed: Dec 1-20 values, assumed/estimate labeled', () => {
   assert.match(by['2026-12-19'].notes, /max not recorded/);
   assert.deepEqual([by['2026-12-20'].sleepFt, by['2026-12-20'].maxFt, by['2026-12-20'].highpointLabel],
     [9350, 15413, 'Rucu Pichincha']);
+  assert.deepEqual([by['2026-12-21'].sleepFt, by['2026-12-21'].maxFt, by['2026-12-21'].highpointLabel],
+    [10168, 15223, 'Rumiñahui']);
+  assert.deepEqual([by['2026-12-22'].sleepFt, by['2026-12-22'].maxFt], [10168, 15708]);
+  assert.deepEqual([by['2026-12-23'].sleepFt, by['2026-12-23'].maxFt], [15500, 15500]);
+  assert.deepEqual([by['2026-12-24'].sleepFt, by['2026-12-24'].maxFt, by['2026-12-24'].highpointLabel],
+    [8307, 16818, 'Iliniza Norte']);
   // trips-seed.json carries the same actuals for a fresh load.
   const trip = tripsSeed.trips.find(t => t.id === 'south-america-2026-27');
   assert.deepEqual(trip.actualDays.map(d => [d.date, d.sleepFt, d.maxFt]),
@@ -36,11 +42,11 @@ test('SF->now seed: Dec 1-20 values, assumed/estimate labeled', () => {
 });
 
 test('seed apply is idempotent and never overwrites a manual log', () => {
-  assert.equal(seedActualsToApply([]).length, 20);
+  assert.equal(seedActualsToApply([]).length, 24);
   assert.deepEqual(seedActualsToApply(SEED_ACTUAL_DAYS), []);
   const manual = [{ id: 'manual-1', date: '2026-12-13', sleepFt: 10152, maxFt: 10600 }];
   const apply = seedActualsToApply(manual);
-  assert.equal(apply.length, 19);
+  assert.equal(apply.length, 23);
   assert.ok(!apply.some(d => d.date === '2026-12-13'));
   // Earlier seed row (old Dec 11 5,000 ft) upgrades; identical seed does not.
   const stale = [{ ...SEED_ACTUAL_DAYS[10], sleepFt: 5000, maxFt: 5000 }];
