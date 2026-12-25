@@ -34,7 +34,7 @@ test('SF->now seed: Dec 1-24 values, assumed/estimate labeled', () => {
   assert.deepEqual([by['2026-12-22'].sleepFt, by['2026-12-22'].maxFt], [10168, 15708]);
   assert.deepEqual([by['2026-12-23'].sleepFt, by['2026-12-23'].maxFt], [15500, 15500]);
   assert.deepEqual([by['2026-12-24'].sleepFt, by['2026-12-24'].maxFt, by['2026-12-24'].highpointLabel],
-    [8307, 16818, 'Iliniza Norte']);
+    [7218, 16818, 'Iliniza Norte']);
   // trips-seed.json carries the same actuals for a fresh load.
   const trip = tripsSeed.trips.find(t => t.id === 'south-america-2026-27');
   assert.deepEqual(trip.actualDays.map(d => [d.date, d.sleepFt, d.maxFt]),

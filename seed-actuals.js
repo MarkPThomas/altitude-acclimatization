@@ -4,7 +4,7 @@
 // Dec 11 Denver 5,280 ft (flight cabin excluded); Dec 12 Leadville sleep
 // 10,152 ft, highpoint Fremont Pass ~11,318 ft drive; Dec 13 Turquoise
 // Lake highpoint ~10,400 ft ESTIMATE (5.05 mi / 394 ft gain); Dec 14-15 Leadville 10,152 ft; Dec 16 Denver overnight
-// cafe 5,280 ft (Fremont Pass assumed highpoint); Dec 17 Quito travel assumed; Dec 18-20 Quito sleep 9,350 ft, Dec 18 El Panecillo 9,895 ft, Dec 19 max unknown (Quito floor), Dec 20 Rucu Pichincha 15,413 ft; Dec 21-22 Machachi sleep 10,168 ft (planned/workbook elevation), Ruminahui 15,223 / Corazon 15,708 ft; Dec 23 Ilinizas Refugio 15,500 ft; Dec 24 Iliniza Norte 16,818 ft, sleep Otavalo 8,307 ft. These pre-trip actuals feed the merged model so
+// cafe 5,280 ft (Fremont Pass assumed highpoint); Dec 17 Quito travel assumed; Dec 18-20 Quito sleep 9,350 ft, Dec 18 El Panecillo 9,895 ft, Dec 19 max unknown (Quito floor), Dec 20 Rucu Pichincha 15,413 ft; Dec 21-22 Machachi sleep 10,168 ft (planned/workbook elevation), Ruminahui 15,223 / Corazon 15,708 ft; Dec 23 Ilinizas Refugio 15,500 ft; Dec 24 Iliniza Norte 16,818 ft, sleep Cumbayá 7,218 ft (Mark corrected Dec 24 evening: Hotel Cumbayá Sanvy, not Otavalo). These pre-trip actuals feed the merged model so
 // past SA/CA curves compute from the home baseline, not from Denver.
 // Idempotent: fills missing dates and upgrades only earlier seed rows
 // (id seed-actual-<date>); a manually logged actual is never overwritten.
@@ -411,15 +411,15 @@ export const SEED_ACTUAL_DAYS = [
   "activity": "",
   "hours": 8,
   "date": "2026-12-24",
-  "label": "Otavalo",
-  "campLabel": "Otavalo",
+  "label": "Cumbayá",
+  "campLabel": "Cumbayá",
   "campLabelSource": "manual",
   "highpointLabel": "Iliniza Norte",
   "highpointLabelSource": "manual",
-  "sleepFt": 8307,
+  "sleepFt": 7218,
   "maxFt": 16818,
   "source": "seed-recorded",
-  "notes": "Summited Iliniza Norte (16,818 ft, 4.38 mi, 1,388 ft gain, 2:52) with Serhiy, then Otavalo. Sleep Otavalo 8,307 ft."
+  "notes": "Summited Iliniza Norte (16,818 ft, 4.38 mi, 1,388 ft gain, 2:52) with Serhiy, then Cumbayá. Sleep Cumbayá 7,218 ft."
  }
 ];
 

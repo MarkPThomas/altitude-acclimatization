@@ -10,5 +10,5 @@ test('narrow maximizes plot width', () => {
   const css = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
   assert.match(css, /@media\(max-width:640px\)\{header,main\{padding:12px 8px\}\.card\{padding:10px\}\}/);
   const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  assert.match(sw, /altitude-app-v124/);
+  assert.match(sw, /altitude-app-v125/);
 });

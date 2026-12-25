@@ -49,5 +49,5 @@ test('range window is draggable without scroll hijack; sw bumped', () => {
   const css = read('styles.css');
   assert.match(css, /\.range-window\{[^}]*cursor:grab;touch-action:none\}/);
   assert.match(css, /\.date-range\{/);
-  assert.match(read('sw.js'), /altitude-app-v124/);
+  assert.match(read('sw.js'), /altitude-app-v125/);
 });
