@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { SEED_GARMIN_CHECKINS, seedGarminToApply } from '../seed-garmin.js';
 import { normalizeCheckin, checkinsToCsv } from '../checkins.js';
 
-test('garmin seed Dec10-16 + Dec18-24 values + source', () => {
-  assert.equal(SEED_GARMIN_CHECKINS.length, 14);
+test('garmin seed Dec10-16 + Dec18-26 values + source', () => {
+  assert.equal(SEED_GARMIN_CHECKINS.length, 16);
   const d14 = SEED_GARMIN_CHECKINS.find(c => c.date === '2026-12-14');
   assert.deepEqual([d14.overnightRestingHrBpm, d14.overnightHrvMs,
     d14.garminBodyBattery, d14.garminStress, d14.garminSleepHours,
@@ -21,7 +21,7 @@ test('garmin seed Dec10-16 + Dec18-24 values + source', () => {
   assert.match(checkinsToCsv([n]), /garminSleepHours/);
 });
 test('garmin seed idempotent, manual wins', () => {
-  assert.equal(seedGarminToApply([]).length, 14);
+  assert.equal(seedGarminToApply([]).length, 16);
   assert.deepEqual(seedGarminToApply(SEED_GARMIN_CHECKINS.map(normalizeCheckin)), []);
   const manual = normalizeCheckin({ id: 'm1', date: '2026-12-14', context: 'morning',
     answers: { headache: 2 }, garminBodyBattery: 99, garminSource: 'manual' });

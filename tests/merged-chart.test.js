@@ -22,7 +22,7 @@ test('seeded Garmin strain: baseline median, Dec14 amber', () => {
   const { points, baseline } = strainSeries(SEED_GARMIN_CHECKINS, [], dates);
   // Dec 10 pre-trip excluded; Dec11-24 RHR (no Dec17 cafe night)
   assert.deepEqual(points.map(p => p.overnightRestingHrBpm),
-    [53, 52, 55, 61, 56, 54, 58, 54, 51, 56, 57, 54, 59]);
+    [53, 52, 55, 61, 56, 54, 58, 54, 51, 56, 57, 54, 59, 53, 59]);
   assert.equal(baseline, 55);
   assert.equal(points.find(p => p.date === '2026-12-14').level, 'amber'); // +6
   assert.equal(strainLevel(3.9), 'normal');

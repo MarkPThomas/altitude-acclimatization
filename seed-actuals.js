@@ -420,6 +420,40 @@ export const SEED_ACTUAL_DAYS = [
   "maxFt": 16818,
   "source": "seed-recorded",
   "notes": "Summited Iliniza Norte (16,818 ft, 4.38 mi, 1,388 ft gain, 2:52) with Serhiy, then Cumbayá. Sleep Cumbayá 7,218 ft."
+ },
+ {
+  "id": "seed-actual-2026-12-25",
+  "tripId": "south-america-2026-27",
+  "kind": "actual",
+  "activity": "",
+  "hours": 8,
+  "date": "2026-12-25",
+  "label": "Cayambe Refuge",
+  "campLabel": "Cayambe Refuge",
+  "campLabelSource": "manual",
+  "highpointLabel": "Cayambe Refuge",
+  "highpointLabelSource": "manual",
+  "sleepFt": 15092,
+  "maxFt": 15092,
+  "source": "seed-recorded",
+  "notes": "Cayambe Refuge sleep 15,092 ft (~15,000 ft; Mark: pretty comfortable). Woke 11 PM for summit climb."
+ },
+ {
+  "id": "seed-actual-2026-12-26",
+  "tripId": "south-america-2026-27",
+  "kind": "actual",
+  "activity": "",
+  "hours": 8,
+  "date": "2026-12-26",
+  "label": "Papallacta",
+  "campLabel": "Papallacta",
+  "campLabelSource": "manual",
+  "highpointLabel": "Cayambe",
+  "highpointLabelSource": "manual",
+  "sleepFt": 10827,
+  "maxFt": 18996,
+  "source": "seed-recorded",
+  "notes": "Summited Cayambe (18,996 ft, 6.14 mi, 3,684 ft gain, 5:25 moving) with Serhiy, then Papallacta. Sleep Papallacta 10,827 ft (3,300 m Termas de Papallacta; corrected from planned 10,168 ft)."
  }
 ];
 

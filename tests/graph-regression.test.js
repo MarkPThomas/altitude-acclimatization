@@ -55,7 +55,7 @@ const drawAll = (opts = {}) => {
 };
 
 test('regression: SW version + shell includes every panel module', () => {
-  assert.match(sw, /altitude-app-v125/);
+  assert.match(sw, /altitude-app-v126/);
   for (const f of ['chart.js', 'app.js', 'seed-actuals.js', 'seed-garmin.js', 'connect.js'])
     assert.ok(sw.includes(f), f);
 });
@@ -232,7 +232,7 @@ test('regression: SpO2 lines chronological, HRV/strain seeded values', () => {
     assert.deepEqual(xs, [...xs].sort((a, b) => a - b), line.key || line.label);
   }
   const strain = C.strainSeries(checkins, [], dates);
-  assert.deepEqual(strain.points.map(p => p.overnightRestingHrBpm), [53, 52, 55, 61, 56, 54, 58, 54, 51, 56, 57, 54, 59]);
+  assert.deepEqual(strain.points.map(p => p.overnightRestingHrBpm), [53, 52, 55, 61, 56, 54, 58, 54, 51, 56, 57, 54, 59, 53, 59]);
   assert.equal(strain.baseline, 55);
   assert.equal(C.strainLevel(3.99), 'normal');
   assert.equal(C.strainLevel(4), 'amber');
