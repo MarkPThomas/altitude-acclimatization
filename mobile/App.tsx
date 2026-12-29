@@ -1,17 +1,16 @@
 // Altitude Acclimatization — the phone app IS the browser PWA.
-// One full-screen WebView running the exact bundled PWA (Current Trip /
-// Trip Viewer / Trip Builder / Log / Settings). No extra native
-// sections or tabs around it (Mark, Dec 17: build what we worked out
-// in the browser).
+// One full-screen WebView running the exact bundled PWA. Follows
+// system theme everywhere (Mark, Dec 28).
 import React from 'react';
-import { SafeAreaView } from 'react-native';
+import { SafeAreaView, useColorScheme } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import Pwa from './src/screens/Pwa.tsx';
 
 export default function App() {
+  const dark = useColorScheme() === 'dark';
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#0e1d3e' }}>
-      <StatusBar style="light" />
+    <SafeAreaView style={{ flex: 1, backgroundColor: dark ? '#101418' : '#f6f8fa' }}>
+      <StatusBar style="auto" />
       <Pwa />
     </SafeAreaView>
   );

@@ -1,6 +1,8 @@
-/* Dark everywhere (Mark, Dec 18): web PWA matches installed build,
-   regardless of system/browser light theme. No light palette. */
-:root{color-scheme:dark;--bg:#101418;--fg:#e8ecef;--mut:#9aa7b1;--acc:#27c;--warn:#ff7b72;--card:#1a2129}
+/* Follow system theme everywhere (Mark, Dec 28): light palette by
+   default, dark via prefers-color-scheme — same in browser PWA and
+   native WebView. */
+:root{color-scheme:light dark;--bg:#f6f8fa;--fg:#17202a;--mut:#4d5d6b;--acc:#1663a6;--warn:#b42318;--card:#ffffff}
+@media (prefers-color-scheme:dark){:root{--bg:#101418;--fg:#e8ecef;--mut:#9aa7b1;--acc:#2277cc;--warn:#ff7b72;--card:#1a2129}}
 /* Responsive text (Mark, Dec 17): fluid root size — ~14.4px on a 390px
    phone (high-DPR, still readable), scaling up to the full 16px by
    ~800px/laptop. Every rem-sized label/heading/legend follows, saving
@@ -157,9 +159,9 @@ canvas.subplot.thin{height:110px}
 
 #stacked-panels{position:relative}
 #day-slider{position:absolute;inset:0;pointer-events:none;z-index:6}
-#day-slider-line{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff;opacity:.9;box-shadow:0 0 0 1px #0006}
+#day-slider-line{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--fg);opacity:.9;box-shadow:0 0 0 1px #0006}
 #day-slider-handle{position:absolute;top:0;transform:translateX(-50%);pointer-events:auto;cursor:ew-resize;
- min-width:52px;min-height:30px;padding:4px 10px;border-radius:999px;background:#fff;color:#101418;
+ min-width:52px;min-height:30px;padding:4px 10px;border-radius:999px;background:var(--fg);color:var(--bg);
  font-weight:700;font-size:.85rem;box-shadow:0 2px 10px #0008;touch-action:none;margin:0}
 #day-slider-handle:focus{outline:3px solid var(--acc);outline-offset:2px}
 
@@ -198,7 +200,7 @@ svg.sample{width:14px;height:13px;overflow:visible}
 .range-track{position:relative;height:38px;background:#8883;border-radius:10px;touch-action:none;min-width:0}
 .range-window{position:absolute;top:5px;bottom:5px;background:#27c8;border:2px solid #7dd3fc;border-radius:8px;cursor:grab;touch-action:none}
 .range-window:active{cursor:grabbing}
-.range-handle{position:absolute;top:1px;width:28px;height:36px;margin:0;padding:0;transform:translateX(-50%);background:#e8ecef;color:#101418;font-weight:800;cursor:ew-resize;touch-action:none;z-index:2}
+.range-handle{position:absolute;top:1px;width:28px;height:36px;margin:0;padding:0;transform:translateX(-50%);background:var(--fg);color:var(--bg);font-weight:800;cursor:ew-resize;touch-action:none;z-index:2}
 #date-range-reset,#viewer-date-range-reset{min-height:38px;padding:6px 10px;margin:0;white-space:nowrap}
 @media(max-width:640px){
  .date-range{padding-top:5px;padding-bottom:7px}

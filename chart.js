@@ -30,6 +30,15 @@ import { formatAltitudeAxisFt, formatAltitudeFt } from './units.js';
  *  wide left/right 48/48 (axis labels ~36px + gap); narrow (canvas <= 640)
  *  44/26 — right-side axes dropped except HRV small numbers (8px gap +
  *  ~14px digits + 4px edge). */
+/** Canvas palette follows system theme (Mark, Dec 28), matching the
+ *  CSS variables in styles.css. Series colors work on both. */
+export function chartTheme() {
+  const dark = typeof matchMedia !== 'undefined' &&
+    matchMedia('(prefers-color-scheme: dark)').matches;
+  return dark
+    ? { dark, fg: '#e8ecef', mut: '#9aa7b1', bg: '#101418', card: '#1a2129', axis: '#9aa7b1' }
+    : { dark, fg: '#17202a', mut: '#4d5d6b', bg: '#f6f8fa', card: '#ffffff', axis: '#4d5d6b' };
+}
 export const NARROW_CHART_MAX_WIDTH = 640;
 export function chartPad(W, opts = {}) {
   const narrow = W <= NARROW_CHART_MAX_WIDTH;
@@ -472,16 +481,16 @@ function drawNode(ctx, node, x, y, selected = false) {
     if (shape === 'circle') ctx.arc(x, y, r, 0, 7);
     else { ctx.moveTo(x, y - r - 1); ctx.lineTo(x + r + 1, y + r);
       ctx.lineTo(x - r - 1, y + r); ctx.closePath(); } };
-  if (selected) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5;
+  if (selected) { ctx.strokeStyle = chartTheme().fg; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.arc(x, y, r + 4, 0, 7); ctx.stroke(); }
   if (node.kind === 'recorded') {
     path(); ctx.fillStyle = color; ctx.fill();
-    ctx.strokeStyle = '#101418'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.strokeStyle = chartTheme().card; ctx.lineWidth = 1; ctx.stroke();
   } else if (node.kind === 'planned') {
     // Planned: stroke only, no fill, in the series color (Mark, Dec 15).
     path(); ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
   } else { // assumed: half-filled
-    path(); ctx.fillStyle = '#10141888'; ctx.fill();
+    path(); ctx.fillStyle = chartTheme().dark ? '#10141888' : '#ffffff88'; ctx.fill();
     ctx.save(); path(); ctx.clip();
     ctx.fillStyle = color; ctx.fillRect(x - r - 1, y - r - 1, r + 1, 2 * r + 2);
     ctx.restore();
@@ -518,7 +527,7 @@ function smoothLine(ctx, vals, x, y, color, dash = [], width = 2, alpha = 1) {
 function drawAxisLegends(ctx, pad, W, opts = {}) {
   const { left, right } = axisLegends(opts);
   ctx.font = chartFont(true); ctx.globalAlpha = 1;
-  if (left) { ctx.fillStyle = '#9aa7b1'; ctx.fillText(left, 2, 12); }
+  if (left) { ctx.fillStyle = chartTheme().mut; ctx.fillText(left, 2, 12); }
   if (opts.rightLabel !== null && right) {
     ctx.fillStyle = opts.rightColor || '#2a7';
     const tw = ctx.measureText(right).width;
@@ -659,7 +668,7 @@ function drawDayDivides(ctx, dates, x, pad, iw, ih, opts = {}) {
     ctx.moveTo(x(d.tickIndex), baseY);
     ctx.lineTo(x(d.tickIndex), baseY + (d.major ? 8 : 4)); ctx.stroke(); }
     if (showDates && d.label) {
-      ctx.globalAlpha = 1; ctx.fillStyle = '#888';
+      ctx.globalAlpha = 1; ctx.fillStyle = chartTheme().axis;
       ctx.save();
       ctx.translate(x(d.index), baseY + 12);
       ctx.rotate(DATE_LABEL_ANGLE); // 45° down-right from the tick
@@ -758,7 +767,7 @@ export function drawFeelingChart(canvas, merged, checkins, opts = {}) {
   for (let v = 1; v <= 5; v++) {
     ctx.strokeStyle = '#8886'; ctx.beginPath();
     ctx.moveTo(pad.l, y(v)); ctx.lineTo(W - pad.r, y(v)); ctx.stroke();
-    ctx.fillStyle = '#888';
+    ctx.fillStyle = chartTheme().axis;
     // Anchored once on the left (Mark Dec 17): worst 5 top, best 1 bottom.
     ctx.textAlign = 'right';
     ctx.fillText(v === 5 ? 'worst 5' : v === 1 ? 'best 1' : String(v),
@@ -776,7 +785,7 @@ export function drawFeelingChart(canvas, merged, checkins, opts = {}) {
   canvas._feelingPoints = points.map(pt => ({ ...pt, x: x(pt.xIndex) }));
   canvas._feelingGeom = { pad, iw, n, dates: merged.map(r => r.date ?? null) };
   // No points = same no-data disclaimer as SpO2/HRV/RHR panels (Mark Dec 17).
-  if (!points.length) { ctx.fillStyle = '#888'; ctx.textAlign = 'left';
+  if (!points.length) { ctx.fillStyle = chartTheme().axis; ctx.textAlign = 'left';
     ctx.fillText('No feeling readings in this trip range yet.', pad.l + 8, pad.t + ih / 2); }
   const runs = feelingRuns(points);
   if (mode === 'stacked') {
@@ -799,11 +808,11 @@ export function drawFeelingChart(canvas, merged, checkins, opts = {}) {
     }
     ctx.globalAlpha = 1;
     // Stack top outline (≈ composite) + check-in dots on top.
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5;
+    ctx.strokeStyle = chartTheme().fg; ctx.lineWidth = 1.5;
     for (const run of runs) { ctx.beginPath();
       run.forEach((pt, i) => i ? ctx.lineTo(x(pt.xIndex), y(pt.stackTop))
         : ctx.moveTo(x(pt.xIndex), y(pt.stackTop))); ctx.stroke(); }
-    ctx.fillStyle = '#fff';
+    ctx.fillStyle = chartTheme().fg;
     for (const pt of points) { ctx.beginPath();
       ctx.arc(x(pt.xIndex), y(pt.stackTop), 2.5, 0, 7); ctx.fill(); }
   } else {
@@ -830,7 +839,7 @@ function drawSelectionLine(ctx, x, pad, ih, selectedIndex, n, dates = [], pinned
   if (selectedIndex == null || selectedIndex < 0 || selectedIndex >= n) return;
   const sx = x(selectedIndex);
   // Hover = dashed, pinned = solid (gDoc spec).
-  ctx.strokeStyle = '#fff'; ctx.globalAlpha = 0.9; ctx.lineWidth = pinned ? 2.5 : 2;
+  ctx.strokeStyle = chartTheme().fg; ctx.globalAlpha = 0.9; ctx.lineWidth = pinned ? 2.5 : 2;
   ctx.setLineDash(pinned ? [] : [5, 4]);
   ctx.beginPath(); ctx.moveTo(sx, pad.t - 8);
   ctx.lineTo(sx, pad.t + ih); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
@@ -840,9 +849,9 @@ function drawSelectionLine(ctx, x, pad, ih, selectedIndex, n, dates = [], pinned
   ctx.font = chartFont(true);
   const tw = ctx.measureText(label).width, bw = tw + 14, bh = 18;
   const bx = Math.min(Math.max(sx - bw / 2, pad.l - 20), pad.l + 10000);
-  ctx.fillStyle = '#fff';
+  ctx.fillStyle = chartTheme().fg;
   ctx.beginPath(); ctx.roundRect(bx, pad.t - 26, bw, bh, 9); ctx.fill();
-  ctx.fillStyle = '#101418'; ctx.fillText(label, bx + 7, pad.t - 13);
+  ctx.fillStyle = chartTheme().bg; ctx.fillText(label, bx + 7, pad.t - 13);
   ctx.font = chartFont();
 }
 
@@ -1061,7 +1070,7 @@ function drawSpo2Marker(ctx, pt, cx, cy) {
   else { ctx.moveTo(cx, cy - r - 1);
     ctx.lineTo(cx + r + 1, cy + r); ctx.lineTo(cx - r - 1, cy + r);
     ctx.closePath(); }
-  ctx.fill(); ctx.strokeStyle = '#101418'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.fill(); ctx.strokeStyle = chartTheme().card; ctx.lineWidth = 1; ctx.stroke();
 }
 
 export function clampDateRange(range,total){
@@ -1289,9 +1298,9 @@ export function drawStrainChart(canvas, merged, entries, opts = {}) {
       ctx.beginPath(); ctx.arc(pt.x, pt.y, 4.5, 0, 7);
       ctx.strokeStyle = pt.color; ctx.lineWidth = 2; ctx.stroke(); }
     else { ctx.fillStyle = pt.color; ctx.fill();
-      ctx.strokeStyle = '#101418'; ctx.lineWidth = 1; ctx.stroke(); }
+      ctx.strokeStyle = chartTheme().card; ctx.lineWidth = 1; ctx.stroke(); }
   }
-  if (!geom.length) { ctx.fillStyle = '#888';
+  if (!geom.length) { ctx.fillStyle = chartTheme().axis;
     ctx.fillText('No resting HR in this trip range yet.', pad.l + 8, pad.t + ih / 2); }
   canvas._strainPoints = geom;
   canvas._strainGeom = { pad, iw, n, dates, baseline };
@@ -1325,16 +1334,16 @@ export function drawSpo2Chart(canvas, merged, entries, opts = {}) {
   for (const v of range.ticks) {
     ctx.strokeStyle = '#8886'; ctx.beginPath();
     ctx.moveTo(pad.l, y(v)); ctx.lineTo(W - pad.r, y(v)); ctx.stroke();
-    if (showSpo2) { ctx.fillStyle = '#cbd5e1'; ctx.fillText(`${v}%`, pad.l - 34, y(v) + 3); }
+    if (showSpo2) { ctx.fillStyle = chartTheme().mut; ctx.fillText(`${v}%`, pad.l - 34, y(v) + 3); }
   }
   if (showWatch) for (let i = 0; i <= 4; i++) { // HRV right axis kept even narrow (small #)
     const vv = hrvRange.min + (hrvRange.max - hrvRange.min) * i / 4;
-    ctx.fillStyle = '#cbd5e1'; ctx.fillText(String(Math.round(vv)), W - pad.r + 8, yHrv(vv) + 3);
+    ctx.fillStyle = chartTheme().mut; ctx.fillText(String(Math.round(vv)), W - pad.r + 8, yHrv(vv) + 3);
   }
   ctx.font = chartFont(true);
-  if (showSpo2) { ctx.fillStyle = '#e8ecef';
+  if (showSpo2) { ctx.fillStyle = chartTheme().fg;
     ctx.fillText(`● SpO2 % (${range.min}–100)`, pad.l, 14); }
-  if (showWatch) { ctx.fillStyle = '#cbd5e1';
+  if (showWatch) { ctx.fillStyle = chartTheme().mut;
     // HRV label right-justified (Mark Dec 17): its right edge aligns with
     // the right edge of the HRV axis values (drawn at W-pad.r+8).
     const hrvTitle = 'HRV ms ◆';
@@ -1387,12 +1396,12 @@ export function drawSpo2Chart(canvas, merged, entries, opts = {}) {
       ctx.lineTo(x(pt.index) - 6, yHrv(pt.overnightHrvMs));
       ctx.closePath();
       if (strainPt?.pattern === 'hollow') { ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke(); }
-      else { ctx.fill(); ctx.strokeStyle = '#101418'; ctx.lineWidth = 1; ctx.stroke(); }
+      else { ctx.fill(); ctx.strokeStyle = chartTheme().card; ctx.lineWidth = 1; ctx.stroke(); }
       geom.push({ ...pt, kind: 'hrv', x: x(pt.index), y: yHrv(pt.overnightHrvMs) });
     }
   }
   if (!geom.length) {
-    ctx.fillStyle = '#888';
+    ctx.fillStyle = chartTheme().axis;
     ctx.fillText('No SpO2 / HRV readings in this trip range yet.', pad.l + 8, pad.t + ih / 2);
   }
   canvas._spo2Points = geom;
@@ -1435,7 +1444,7 @@ export function drawChart(canvas, modelRows, entries, opts = {}) {
   const { min: lo, max: hi } = altitudeAxisRange(alts);
   const x = i => pad.l + iw * (n === 1 ? 0.5 : i / (n - 1));
   const y = v => pad.t + ih * (1 - (v - lo) / (hi - lo));
-  ctx.font = chartFont(); ctx.strokeStyle = '#8886'; ctx.fillStyle = '#888';
+  ctx.font = chartFont(); ctx.strokeStyle = '#8886'; ctx.fillStyle = chartTheme().axis;
   for (let i = 0; i <= 4; i++) { const v = lo + (hi - lo) * i / 4, yy = y(v);
     ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(W - pad.r, yy); ctx.stroke();
     ctx.fillText(formatAltitudeAxisFt(v, opts.units), 6, yy + 3); }
@@ -1545,7 +1554,7 @@ export function drawTripChart(canvas, merged, plannedModel, mergedModel, entries
   const { min: lo, max: hi } = altitudeAxisRange(alts);
   const x = i => pad.l + iw * (n === 1 ? 0.5 : i / (n - 1));
   const y = v => pad.t + ih * (1 - (v - lo) / (hi - lo));
-  ctx.font = chartFont(); ctx.strokeStyle = '#8886'; ctx.fillStyle = '#888';
+  ctx.font = chartFont(); ctx.strokeStyle = '#8886'; ctx.fillStyle = chartTheme().axis;
   for (let i = 0; i <= 4; i++) { const v = lo + (hi - lo) * i / 4, yy = y(v);
     ctx.beginPath(); ctx.moveTo(pad.l, yy); ctx.lineTo(W - pad.r, yy); ctx.stroke();
     ctx.fillText(formatAltitudeAxisFt(v, opts.units), 6, yy + 3);

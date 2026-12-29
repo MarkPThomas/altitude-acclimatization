@@ -1402,6 +1402,8 @@ function scheduleRedraw() {
   requestAnimationFrame(() => { redrawQueued = false; render(); });
 }
 addEventListener('resize', scheduleRedraw);
+globalThis.matchMedia?.('(prefers-color-scheme: dark)')
+  .addEventListener?.('change', scheduleRedraw);
 addEventListener('orientationchange', scheduleRedraw);
 screen.orientation?.addEventListener?.('change', scheduleRedraw);
 visualViewport?.addEventListener?.('resize', scheduleRedraw);

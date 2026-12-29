@@ -3,27 +3,27 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
-// Mark, Dec 17-18: dark everywhere. Installed build was forced dark,
-// but web PWA still followed system light. No light palette, no
-// prefers-color-scheme branch, no unasked theme toggle.
-test('web PWA and phone shell force dark', () => {
+// Mark, Dec 28: follow system theme everywhere — browser PWA and
+// native WebView both light/dark via prefers-color-scheme, no toggle.
+test('web PWA and phone shell follow system theme', () => {
   const cfg = JSON.parse(read('mobile/app.json')).expo;
-  assert.equal(cfg.userInterfaceStyle, 'dark');
+  assert.equal(cfg.userInterfaceStyle, 'automatic');
   const css = read('styles.css');
-  assert.match(css, /color-scheme:dark;/);
-  assert.doesNotMatch(css, /prefers-color-scheme|color-scheme:light|--bg:#f6f8fa/);
+  assert.match(css, /color-scheme:light dark;/);
+  assert.match(css, /@media \(prefers-color-scheme:dark\)/);
   const html = read('index.html');
-  assert.match(html, /<meta name="theme-color" content="#101418">/);
-  assert.doesNotMatch(html, /prefers-color-scheme|#f6f8fa/);
+  assert.match(html, /<meta name="color-scheme" content="light dark">/);
+  assert.match(html, /theme-color" media="\(prefers-color-scheme: light\)"/);
+  assert.match(html, /theme-color" media="\(prefers-color-scheme: dark\)"/);
   assert.ok(!/theme-toggle|dark-mode-toggle/.test(html), 'no unasked toggle');
-  // v121: Mark still saw light seconds after v120 push (Pages deploy
-  // lag / cached light styles.css). Inline dark paint after the
-  // stylesheet link wins over stale CSS; versioned href busts HTTP
-  // cache; visible stamp proves which shell is running.
-  assert.match(html, /href="styles\.css\?v=122"/);
-  assert.ok(html.indexOf('styles.css?v=122') < html.indexOf(':root{color-scheme:dark'),
-    'inline dark paint after stylesheet link');
-  assert.match(html, /id="app-version"[^>]*>v126</);
+  assert.match(html, /href="styles\.css\?v=127"/);
+  assert.match(html, /id="app-version"[^>]*>v127</);
+  const app = read('mobile/App.tsx');
+  assert.match(app, /useColorScheme/);
+  assert.match(app, /StatusBar style="auto"/);
+  const pwa = read('mobile/src/screens/Pwa.tsx');
+  assert.match(pwa, /forceDarkOn=\{false\}/);
+  assert.match(pwa, /useColorScheme/);
 });
 
 function lum(hex) {
@@ -40,26 +40,28 @@ const contrast = (a, b) => {
 const vars = block => Object.fromEntries(
   [...block.matchAll(/--(\w+):(#[0-9a-fA-F]+)/g)].map(m => [m[1], m[2]]));
 
-test('dark palette meets WCAG AA text contrast', () => {
+test('light and dark palettes meet WCAG AA text contrast', () => {
   const css = read('styles.css');
-  const dark = vars(css.match(/:root\{([^}]*)\}/)[1]);
-  for (const [name, v] of [['dark', dark]]) {
+  const light = vars(css.match(/:root\{([^}]*)}/)[1]);
+  const dark = vars(css.match(
+    /@media \(prefers-color-scheme:dark\)\{:root\{([^}]*)}/)[1]);
+  for (const [name, v] of [['light', light], ['dark', dark]]) {
     assert.ok(contrast(v.fg, v.bg) >= 4.5, `${name} fg/bg`);
     assert.ok(contrast(v.fg, v.card) >= 4.5, `${name} fg/card`);
     assert.ok(contrast(v.mut, v.card) >= 4.5, `${name} mut/card`);
+    assert.ok(contrast(v.mut, v.bg) >= 4.5, `${name} mut/bg`);
     assert.ok(contrast(v.warn, v.card) >= 4.5, `${name} warn/card`);
+    assert.ok(contrast('#ffffff', v.acc) >= 4.5, `${name} white on accent`);
   }
-  assert.ok(contrast('#ffffff', dark.acc) >= 4.5, 'white on accent buttons');
-  // Canvas axis gray on the dark card (chart.js #888).
-  assert.ok(contrast('#888888', dark.card) >= 4.5, 'axis gray on dark card');
 });
 
-test('sw version bumped', () => assert.match(read('sw.js'), /altitude-app-v126/));
+test('sw version bumped', () => assert.match(read('sw.js'), /altitude-app-v127/));
 
-test('phone bundle forces dark palette regardless of system theme', () => {
-  const bundle = readFileSync(new URL('../mobile/scripts/bundle-pwa.js', import.meta.url), 'utf8');
-  assert.match(bundle, /color-scheme:dark;--bg:#101418/);
-  const pwaHtml = readFileSync(new URL('../mobile/src/pwaHtml.ts', import.meta.url), 'utf8');
-  assert.doesNotMatch(pwaHtml, /prefers-color-scheme:light|--bg:#f6f8fa/);
-  assert.match(pwaHtml, /color-scheme:dark;--bg:#101418/);
+test('phone bundle follows system theme, no dark override', () => {
+  const bundle = read('mobile/scripts/bundle-pwa.js');
+  assert.doesNotMatch(bundle, /color-scheme:dark;--bg:#101418/);
+  const pwaHtml = read('mobile/src/pwaHtml.ts');
+  assert.match(pwaHtml, /prefers-color-scheme:dark/);
+  assert.match(pwaHtml, /color-scheme:light dark/);
+  assert.doesNotMatch(pwaHtml, /:root\{color-scheme:dark;--bg:#101418;--fg:#e8ecef;--mut:#9aa7b1;--warn:#ff7b72;--card:#1a2129\}<\/style>/);
 });

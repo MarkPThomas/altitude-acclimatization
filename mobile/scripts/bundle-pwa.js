@@ -66,15 +66,10 @@ html = html.replace(/<link rel="manifest"[^>]*>/, '')
   .replace(/<link rel="icon"[^>]*>/g, '')
   .replace(/<link rel="apple-touch-icon"[^>]*>/, '')
   .replace(/<link rel="stylesheet" href="styles\.css(?:\?v=\d+)?">/,
-    // Phone build is dark, period (Mark, Dec 17). Expo's
-    // userInterfaceStyle:'dark' does NOT force Android WebView's
-    // prefers-color-scheme — it follows the phone system theme, so a
-    // light-mode phone got the light palette despite app.json. This
-    // override sits after styles.css as belt-and-braces; styles.css
-    // itself is dark-only since Dec 18 (web matches installed).
-    () => '<style>' + read('styles.css') + '</style>' +
-      '<style>:root{color-scheme:dark;--bg:#101418;--fg:#e8ecef;' +
-      '--mut:#9aa7b1;--warn:#ff7b72;--card:#1a2129}</style>');
+    // Follow system theme everywhere (Mark, Dec 28): no palette
+    // override — styles.css light/dark via prefers-color-scheme,
+    // same in browser PWA and native WebView.
+    () => '<style>' + read('styles.css') + '</style>');
 // Seed fetch() from embedded JSON (no server in the WebView).
 const seeds = {
   'trips-seed.json': read('trips-seed.json'),
