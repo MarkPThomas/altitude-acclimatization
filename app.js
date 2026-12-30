@@ -1,5 +1,6 @@
 import { parseGarminDailyJson } from './connect.js';
-import { backendEnabled, backendUnavailableNotice, probeBackend } from './backend-sync.js';
+import { backendEnabled, backendUnavailableNotice, probeBackend,
+         readLastSync, lastSyncLine } from './backend-sync.js';
 import { simulate, piQuality } from './model.js';
 import { createAppStore, newId, entriesToCsv, parseCsv, normalizeEntry } from './store.js';
 import { SyncEngine, Outbox, indexedDbStorage } from './sync.js';
@@ -16,6 +17,7 @@ import { normalizeTrip, normalizeDay, mergePlannedActual, modelForDays,
          normalizeTripKind } from './trips.js';
 import { parseActivityFile } from './importers.js';
 import { seedActualsToApply } from './seed-actuals.js';
+import { suggestedStampKind, applyStamp } from './stamp.js';
 import { seedGarminMerges } from './seed-garmin.js';
 import { seedSpo2ToApply } from './seed-spo2.js';
 import { detectBarometer, readBarometerOnce, readGpsAltitude,
@@ -1571,6 +1573,108 @@ $('#sync-conflicts-later')?.addEventListener('click', async () => {
   pendingSyncConflicts = []; // manual values govern
   if (pendingSyncDone) { const done = pendingSyncDone; pendingSyncDone = null; await done(); }
 });
+
+
+// Manual sync + altitude stamp (Mark, Dec 30). Sync is explicit and
+// honest: connectivity checked first, no polling/retry loops (battery),
+// auto-check only on load / regaining reception and only when a backend
+// is configured. With none configured (today) it says so plainly and
+// points at manual entry / file import — never a fake sync, never any
+// Strava/Garmin key in the page. Last-updated per source is persisted
+// and shown; only a real successful sync would record a time.
+function renderLastSync() {
+  const el = $('#last-updated-status'); if (!el) return;
+  const last = readLastSync();
+  el.textContent = [lastSyncLine('strava', last, !backendEnabled()),
+    lastSyncLine('garmin', last, !backendEnabled())].join(' · ');
+}
+async function syncNow(statusEl) {
+  const say = msg => { if (statusEl) statusEl.textContent = msg;
+    const n = $('#backend-notice'); if (n) n.textContent = msg;
+    renderLastSync(); };
+  if (navigator.onLine === false) {
+    say('Offline — sync skipped. Manual entry and file import work offline.');
+    return;
+  }
+  if (!backendEnabled()) { say(backendUnavailableNotice()); return; }
+  say('Checking account sync…');
+  const r = await probeBackend();
+  say(r.state === 'ready'
+    ? 'Account sync backend is reachable. Sign-in is not wired up yet.'
+    : "Account sync backend isn't reachable. Manual entry and file import work offline.");
+}
+document.querySelectorAll('.sync-now').forEach(b =>
+  b.addEventListener('click', () => syncNow($('#stamp-status'))));
+$('#sync-now-settings')?.addEventListener('click', () =>
+  syncNow($('#backend-notice')));
+renderLastSync();
+// Auto-check only with reception and a configured backend: once on
+// load if online, and once when reception returns. No timers/polling.
+if (backendEnabled() && navigator.onLine !== false)
+  syncNow($('#stamp-status'));
+window.addEventListener('online', () => {
+  if (backendEnabled()) syncNow($('#stamp-status'));
+});
+
+// Stamp, two taps, fully offline: tap Stamp altitude (reads barometer
+// if exposed, else GPS), tap Sleeping or High point to save. Time of
+// day only highlights the likely choice. No phone altitude -> type it,
+// then tap the classification.
+$('#stamp-altitude')?.addEventListener('click', async () => {
+  const dlg = $('#stamp-dialog'); if (!dlg) return;
+  const kind = suggestedStampKind();
+  dlg.querySelectorAll('[data-stamp-kind]').forEach(b =>
+    b.classList.toggle('suggested', b.dataset.stampKind === kind));
+  $('#stamp-error').textContent = '';
+  $('#stamp-altitude-input').value = '';
+  $('#stamp-reading').textContent = 'Reading current altitude…';
+  if (typeof dlg.showModal === 'function') dlg.showModal();
+  else dlg.setAttribute('open', '');
+  try {
+    let m = null, note = '';
+    if (detectBarometer().available) {
+      const { pressureHpa } = await readBarometerOnce();
+      m = pressureToAltitudeM(pressureHpa, Number($('#qnh')?.value) || 1013.25);
+      note = `Barometer altitude ${formatAltitudeM(m, units)} — tap Sleeping or High point.`;
+    } else {
+      const r = await readGpsAltitude();
+      if (r.altitudeM == null) throw new Error('GPS fix but no altitude');
+      m = r.altitudeM;
+      note = `GPS altitude ${formatAltitudeM(m, units)}` +
+        (r.altitudeAccuracyM != null
+          ? ` (±${formatAltitudeM(r.altitudeAccuracyM, units)} vertical, approximate)`
+          : ' (approximate)') +
+        ' — tap Sleeping or High point.';
+    }
+    $('#stamp-altitude-input').value = ftToAltitudeInput(m / 0.3048, units);
+    $('#stamp-reading').textContent = note;
+  } catch (err) {
+    $('#stamp-reading').textContent =
+      `${err.message}. Type your current altitude, then tap Sleeping or High point.`;
+  }
+});
+$('#stamp-cancel')?.addEventListener('click', () => $('#stamp-dialog')?.close?.());
+document.querySelectorAll('[data-stamp-kind]').forEach(btn =>
+  btn.addEventListener('click', async () => {
+    const err = $('#stamp-error');
+    try {
+      if (!currentTripId) throw new Error('Load/select a trip first');
+      const kind = btn.dataset.stampKind;
+      const altitudeFt = altitudeInputToFt($('#stamp-altitude-input').value, units);
+      const date = localDateStr();
+      const existing = days.find(d => d.tripId === currentTripId
+        && d.kind === 'actual' && d.date === date) || null;
+      const planned = days.find(d => d.tripId === currentTripId
+        && d.kind !== 'actual' && d.date === date) || null;
+      await store.days.put(applyStamp({ existing, planned,
+        tripId: currentTripId, date, kind, altitudeFt, id: newId() }));
+      $('#stamp-dialog')?.close?.();
+      await refresh();
+      $('#stamp-status').textContent =
+        `Stamped ${kind === 'sleep' ? 'sleeping' : 'high point'} altitude ` +
+        `${formatAltitudeFt(altitudeFt, units)} for ${date}.`;
+    } catch (e) { if (err) err.textContent = e.message; }
+  }));
 
 // Connect accounts: sync needs the backend; without it, say so briefly
 // and point at manual/file import (no dead-end OAuth, no fake sync).

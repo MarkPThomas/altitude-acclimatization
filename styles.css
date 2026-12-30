@@ -48,6 +48,11 @@ li{margin:8px 0}.legend span{margin-right:14px;font-size:.9rem}
 .segmented button[aria-pressed="true"]{background:var(--acc);color:#fff}
 .segmented button.filled{box-shadow:inset 0 0 0 3px #1fae6b}
 #sync-conflicts{border:1px solid #8886;border-radius:14px;max-width:min(92vw,560px)}
+#stamp-dialog{border:1px solid #8886;border-radius:14px;max-width:min(92vw,420px);background:var(--card);color:var(--fg)}
+.stamp-choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.stamp-choice{min-height:72px;font-size:1.15rem;font-weight:700;margin:0}
+.stamp-choice.suggested{outline:3px solid var(--acc);outline-offset:2px}
+.stamp-sync-row{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 #sync-conflicts fieldset{margin:10px 0;border:1px solid #8886;border-radius:10px}
 #sync-conflicts label{display:block;margin:6px 0}
 .checkin-row{margin:14px 0}.checkin-row .row-label{font-weight:600}

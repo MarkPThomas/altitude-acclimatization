@@ -1,6 +1,6 @@
 // Duplicated trip instance (Mark, Dec 17 04:30): original plan immutable,
 // copy updated day-by-day with actuals, curves recalculated from copy,
-// no old planned overlay; HR/HRV/SpO2 seed catch-up through Dec 26.
+// no old planned overlay; HR/HRV/SpO2 seed catch-up through Dec 30.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -46,12 +46,12 @@ test('chart source draws no planned overlay / faint original curves', () => {
   assert.doesNotMatch(chart, /Original planned SA/);
 });
 
-test('data catch-up: SpO2/HR spot + Garmin RHR/HRV through Dec 26', () => {
+test('data catch-up: SpO2/HR spot + Garmin RHR/HRV through Dec 30', () => {
   const seed = JSON.parse(readFileSync(new URL('../seed-data.json', import.meta.url), 'utf8'));
-  assert.equal(seed.length, 38);
+  assert.equal(seed.length, 42);
   const last = seed.at(-1);
   assert.deepEqual([last.datetimeLabel, last.spo2, last.hr, last.pi],
-    ['2026-12-26 17:36', 92, 84, 6.1]);
+    ['2026-12-30 13:20', 94, 62, 6.6]);
   const d16 = seed.find(r => r.datetimeLabel === '2026-12-16 10:22');
   assert.deepEqual([d16.spo2, d16.hr, d16.pi], [93, 101, 3.6]);
   assert.ok(seed.every(r => r.spo2 != null && r.hr != null && r.pi != null));

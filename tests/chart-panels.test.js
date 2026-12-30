@@ -76,7 +76,7 @@ test('SpO2 panel series: context markers, PI suspect hollow flag, offsets', () =
   assert.ok(!chart.includes('ySpo2')); // no SpO2 on altitude axis
 });
 
-test('combined panel: seeded Dec9-26 map to Dec11-start dates/values', () => {
+test('combined panel: seeded Dec9-30 map to Dec11-start dates/values', () => {
   const seed = JSON.parse(readFileSync(new URL('../seed-data.json', import.meta.url), 'utf8'));
   const dates = [];
   for (let d = new Date(2026, 11, 11); d <= new Date(2027, 0, 24); d.setDate(d.getDate() + 1))
@@ -85,7 +85,7 @@ test('combined panel: seeded Dec9-26 map to Dec11-start dates/values', () => {
     [{ date: '2026-12-15', context: 'morning', overnightHrvMs: 42, overnightRestingHrBpm: 68 }],
     dates);
   // Dec 9-10 home readings are pre-trip (display starts Dec 11): excluded.
-  assert.equal(c.spo2Points.length, 35);
+  assert.equal(c.spo2Points.length, 39);
   assert.deepEqual(c.spo2Points.map(p => [p.date, p.spo2, p.hr]),
     [['2026-12-12', 95, 70], ['2026-12-12', 90, 80],
      ['2026-12-13', 93, 63], ['2026-12-13', 86, 84],
@@ -104,7 +104,9 @@ test('combined panel: seeded Dec9-26 map to Dec11-start dates/values', () => {
      ['2026-12-24', 90, 80], ['2026-12-24', 96, 65],
      ['2026-12-25', 97, 62], ['2026-12-25', 93, 67],
      ['2026-12-25', 90, 63], ['2026-12-26', 66, 84],
-     ['2026-12-26', 92, 84]]);
+     ['2026-12-26', 92, 84], ['2026-12-27', 95, 75],
+     ['2026-12-27', 94, 74], ['2026-12-28', 95, 73],
+     ['2026-12-30', 94, 62]]);
   // xIndex: Dec12=day1, Dec13=day2, Dec14=day3 (+ time-of-day offset)
   assert.equal(c.spo2Points[0].xIndex, 1); // noon
   assert.ok(c.spo2Points[2].xIndex > 1.7 && c.spo2Points[2].xIndex < 2);

@@ -4,10 +4,10 @@
 // reload); cache fallback keeps full offline use. Fetches bypass the
 // HTTP cache too (GitHub Pages max-age stranded Mark on the pre-v109
 // Log entry heading Dec 17: SW updated, page shell did not).
-const CACHE = 'altitude-app-v127';
+const CACHE = 'altitude-app-v128';
 const SHELL = ['./','index.html','app.js','model.js','store.js','chart.js','trips.js',
   'importers.js','sync.js','units.js','altimeter.js','checkins.js','connect.js','backend-sync.js','styles.css','manifest.webmanifest','icon.svg','icon-maskable.svg',
-  'seed-actuals.js','day-edit.js','seed-garmin.js','seed-spo2.js','seed-data.json','trips-seed.json'];
+  'seed-actuals.js','stamp.js','day-edit.js','seed-garmin.js','seed-spo2.js','seed-data.json','trips-seed.json'];
 self.addEventListener('install', e => e.waitUntil(
   caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(

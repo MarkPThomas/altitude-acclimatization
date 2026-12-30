@@ -4,7 +4,7 @@
 // Dec 11 Denver 5,280 ft (flight cabin excluded); Dec 12 Leadville sleep
 // 10,152 ft, highpoint Fremont Pass ~11,318 ft drive; Dec 13 Turquoise
 // Lake highpoint ~10,400 ft ESTIMATE (5.05 mi / 394 ft gain); Dec 14-15 Leadville 10,152 ft; Dec 16 Denver overnight
-// cafe 5,280 ft (Fremont Pass assumed highpoint); Dec 17 Quito travel assumed; Dec 18-20 Quito sleep 9,350 ft, Dec 18 El Panecillo 9,895 ft, Dec 19 max unknown (Quito floor), Dec 20 Rucu Pichincha 15,413 ft; Dec 21-22 Machachi sleep 10,168 ft (planned/workbook elevation), Ruminahui 15,223 / Corazon 15,708 ft; Dec 23 Ilinizas Refugio 15,500 ft; Dec 24 Iliniza Norte 16,818 ft, sleep Cumbayá 7,218 ft (Mark corrected Dec 24 evening: Hotel Cumbayá Sanvy, not Otavalo). These pre-trip actuals feed the merged model so
+// cafe 5,280 ft (Fremont Pass assumed highpoint); Dec 17 Quito travel assumed; Dec 18-20 Quito sleep 9,350 ft, Dec 18 El Panecillo 9,895 ft, Dec 19 max unknown (Quito floor), Dec 20 Rucu Pichincha 15,413 ft; Dec 21-22 Machachi sleep 10,168 ft (planned/workbook elevation), Ruminahui 15,223 / Corazon 15,708 ft; Dec 23 Ilinizas Refugio 15,500 ft; Dec 24 Iliniza Norte 16,818 ft, sleep Cumbayá 7,218 ft (Mark corrected Dec 24 evening: Hotel Cumbayá Sanvy, not Otavalo); Dec 27 Papallacta rest 10,827 ft; Dec 28 Antisana Camp sleep assumed from plan 15,580 ft; Dec 29 Antisana 18,891 ft, sleep Cumbayá; Dec 30 Cumbayá rest. These pre-trip actuals feed the merged model so
 // past SA/CA curves compute from the home baseline, not from Denver.
 // Idempotent: fills missing dates and upgrades only earlier seed rows
 // (id seed-actual-<date>); a manually logged actual is never overwritten.
@@ -454,6 +454,74 @@ export const SEED_ACTUAL_DAYS = [
   "maxFt": 18996,
   "source": "seed-recorded",
   "notes": "Summited Cayambe (18,996 ft, 6.14 mi, 3,684 ft gain, 5:25 moving) with Serhiy, then Papallacta. Sleep Papallacta 10,827 ft (3,300 m Termas de Papallacta; corrected from planned 10,168 ft)."
+ },
+ {
+  "id": "seed-actual-2026-12-27",
+  "tripId": "south-america-2026-27",
+  "kind": "actual",
+  "activity": "",
+  "hours": 8,
+  "date": "2026-12-27",
+  "label": "Papallacta",
+  "campLabel": "Papallacta",
+  "campLabelSource": "manual",
+  "highpointLabel": "Papallacta",
+  "highpointLabelSource": "manual",
+  "sleepFt": 10827,
+  "maxFt": 10827,
+  "source": "seed-recorded",
+  "notes": "Rest day Papallacta. Sleep Papallacta 10,827 ft."
+ },
+ {
+  "id": "seed-actual-2026-12-28",
+  "tripId": "south-america-2026-27",
+  "kind": "actual",
+  "activity": "",
+  "hours": 8,
+  "date": "2026-12-28",
+  "label": "Antisana Camp",
+  "campLabel": "Antisana Camp",
+  "campLabelSource": "manual",
+  "highpointLabel": "Antisana Camp",
+  "highpointLabelSource": "manual",
+  "sleepFt": 15580,
+  "maxFt": 15580,
+  "source": "seed-assumed",
+  "notes": "Antisana camp day; sleep altitude assumed from plan (Antisana Camp 15,580 ft, workbook), not recorded."
+ },
+ {
+  "id": "seed-actual-2026-12-29",
+  "tripId": "south-america-2026-27",
+  "kind": "actual",
+  "activity": "",
+  "hours": 8,
+  "date": "2026-12-29",
+  "label": "Cumbay\u00e1",
+  "campLabel": "Cumbay\u00e1",
+  "campLabelSource": "manual",
+  "highpointLabel": "Antisana",
+  "highpointLabelSource": "manual",
+  "sleepFt": 7218,
+  "maxFt": 18891,
+  "source": "seed-recorded",
+  "notes": "Summited Antisana (18,891 ft, 8.16 mi, 4,045 ft gain, 6:45 moving) with Serhiy, then Cumbay\u00e1. Sleep Cumbay\u00e1 7,218 ft."
+ },
+ {
+  "id": "seed-actual-2026-12-30",
+  "tripId": "south-america-2026-27",
+  "kind": "actual",
+  "activity": "",
+  "hours": 8,
+  "date": "2026-12-30",
+  "label": "Cumbay\u00e1",
+  "campLabel": "Cumbay\u00e1",
+  "campLabelSource": "manual",
+  "highpointLabel": "Cumbay\u00e1",
+  "highpointLabelSource": "manual",
+  "sleepFt": 7218,
+  "maxFt": 7218,
+  "source": "seed-recorded",
+  "notes": "Rest day Cumbay\u00e1. Sleep Cumbay\u00e1 7,218 ft."
  }
 ];
 
@@ -464,6 +532,7 @@ export function seedActualsToApply(existingActual = []) {
     const cur = byDate.get(seed.date);
     if (!cur) return true;
     if (cur.id !== seed.id) return false; // Mark's own log wins
+    if (/manual/i.test(cur.source || '')) return false; // manual edit/stamp of a seed row wins
     return cur.sleepFt !== seed.sleepFt || cur.maxFt !== seed.maxFt ||
       cur.label !== seed.label || cur.campLabel !== seed.campLabel ||
       cur.highpointLabel !== seed.highpointLabel || cur.source !== seed.source ||

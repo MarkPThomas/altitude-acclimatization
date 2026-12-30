@@ -52,3 +52,27 @@ export async function callBackend(path, { method = 'POST', token, body } = {}, g
 export const stravaStart = (t, g) => callBackend('strava-oauth/start', { token: t }, g);
 export const stravaSync = (t, g) => callBackend('strava-sync', { token: t }, g);
 export const garminSync = (t, g) => callBackend('garmin-sync', { token: t }, g);
+
+// Last successful sync per source (Mark, Dec 30): persisted so he can
+// see if Strava/Garmin data is behind. Only a real successful sync
+// records a time — an unavailable/offline attempt never does.
+export const LAST_SYNC_KEY = 'altitude-last-sync';
+export function readLastSync(storage = globalThis.localStorage) {
+  try { return JSON.parse(storage?.getItem(LAST_SYNC_KEY) || '{}') || {}; }
+  catch { return {}; }
+}
+export function recordLastSync(source, at = new Date(),
+                               storage = globalThis.localStorage) {
+  const all = readLastSync(storage);
+  all[source] = at instanceof Date ? at.toISOString() : String(at);
+  try { storage?.setItem(LAST_SYNC_KEY, JSON.stringify(all)); } catch {}
+  return all;
+}
+/** Plain per-source line: timestamp, or never + why. */
+export function lastSyncLine(source, lastSync = {}, unavailable = false) {
+  const label = source === 'strava' ? 'Strava' : 'Garmin';
+  const at = lastSync?.[source];
+  if (at) return `${label} last updated ${String(at).replace('T', ' ').slice(0, 16)}`;
+  return `${label} last updated: never` +
+    (unavailable ? " — account sync isn't available yet" : '');
+}

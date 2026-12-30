@@ -73,7 +73,7 @@ test('drag scrubs a pinned slice; plain hover stays frozen', () => {
   assert.match(app, /if \(pinnedDay\[canvas\.id\] != null && !drag\) return;/);
   // No pin-on-pointerdown remains for mouse/pen.
   assert.ok(!/pointerType !== 'touch'\) \{\s*const idx = dayAt\(ev\); if \(idx != null\) tapPin/.test(app));
-  assert.match(sw, /altitude-app-v127/);
+  assert.match(sw, /altitude-app-v128/);
 });
 
 test('touch horizontal drag scrubs at once; vertical drag scrolls (Mark Dec 17)', () => {
