@@ -4,7 +4,7 @@
 // Dec 11 Denver 5,280 ft (flight cabin excluded); Dec 12 Leadville sleep
 // 10,152 ft, highpoint Fremont Pass ~11,318 ft drive; Dec 13 Turquoise
 // Lake highpoint ~10,400 ft ESTIMATE (5.05 mi / 394 ft gain); Dec 14-15 Leadville 10,152 ft; Dec 16 Denver overnight
-// cafe 5,280 ft (Fremont Pass assumed highpoint); Dec 17 Quito travel assumed; Dec 18-20 Quito sleep 9,350 ft, Dec 18 El Panecillo 9,895 ft, Dec 19 max unknown (Quito floor), Dec 20 Rucu Pichincha 15,413 ft; Dec 21-22 Machachi sleep 10,168 ft (planned/workbook elevation), Ruminahui 15,223 / Corazon 15,708 ft; Dec 23 Ilinizas Refugio 15,500 ft; Dec 24 Iliniza Norte 16,818 ft, sleep Cumbayá 7,218 ft (Mark corrected Dec 24 evening: Hotel Cumbayá Sanvy, not Otavalo); Dec 27 Papallacta rest 10,827 ft; Dec 28 Antisana Camp sleep assumed from plan 15,580 ft; Dec 29 Antisana 18,891 ft, sleep Cumbayá; Dec 30 Cumbayá rest. These pre-trip actuals feed the merged model so
+// cafe 5,280 ft (Fremont Pass assumed highpoint); Dec 17 Quito travel assumed; Dec 18-20 Quito sleep 9,350 ft, Dec 18 El Panecillo 9,895 ft, Dec 19 max unknown (Quito floor), Dec 20 Rucu Pichincha 15,413 ft; Dec 21-22 Machachi sleep 10,168 ft (planned/workbook elevation), Ruminahui 15,223 / Corazon 15,708 ft; Dec 23 Ilinizas Refugio 15,500 ft; Dec 24 Iliniza Norte 16,818 ft, sleep Cumbayá 7,218 ft (Mark corrected Dec 24 evening: Hotel Cumbayá Sanvy, not Otavalo); Dec 27 Papallacta rest 10,827 ft; Dec 28 Antisana Camp sleep assumed from plan 15,580 ft; Dec 29 Antisana 18,891 ft, sleep Cumbayá; Dec 30 Cumbayá rest; Dec 31 Cotopaxi Refuge 15,958 ft, summit 19,347 ft 11:30 PM; Jan 1 descent, Baños sleep planned 5,965 ft. These pre-trip actuals feed the merged model so
 // past SA/CA curves compute from the home baseline, not from Denver.
 // Idempotent: fills missing dates and upgrades only earlier seed rows
 // (id seed-actual-<date>); a manually logged actual is never overwritten.
@@ -522,6 +522,40 @@ export const SEED_ACTUAL_DAYS = [
   "maxFt": 7218,
   "source": "seed-recorded",
   "notes": "Rest day Cumbay\u00e1. Sleep Cumbay\u00e1 7,218 ft."
+ },
+ {
+  "id": "seed-actual-2026-12-31",
+  "tripId": "south-america-2026-27",
+  "kind": "actual",
+  "activity": "",
+  "hours": 8,
+  "date": "2026-12-31",
+  "label": "Cotopaxi Refuge",
+  "campLabel": "Cotopaxi Refuge",
+  "campLabelSource": "manual",
+  "highpointLabel": "Cotopaxi",
+  "highpointLabelSource": "manual",
+  "sleepFt": 15958,
+  "maxFt": 19347,
+  "source": "seed-recorded",
+  "notes": "Cotopaxi Refuge sleep 15,958 ft; started 8 PM, summited Cotopaxi 11:30 PM (19,347 ft / 5,897 m, 4.30 mi, 3,399 ft gain, 4:08 moving, avg HR 113) with Serhiy and Franklin; New Year's toast in growing blizzard."
+ },
+ {
+  "id": "seed-actual-2027-01-01",
+  "tripId": "south-america-2026-27",
+  "kind": "actual",
+  "activity": "",
+  "hours": 8,
+  "date": "2027-01-01",
+  "label": "Baños",
+  "campLabel": "Baños",
+  "campLabelSource": "manual",
+  "highpointLabel": "Cotopaxi",
+  "highpointLabelSource": "manual",
+  "sleepFt": 5965,
+  "maxFt": 19347,
+  "source": "seed-assumed",
+  "notes": "Descended Cotopaxi to trailhead by 6:45 AM Jan 1; sleep Baños 5,965 ft planned (not yet confirmed). Max 19,347 ft carried from summit after midnight."
  }
 ];
 

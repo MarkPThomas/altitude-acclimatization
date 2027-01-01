@@ -2202,6 +2202,40 @@
      "maxFt": 7218,
      "source": "seed-recorded",
      "notes": "Rest day Cumbayá. Sleep Cumbayá 7,218 ft."
+    },
+    {
+     "id": "seed-actual-2026-12-31",
+     "tripId": "south-america-2026-27",
+     "kind": "actual",
+     "activity": "",
+     "hours": 8,
+     "date": "2026-12-31",
+     "label": "Cotopaxi Refuge",
+     "campLabel": "Cotopaxi Refuge",
+     "campLabelSource": "manual",
+     "highpointLabel": "Cotopaxi",
+     "highpointLabelSource": "manual",
+     "sleepFt": 15958,
+     "maxFt": 19347,
+     "source": "seed-recorded",
+     "notes": "Cotopaxi Refuge sleep 15,958 ft; started 8 PM, summited Cotopaxi 11:30 PM (19,347 ft / 5,897 m, 4.30 mi, 3,399 ft gain, 4:08 moving, avg HR 113) with Serhiy and Franklin; New Year's toast in growing blizzard."
+    },
+    {
+     "id": "seed-actual-2027-01-01",
+     "tripId": "south-america-2026-27",
+     "kind": "actual",
+     "activity": "",
+     "hours": 8,
+     "date": "2027-01-01",
+     "label": "Baños",
+     "campLabel": "Baños",
+     "campLabelSource": "manual",
+     "highpointLabel": "Cotopaxi",
+     "highpointLabelSource": "manual",
+     "sleepFt": 5965,
+     "maxFt": 19347,
+     "source": "seed-assumed",
+     "notes": "Descended Cotopaxi to trailhead by 6:45 AM Jan 1; sleep Baños 5,965 ft planned (not yet confirmed). Max 19,347 ft carried from summit after midnight."
     }
    ],
    "basedOnTripId": "south-america-planned"
