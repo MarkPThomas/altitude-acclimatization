@@ -1032,5 +1032,27 @@
   "timeToGoodSignal": null,
   "notes": "reported in chat; trailhead altitude approx. parking ~14,750 ft",
   "source": "reported in chat"
+ },
+ {
+  "id": "seed-48",
+  "timestamp": "2027-01-02T08:02:00",
+  "datetimeLabel": "2027-01-02 08:02",
+  "location": "Miramelindo, Río Verde (Baños area)",
+  "context": "morning",
+  "contextCategory": "morning",
+  "spo2": 98,
+  "pi": 3.8,
+  "hr": 65,
+  "altitudeFt": 4920,
+  "altitudeM": 1500,
+  "sleepFt": null,
+  "maxFt": null,
+  "symptoms": "",
+  "sleepAmount": null,
+  "sleepScore": null,
+  "sleepQuality": null,
+  "timeToGoodSignal": null,
+  "notes": "reported in chat; altitude approx. 1,500 m",
+  "source": "reported in chat"
  }
 ]

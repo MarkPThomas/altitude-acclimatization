@@ -2,8 +2,8 @@ import test from 'node:test'; import assert from 'node:assert';
 import {readFileSync} from 'node:fs';
 import {spo2Series,panelTooltip} from '../chart.js';
 const seed=JSON.parse(readFileSync(new URL('../seed-data.json',import.meta.url)));
-test('all Dec9-Jan1 readings seeded, Dec11-16 plotted',()=>{
- assert.equal(seed.length,47);
+test('all Dec9-Jan2 readings seeded, Dec11-16 plotted',()=>{
+ assert.equal(seed.length,48);
  const dates=Array.from({length:6},(_,i)=>`2026-12-${11+i}`);
  const pts=spo2Series(seed,dates).points;
  assert.equal(pts.length,12); // Dec12x2 13x3 14x4 15x2 16x1, none Dec11
@@ -15,12 +15,12 @@ import {seedSpo2ToApply} from '../seed-spo2.js';
 test('seed merge into existing DB: recent rows apply, manual/deleted preserved',()=>{
  const existing=seed.slice(0,12); // old DB stops Dec 14
  const apply=seedSpo2ToApply(seed,existing,existing.map(e=>e.id));
- assert.deepEqual(apply.map(e=>e.id),Array.from({length:35},(_,i)=>`seed-${13+i}`));
- assert.equal(apply.at(-1).spo2,85); // Jan1 trailhead
+ assert.deepEqual(apply.map(e=>e.id),Array.from({length:36},(_,i)=>`seed-${13+i}`));
+ assert.equal(apply.at(-1).spo2,98); // Jan2 Miramelindo morning
  assert.ok(apply.some(e=>e.spo2===70&&e.altitudeFt===15500)); // Dec23 refugio arrival
  // manual correction of a seed row never overwritten
  const manual={...seed[15],spo2:94,source:'manual'};
- assert.equal(seedSpo2ToApply(seed,[...seed.slice(0,15),manual],[]).length,31); // only new Dec18-Jan1 rows
+ assert.equal(seedSpo2ToApply(seed,[...seed.slice(0,15),manual],[]).length,32); // only new Dec18-Jan2 rows
  // deleted after apply not resurrected; changed seed row upgrades
  assert.equal(seedSpo2ToApply(seed,seed.slice(0,15),seed.map(e=>e.id)).length,0);
  const stale={...seed[14],spo2:90};
@@ -31,9 +31,9 @@ test('v65 migration: tombstone cannot strand Dec15-17, manual still wins',()=>{
  const tomb=seed.map(e=>e.id); // appliedIds written, rows never landed
  assert.equal(seedSpo2ToApply(seed,existing,tomb).length,0); // old bug path
  const forced=seedSpo2ToApply(seed,existing,tomb,{forceIds:tomb});
- assert.deepEqual(forced.map(e=>e.id),Array.from({length:35},(_,i)=>`seed-${13+i}`));
+ assert.deepEqual(forced.map(e=>e.id),Array.from({length:36},(_,i)=>`seed-${13+i}`));
  const manual={...seed[15],spo2:94,source:'manual'};
- assert.equal(seedSpo2ToApply(seed,[...seed.slice(0,15),manual],tomb,{forceIds:tomb}).length,31); // manual Dec17 wins, Dec18-Jan1 forced
+ assert.equal(seedSpo2ToApply(seed,[...seed.slice(0,15),manual],tomb,{forceIds:tomb}).length,32); // manual Dec17 wins, Dec18-Jan2 forced
 });
 test('v65 app: panels unhidden before draw, migration resets prefs/range',()=>{
  const app=readFileSync(new URL('../app.js',import.meta.url),'utf8');

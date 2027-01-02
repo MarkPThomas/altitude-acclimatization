@@ -48,10 +48,10 @@ test('chart source draws no planned overlay / faint original curves', () => {
 
 test('data catch-up: SpO2/HR spot + Garmin RHR/HRV through Jan 2', () => {
   const seed = JSON.parse(readFileSync(new URL('../seed-data.json', import.meta.url), 'utf8'));
-  assert.equal(seed.length, 47);
+  assert.equal(seed.length, 48);
   const last = seed.at(-1);
   assert.deepEqual([last.datetimeLabel, last.spo2, last.hr, last.pi],
-    ['2027-01-01 06:45', 85, 85, 1.2]);
+    ['2027-01-02 08:02', 98, 65, 3.8]);
   const d16 = seed.find(r => r.datetimeLabel === '2026-12-16 10:22');
   assert.deepEqual([d16.spo2, d16.hr, d16.pi], [93, 101, 3.6]);
   assert.ok(seed.every(r => r.spo2 != null && r.hr != null && r.pi != null));

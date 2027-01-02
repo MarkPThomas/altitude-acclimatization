@@ -86,6 +86,14 @@ test('SpO2 time-of-day layers toggle separately (Mark, Jan 2)', async () => {
   for (const k of ['spo2Morning', 'spo2Midday', 'spo2Evening'])
     assert.ok(html.includes(`data-layer="${k}"`), k);
   assert.ok(!html.includes('data-layer="spo2"'));
+  // Unreliable-PI key is its own line at the top of the SpO2 legend
+  // (Mark, Jan 2), not tacked onto the evening row.
+  const legend = html.slice(html.indexOf('data-panel-legend="spo2-hrv"'));
+  const keyAt = legend.indexOf('PI &lt; 3% — SpO2 unreliable');
+  assert.ok(keyAt > -1 && keyAt < legend.indexOf('data-layer="spo2Morning"'));
+  const eveningRow = legend.slice(legend.indexOf('data-layer="spo2Evening"'),
+    legend.indexOf('data-layer="watch"'));
+  assert.ok(!eveningRow.includes('PI &lt; 3%'));
   // Drawn geometry + tooltip honor the toggles; HRV untouched.
   const ctx = new Proxy({}, { get: (t, k) => k === 'measureText'
     ? () => ({ width: 20 }) : (t[k] ?? (() => {})), set: () => true });
