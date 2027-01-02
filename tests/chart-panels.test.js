@@ -41,7 +41,7 @@ test('legend swatches: every layer, color/thickness/pattern/marker', () => {
   // has mode radios + per-category swatches, no Feeling checkbox/swatch.
   for (const k of ['sa', 'ca', 'aa', 'sleep', 'highpoint'])
     assert.ok(html.includes(`data-swatch="${k}"`), `swatch in legend: ${k}`);
-  for (const k of ['planned', 'watch', 'spo2'])
+  for (const k of ['planned', 'watch', 'spo2Morning', 'spo2Midday', 'spo2Evening'])
     assert.ok(!html.includes(`data-swatch="${k}"`), `no line key: ${k}`);
   assert.ok(html.includes('id="spo2-chart"'));
   assert.ok(html.includes('Resting-HR strain')); assert.ok(!html.includes('watch-chart'));

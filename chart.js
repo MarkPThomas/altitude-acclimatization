@@ -14,7 +14,8 @@
  *   actualFt: number|null, source: string|null, label: string,
  *   primary: boolean, x?: number, y?: number}} DayNode
  * @typedef {{sa: boolean, ca: boolean, sleep: boolean, highpoint: boolean,
- *   planned: boolean, aa: boolean, spo2: boolean, symptoms: boolean, watch: boolean}} Layers
+ *   planned: boolean, aa: boolean, spo2Morning: boolean, spo2Midday: boolean,
+ *   spo2Evening: boolean, symptoms: boolean, watch: boolean}} Layers
  * @typedef {import('./model.js').ModelRow} ModelRow
  * @typedef {import('./trips.js').MergedDay} MergedDay
  * @typedef {import('./store.js').Spo2Entry} Spo2Entry
@@ -76,7 +77,9 @@ export const LAYERS = [
   { key: 'highpoint', label: 'Recorded highpoint', defaultOn: true },
   { key: 'planned', label: 'Planned (incl. original SA/CA faint)', defaultOn: true },
   { key: 'aa', label: 'AA — acclimatization altitude (effective)', defaultOn: true },
-  { key: 'spo2', label: 'SpO2', defaultOn: true },
+  { key: 'spo2Morning', label: 'SpO2 morning', defaultOn: true },
+  { key: 'spo2Midday', label: 'SpO2 midday', defaultOn: true },
+  { key: 'spo2Evening', label: 'SpO2 evening', defaultOn: true },
   { key: 'symptoms', label: 'Feeling composite', defaultOn: true },
   { key: 'watch', label: 'HRV + resting-HR strain', defaultOn: true },
 ];
@@ -90,7 +93,9 @@ export const LAYER_SWATCHES = {
   highpoint: { color: '#e80', width: 2.5, dash: [0.1, 5], alpha: 0.9, marker: 'triangle-filled' },
   planned: { color: '#888', width: 2, dash: [6, 4], alpha: 0.9, marker: 'circle-hollow' },
   aa: { color: '#5b8db8', width: 2.5, dash: [], alpha: 0.75, marker: null },
-  spo2: { color: '#2a7', width: 2, dash: [], alpha: 1, marker: 'context' },
+  spo2Morning: { color: '#34d399', width: 2, dash: [], alpha: 1, marker: 'circle-filled' },
+  spo2Midday: { color: '#38bdf8', width: 2, dash: [], alpha: 1, marker: 'circle-filled' },
+  spo2Evening: { color: '#a78bfa', width: 2, dash: [], alpha: 1, marker: 'circle-filled' },
   symptoms: { color: '#ff6b6b', width: 2, dash: [], alpha: 0.8, marker: 'area' },
   watch: { color: '#4ade80', width: 2, dash: [], alpha: 1, marker: 'diamond-filled' },
 };
@@ -129,8 +134,27 @@ export function spo2AxisRange(values) {
 export function normalizeLayers(raw) {
   const out = {};
   for (const l of LAYERS) out[l.key] = typeof raw?.[l.key] === 'boolean' ? raw[l.key] : l.defaultOn;
+  // Legacy single SpO2 toggle (pre-v130 saved prefs) seeds all three
+  // time-of-day layers unless a per-series pref already exists.
+  if (typeof raw?.spo2 === 'boolean')
+    for (const k of SPO2_LAYER_KEYS)
+      if (typeof raw[k] !== 'boolean') out[k] = raw.spo2;
   return out;
 }
+/** SpO2 time-of-day layer keys (Mark, Jan 2): morning/midday/evening
+ *  recordings toggle separately — all three daily series crowded the
+ *  panel. Keys map 1:1 to SPO2_SERIES keys below. */
+export const SPO2_LAYER_KEYS = ['spo2Morning', 'spo2Midday', 'spo2Evening'];
+export const spo2LayerKey = seriesKey =>
+  'spo2' + seriesKey[0].toUpperCase() + seriesKey.slice(1);
+/** Points whose time-of-day layer is on (all on when layers omitted). */
+export function visibleSpo2Points(points, layers) {
+  if (!layers) return points || [];
+  const l = normalizeLayers(layers);
+  return (points || []).filter(p => l[spo2LayerKey(p.series)]);
+}
+export const spo2LayerAnyOn = layers =>
+  SPO2_LAYER_KEYS.some(k => normalizeLayers(layers)[k]);
 /** Layers from opts, honoring legacy showSA/showCA/showAA/showSpo2 flags.
  *  @param {TripChartOpts} [opts] @returns {Layers} */
 export function layersFromOpts(opts = {}) {
@@ -138,7 +162,7 @@ export function layersFromOpts(opts = {}) {
   if (opts.showSA != null) l.sa = opts.showSA;
   if (opts.showCA != null) l.ca = opts.showCA;
   if (opts.showAA != null) l.aa = opts.showAA;
-  if (opts.showSpo2 != null) l.spo2 = opts.showSpo2;
+  if (opts.showSpo2 != null) for (const k of SPO2_LAYER_KEYS) l[k] = opts.showSpo2;
   if (opts.showSymptoms != null) l.symptoms = opts.showSymptoms;
   return l;
 }
@@ -1200,7 +1224,8 @@ export function panelTooltip(panel, day, ctx = {}) {
       ctx.altitudeDetail?.maxLines ?? 6);
   if (panel === 'spo2-hrv') {
     const c = combinedBloodSeries(ctx.entries || [], ctx.checkins || [], dates);
-    const spo2s = c.spo2Points.filter(p => p.date === date);
+    const spo2s = visibleSpo2Points(c.spo2Points, ctx.layers)
+      .filter(p => p.date === date);
     const watch = c.watchPoints.find(p => p.date === date);
     const strain = strainSeries(ctx.checkins || [], ctx.entries || [], dates)
       .points.find(p => p.date === date);
@@ -1312,7 +1337,8 @@ export function drawStrainChart(canvas, merged, entries, opts = {}) {
  *  Pulse HR (orange ●, from SpO2 entries) + overnight resting HR
  *  (orange ■ dashed) share the HR axis; HRV gold ◆ own axis.
  *  Same pads/day axis as altitude+feeling panels. Hover any node.
- *  opts: {checkins, showSpo2=true, showWatch=true, selectedIndex, today} */
+ *  opts: {checkins, layers, showSpo2 (legacy all-series), showWatch=true,
+ *  selectedIndex, today} */
 export function drawSpo2Chart(canvas, merged, entries, opts = {}) {
   const dpr = globalThis.devicePixelRatio || 1;
   const W = canvas.clientWidth || 640, H = canvas.clientHeight || 210; setChartFontSize(W);
@@ -1327,7 +1353,9 @@ export function drawSpo2Chart(canvas, merged, entries, opts = {}) {
     combinedBloodSeries(entries, opts.checkins || [], dates);
   const strain = strainSeries(opts.checkins || [], entries, dates);
   const strainByDate = new Map(strain.points.map(pt => [pt.date, pt]));
-  const showSpo2 = opts.showSpo2 !== false, showWatch = opts.showWatch !== false;
+  const layers = layersFromOpts(opts);
+  const visiblePoints = visibleSpo2Points(spo2Points, layers);
+  const showSpo2 = spo2LayerAnyOn(layers), showWatch = opts.showWatch !== false;
   const y = v => pad.t + ih * (1 - (v - range.min) / (range.max - range.min));
   const yHrv = v => pad.t + ih * (1 - (v - hrvRange.min) / (hrvRange.max - hrvRange.min));
   ctx.font = chartFont();
@@ -1359,7 +1387,7 @@ export function drawSpo2Chart(canvas, merged, entries, opts = {}) {
     // Separate morning/midday/evening lines, each chronological (never
     // backtracks); gaps > 3 days break a run.
     ctx.lineWidth = 2; ctx.globalAlpha = 0.85;
-    for (const line of spo2Lines(spo2Points)) {
+    for (const line of spo2Lines(visiblePoints)) {
       ctx.strokeStyle = line.color;
       for (const run of line.runs) {
         if (run.length < 2) continue;
@@ -1371,7 +1399,7 @@ export function drawSpo2Chart(canvas, merged, entries, opts = {}) {
       }
     }
     ctx.globalAlpha = 1;
-    for (const pt of spo2Points) {
+    for (const pt of visiblePoints) {
       drawSpo2Marker(ctx, pt, x(pt.xIndex), y(pt.spo2));
       geom.push({ ...pt, x: x(pt.xIndex), y: y(pt.spo2) });
     }
@@ -1539,7 +1567,7 @@ export function drawChart(canvas, modelRows, entries, opts = {}) {
 export function drawTripChart(canvas, merged, plannedModel, mergedModel, entries = [],
                               checkins = [], opts = {}) {
   const layers = layersFromOpts(opts);
-  const show = { showSA: layers.sa, showCA: layers.ca, showAA: layers.aa, showSpo2: layers.spo2, showSymptoms: layers.symptoms };
+  const show = { showSA: layers.sa, showCA: layers.ca, showAA: layers.aa, showSpo2: spo2LayerAnyOn(layers), showSymptoms: layers.symptoms };
   const dpr = globalThis.devicePixelRatio || 1;
   const W = canvas.clientWidth || 640, H = canvas.clientHeight || 320; setChartFontSize(W);
   canvas.width = W * dpr; canvas.height = H * dpr;

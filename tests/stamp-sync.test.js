@@ -72,7 +72,7 @@ test('stamp + sync buttons wired, honest sync, no keys', () => {
   assert.match(html, /id="last-updated-status"/);
   assert.match(app, /renderLastSync\(\)/);
   assert.doesNotMatch(app + html, /client_secret|api[_-]?key\s*[:=]\s*['"][^'"]+['"]/i);
-  assert.match(sw, /altitude-app-v129/);
+  assert.match(sw, /altitude-app-v130/);
   assert.match(sw, /'stamp\.js'/);
 });
 

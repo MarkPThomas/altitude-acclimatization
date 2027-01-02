@@ -45,7 +45,7 @@ let layers = normalizeLayers(JSON.parse(localStorage.getItem('altitude-layers') 
 // can't be stranded off by an old saved pref. Likewise no Feeling
 // checkbox (redundant with the mode radios): panel always on.
 layers = { ...layers, planned: true, symptoms: true };
-if (!localStorage.getItem('altitude-panels-default-on')) { layers={...layers,spo2:true,watch:true}; localStorage.setItem('altitude-panels-default-on','1'); }
+if (!localStorage.getItem('altitude-panels-default-on')) { layers={...layers,spo2Morning:true,spo2Midday:true,spo2Evening:true,watch:true}; localStorage.setItem('altitude-panels-default-on','1'); }
 // AA visible by default (Mark, Dec 15): one-time flip for saved prefs
 // that had it off under the old default; toggle still respected after.
 if (!localStorage.getItem('altitude-aa-default-on')) {
@@ -228,7 +228,7 @@ function drawPanels() {
   const safe = fn => { try { fn(); } catch (e) { console.error(e); } };
   if (!oWrap.hidden) safe(() =>
     drawSpo2Chart($('#spo2-chart'), lastMerged, entries,
-      { checkins, showSpo2: layers.spo2, showWatch: layers.watch,
+      { checkins, layers, showWatch: layers.watch,
         showDateAxis: true, showTodayLabel: false, ...common }));
   if (!sWrap.hidden) safe(() =>
     drawStrainChart($('#strain-chart'), lastMerged, entries,
@@ -360,7 +360,7 @@ const detailHtml = d => { d = limitTooltip(d); return d
       }).join('') : ''; };
 function panelDetail(panel, idx) {
   const day = lastMerged[idx]; if (!day) return null;
-  return panelTooltip(panel, day, { entries, checkins,
+  return panelTooltip(panel, day, { entries, checkins, layers,
     dates: lastMerged.map(d => d.date ?? null),
     altitudeDetail: ($('#trip-chart')._dayDetails || [])[idx] });
 }
@@ -774,7 +774,7 @@ function renderTrip() {
   updateRangeUI();
   const ranged = fullMerged.slice(dateRange.start, dateRange.end + 1);
   drawTripChart($('#trip-chart'), ranged, plannedModel, mergedModel, entries, checkins,
-    { layers, units, today: localDateStr(), displayStartIndex: win.startIndex + dateRange.start, selectedIndex: pinnedDay['trip-chart'] ?? hoverDay, selectedPinned: selectedPinned(), showDateAxis: true, showTodayLabel: !(layers.spo2 || layers.watch || layers.symptoms) });
+    { layers, units, today: localDateStr(), displayStartIndex: win.startIndex + dateRange.start, selectedIndex: pinnedDay['trip-chart'] ?? hoverDay, selectedPinned: selectedPinned(), showDateAxis: true, showTodayLabel: !(layers.spo2Morning || layers.spo2Midday || layers.spo2Evening || layers.watch || layers.symptoms) });
   lastMerged = ranged; drawPanels();
   
   renderViewer(); renderBuilder();
@@ -1472,7 +1472,7 @@ if ('serviceWorker' in navigator) {
     // actually landed before recording appliedIds.
     const mig65 = settings.some(x => x.id === 'migration-v65');
     if (!mig65) {
-      layers = { ...layers, spo2: true, watch: true, symptoms: true, planned: true };
+      layers = { ...layers, spo2Morning: true, spo2Midday: true, spo2Evening: true, watch: true, symptoms: true, planned: true };
       dateRange = null; syncLayerInputs(); persistGraphPrefs();
     }
     const fresh = await store.entries.all();

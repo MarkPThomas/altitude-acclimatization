@@ -17,7 +17,7 @@ test('web PWA and phone shell follow system theme', () => {
   assert.match(html, /theme-color" media="\(prefers-color-scheme: dark\)"/);
   assert.ok(!/theme-toggle|dark-mode-toggle/.test(html), 'no unasked toggle');
   assert.match(html, /href="styles\.css\?v=127"/);
-  assert.match(html, /id="app-version"[^>]*>v129</);
+  assert.match(html, /id="app-version"[^>]*>v130</);
   const app = read('mobile/App.tsx');
   assert.match(app, /useColorScheme/);
   assert.match(app, /StatusBar style="auto"/);
@@ -55,7 +55,7 @@ test('light and dark palettes meet WCAG AA text contrast', () => {
   }
 });
 
-test('sw version bumped', () => assert.match(read('sw.js'), /altitude-app-v129/));
+test('sw version bumped', () => assert.match(read('sw.js'), /altitude-app-v130/));
 
 test('phone bundle follows system theme, no dark override', () => {
   const bundle = read('mobile/scripts/bundle-pwa.js');

@@ -6,16 +6,16 @@ import { mergePlannedActual, normalizeDay, warpedTripModel } from '../trips.js';
 
 test('shared layers: same set/defaults, normalize + legacy flags', () => {
   assert.deepEqual(LAYERS.map(l => l.key),
-    ['sa', 'ca', 'sleep', 'highpoint', 'planned', 'aa', 'spo2', 'symptoms', 'watch']);
+    ['sa', 'ca', 'sleep', 'highpoint', 'planned', 'aa', 'spo2Morning', 'spo2Midday', 'spo2Evening', 'symptoms', 'watch']);
   const d = normalizeLayers(null);
-  assert.ok(d.sa && d.ca && d.sleep && d.highpoint && d.planned && d.spo2 && d.aa);
+  assert.ok(d.sa && d.ca && d.sleep && d.highpoint && d.planned && d.spo2Morning && d.spo2Midday && d.spo2Evening && d.aa);
   assert.equal(normalizeLayers({ sa: false, bogus: true }).sa, false);
   assert.equal(normalizeLayers({ sa: 'yes' }).sa, true); // non-bool ignored
   assert.equal(layersFromOpts({ layers: d, showAA: true }).aa, true);
 });
 test('per-panel accordion toggles in HTML drive both charts; trip remembered', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.equal((html.match(/data-layer=/g) || []).length, 13); // Current 8 + Viewer grouped key 5 (sleep/highpoint + SA/CA/AA)
+  assert.equal((html.match(/data-layer=/g) || []).length, 15); // Current 10 (SpO2 morning/midday/evening split Jan 2) + Viewer grouped key 5 (sleep/highpoint + SA/CA/AA)
   assert.match(html, /id="model-trip-select"/);
   const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
   assert.match(app, /altitude-layers/); assert.match(app, /altitude-trip-id/);

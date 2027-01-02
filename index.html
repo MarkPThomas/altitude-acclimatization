@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Altitude">
 <meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f8fa"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101418"><link rel="stylesheet" href="styles.css?v=127"><style>:root{color-scheme:light dark;--bg:#f6f8fa;--fg:#17202a;--mut:#4d5d6b;--card:#ffffff}html{background:#f6f8fa}@media (prefers-color-scheme:dark){:root{--bg:#101418;--fg:#e8ecef;--mut:#9aa7b1;--card:#1a2129}html{background:#101418}}body{background:var(--bg);color:var(--fg)}</style></head>
-<body><header><div class="header-row"><h1>Altitude / Acclimatization <span id="app-version" style="font-size:.7rem;color:var(--mut);font-weight:400">v129</span></h1>
+<body><header><div class="header-row"><h1>Altitude / Acclimatization <span id="app-version" style="font-size:.7rem;color:var(--mut);font-weight:400">v130</span></h1>
 <button type="button" id="units-toggle" class="secondary" aria-label="Toggle units between Imperial and SI"
  title="Swap all altitudes between ft and m (also mi/km, °F/°C)">Imperial · ft</button></div>
 </header>
@@ -52,7 +52,9 @@
 <div class="node-tooltip" id="trip-tooltip" role="tooltip" hidden></div></div>
 </details>
 <details class="graph-section" data-graph-section="spo2-hrv" open><summary>2 - SpO2 + HRV</summary><details class="panel-legend" data-panel-legend="spo2-hrv"><summary>Legend</summary><div class="legend-grid">
-<label><input type="checkbox" data-layer="spo2" checked style="width:auto"> <span><strong>SpO2 %</strong><br><span class="sample filled-circle" style="--c:#34d399"></span> morning &nbsp;<span class="sample filled-circle" style="--c:#38bdf8"></span> midday &nbsp;<span class="sample filled-circle" style="--c:#a78bfa"></span> evening &nbsp;<span class="sample x-mark" style="--c:#c33"></span> PI &lt; 3% suspect</span></label>
+<label><input type="checkbox" data-layer="spo2Morning" checked style="width:auto"> <span><strong>SpO2 % morning</strong> <span class="sample filled-circle" style="--c:#34d399"></span></span></label>
+<label><input type="checkbox" data-layer="spo2Midday" checked style="width:auto"> <span><strong>SpO2 % midday</strong> <span class="sample filled-circle" style="--c:#38bdf8"></span></span></label>
+<label><input type="checkbox" data-layer="spo2Evening" checked style="width:auto"> <span><strong>SpO2 % evening</strong> <span class="sample filled-circle" style="--c:#a78bfa"></span> &nbsp;<span class="sample x-mark" style="--c:#c33"></span> PI &lt; 3% suspect</span></label>
 <label><input type="checkbox" data-layer="watch" checked style="width:auto"> <span><strong>HRV ms</strong> <span class="mut">diamond color/fill = RHR strain</span><br><span class="sample hollow-diamond" style="--c:#4ade80"></span> normal (&lt;+4) &nbsp;<span class="sample filled-diamond" style="--c:#fb923c"></span> elevated (+4–7) &nbsp;<span class="sample filled-diamond" style="--c:#ef4444"></span> high (≥+8)</span></label>
 </div></details>
 <div id="spo2-subplot">

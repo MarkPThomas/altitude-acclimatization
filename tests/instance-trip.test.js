@@ -46,7 +46,7 @@ test('chart source draws no planned overlay / faint original curves', () => {
   assert.doesNotMatch(chart, /Original planned SA/);
 });
 
-test('data catch-up: SpO2/HR spot + Garmin RHR/HRV through Jan 1', () => {
+test('data catch-up: SpO2/HR spot + Garmin RHR/HRV through Jan 2', () => {
   const seed = JSON.parse(readFileSync(new URL('../seed-data.json', import.meta.url), 'utf8'));
   assert.equal(seed.length, 47);
   const last = seed.at(-1);
@@ -62,7 +62,10 @@ test('data catch-up: SpO2/HR spot + Garmin RHR/HRV through Jan 1', () => {
     ['2026-12-16', 54, 42], ['2026-12-18', 58, 41], ['2026-12-19', 54, 36],
     ['2026-12-20', 51, 49], ['2026-12-21', 56, 38], ['2026-12-22', 57, 33],
     ['2026-12-23', 54, 48], ['2026-12-24', 59, 35],
-    ['2026-12-25', 53, 49], ['2026-12-26', 59, null]]);
+    ['2026-12-25', 53, 49], ['2026-12-26', 59, null],
+    ['2026-12-27', 55, 40], ['2026-12-28', 53, 48], ['2026-12-29', 59, null],
+    ['2026-12-30', 54, 48], ['2026-12-31', 48, 62], ['2027-01-01', 56, 24],
+    ['2027-01-02', 50, 51]]);
   assert.ok(SEED_GARMIN_CHECKINS.every(c => !Object.keys(c.answers || {}).length));
 });
 

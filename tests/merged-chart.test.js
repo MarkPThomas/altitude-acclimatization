@@ -20,11 +20,11 @@ test('merged order Altitude/SpO2+HRV/strain/Feeling in HTML', () => {
 
 test('seeded Garmin strain: baseline median, Dec14 amber', () => {
   const { points, baseline } = strainSeries(SEED_GARMIN_CHECKINS, [], dates);
-  // Dec 10 pre-trip excluded; Dec11-24 RHR (no Dec17 cafe night)
+  // Dec 10 pre-trip excluded; Dec11-Jan2 RHR (no Dec17 cafe night)
   assert.deepEqual(points.map(p => p.overnightRestingHrBpm),
-    [53, 52, 55, 61, 56, 54, 58, 54, 51, 56, 57, 54, 59, 53, 59]);
-  assert.equal(baseline, 55);
-  assert.equal(points.find(p => p.date === '2026-12-14').level, 'amber'); // +6
+    [53, 52, 55, 61, 56, 54, 58, 54, 51, 56, 57, 54, 59, 53, 59, 55, 53, 59, 54, 48, 56, 50]);
+  assert.equal(baseline, 54.5);
+  assert.equal(points.find(p => p.date === '2026-12-14').level, 'amber'); // +6.5
   assert.equal(strainLevel(3.9), 'normal');
   assert.equal(strainLevel(4), 'amber');
   assert.equal(strainLevel(8), 'red');
@@ -37,9 +37,9 @@ test('panel tooltips max 4 lines, future heart fields —', () => {
   const future = panelTooltip('spo2-hrv', { date: '2027-01-12' }, ctx);
   assert.deepEqual(future.lines, ['○ SpO2 —', '◆ HRV —']);
   const dec14 = panelTooltip('spo2-hrv', { date: '2026-12-14' }, ctx);
-  assert.match(dec14.lines[1], /◆ HRV 31 ms · RHR elevated \(\+4–7\) \(\+6 vs baseline\)/);
+  assert.match(dec14.lines[1], /◆ HRV 31 ms · RHR elevated \(\+4–7\) \(\+7 vs baseline\)/);
   const strain = panelTooltip('strain', { date: '2026-12-14' }, ctx);
-  assert.match(strain.lines[0], /● Resting HR 61 bpm · \+6 vs baseline 55 — elevated \(\+4–7\)/);
+  assert.match(strain.lines[0], /● Resting HR 61 bpm · \+7 vs baseline 55 — elevated \(\+4–7\)/);
   // Mark Dec 17: strain text states meaning, never the color name.
   assert.doesNotMatch(dec14.lines[1] + strain.lines[0], /amber|\bred\b|\bmed\b/);
   for (const panel of MERGED_PANELS) {
@@ -181,7 +181,7 @@ test('per-panel accordion legends with descriptions + checkboxes', () => {
   assert.ok(pos('data-panel-legend="strain"') < pos('id="strain-chart"'));
   assert.ok(pos('data-panel-legend="feeling"') < pos('id="feeling-chart"'));
   assert.ok(pos('data-panel-legend="feeling"') < pos('id="feeling-categories"'));
-  for (const layer of ['sa', 'ca', 'sleep', 'highpoint', 'aa', 'spo2', 'watch'])
+  for (const layer of ['sa', 'ca', 'sleep', 'highpoint', 'aa', 'spo2Morning', 'spo2Midday', 'spo2Evening', 'watch'])
     assert.match(html, new RegExp(`data-layer="${layer}"[^>]*>[\\s\\S]{0,1200}<strong>`));
   // Feeling: mode radios, no redundant Feeling checkbox toggle.
   assert.match(html, /name="feeling-mode" value="stacked"[^>]*>[\s\S]{0,600}<strong>Stacked areas<\/strong>/);
